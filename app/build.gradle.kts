@@ -90,10 +90,8 @@ android {
 
 kotlin {
     compilerOptions {
-        // [M3E] Expressive components are still opt-in.
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
-            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
             "androidx.compose.foundation.ExperimentalFoundationApi",
             "androidx.compose.ui.text.ExperimentalTextApi",
         )

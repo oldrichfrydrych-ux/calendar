@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import cz.olda.doday.ui.theme.Palette
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.DayOfWeek
@@ -38,7 +37,6 @@ data class CalendarSettings(
 
 data class ThemeSettings(
     val dynamicColor: Boolean = true,
-    val palette: Palette = Palette.CONCEPT,
     val darkMode: DarkMode = DarkMode.SYSTEM,
     val amoledBlack: Boolean = false,
 )
@@ -80,7 +78,6 @@ private val Context.store: DataStore<Preferences> by preferencesDataStore("calen
 class SettingsStore(private val context: Context) {
     private object K {
         val dynamic = booleanPreferencesKey("dynamic_color")
-        val palette = stringPreferencesKey("palette")
         val dark = stringPreferencesKey("dark_mode")
         val amoled = booleanPreferencesKey("amoled")
         val weekStart = stringPreferencesKey("week_start")
@@ -99,7 +96,6 @@ class SettingsStore(private val context: Context) {
         CalendarSettings(
             theme = ThemeSettings(
                 dynamicColor = p[K.dynamic] ?: true,
-                palette = p[K.palette].enumOr(Palette.CONCEPT),
                 darkMode = p[K.dark].enumOr(DarkMode.SYSTEM),
                 amoledBlack = p[K.amoled] ?: false,
             ),
@@ -117,7 +113,6 @@ class SettingsStore(private val context: Context) {
     suspend fun save(s: CalendarSettings) {
         context.store.edit { p ->
             p[K.dynamic] = s.theme.dynamicColor
-            p[K.palette] = s.theme.palette.name
             p[K.dark] = s.theme.darkMode.name
             p[K.amoled] = s.theme.amoledBlack
             p[K.weekStart] = s.weekStart.name

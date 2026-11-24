@@ -34,7 +34,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ExpressiveCalendar">
+        android:theme="@style/Theme.DoDay">
 
         <activity
             android:name=".MainActivity"

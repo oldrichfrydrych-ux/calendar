@@ -7,12 +7,12 @@ plugins {
 }
 
 android {
-    namespace = "app.expressivecalendar"
+    namespace = "cz.olda.doday"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.ndev.expressive.calendar"
-        minSdk = 26
+        applicationId = "cz.olda.doday"
+        minSdk = 29
         targetSdk = 36
         versionCode = 3
         versionName = "0.2.0"
@@ -67,7 +67,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en")
+        localeFilters += listOf("cs")
     }
 
     dependenciesInfo {

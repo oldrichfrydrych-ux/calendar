@@ -1,0 +1,44 @@
+package cz.olda.doday.ui.shell
+
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import cz.olda.doday.ui.theme.DoDayTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The shell with Android's "Remove animations" on.
+ *
+ * Compose reads that setting as a motion duration scale of zero and ends every animation on the
+ * next frame. The risk is not that the app looks dull; it is that something waits for an
+ * animation that now never runs, and the tab never changes. This drives the whole bar at
+ * scale zero to prove nothing is waiting.
+ */
+@RunWith(AndroidJUnit4::class)
+class AppShellReducedMotionTest {
+
+    private val animationsRemoved = object : MotionDurationScale {
+        override val scaleFactor: Float = 0f
+    }
+
+    @get:Rule
+    val rule = createComposeRule(effectContext = animationsRemoved)
+
+    @Test fun everyTabStillSwitchesWithAnimationsRemoved() {
+        rule.setContent { DoDayTheme { DoDayApp() } }
+
+        for (destination in Destination.entries) {
+            rule.onNodeWithTag("tab-${destination.name}").performClick()
+            rule.waitForIdle()
+
+            rule.onNodeWithTag("screen-${destination.name}").assertIsDisplayed()
+            rule.onNodeWithTag("tab-${destination.name}").assertIsSelected()
+        }
+    }
+}

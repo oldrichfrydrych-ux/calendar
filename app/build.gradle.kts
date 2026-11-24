@@ -18,6 +18,7 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing reads root-level `keystore.properties` (git-ignored):
@@ -119,6 +120,11 @@ dependencies {
     implementation(libs.androidx.graphics.shapes)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)

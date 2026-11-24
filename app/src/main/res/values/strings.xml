@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Do-day</string>
+
+    <!-- The four tabs of the bottom bar. Each doubles as the icon's content description. -->
+    <string name="tab_agenda">Agenda</string>
+    <string name="tab_calendar">Kalendář</string>
+    <string name="tab_plan">Plán</string>
+    <string name="tab_inbox">Inbox</string>
+
+    <!-- The add button at the right end of the bar. -->
+    <string name="add">Přidat</string>
+
+    <!-- Stands in for a screen that arrives in a later phase. -->
+    <string name="soon">Brzy</string>
+
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

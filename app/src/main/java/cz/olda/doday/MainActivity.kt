@@ -3,30 +3,28 @@ package cz.olda.doday
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
+import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.DoDayTheme
-import cz.olda.doday.ui.theme.DoDayType
-import cz.olda.doday.ui.theme.LocalDoDayColors
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Placeholder until Task 6 puts DoDayApp here; it exists so the theme can be seen.
+        enableEdgeToEdge()
         setContent {
-            DoDayTheme {
-                val colors = LocalDoDayColors.current
-                Box(
-                    modifier = Modifier.fillMaxSize().background(colors.background),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Do-day", style = DoDayType.title, color = colors.text)
+            val dark = isSystemInDarkTheme()
+            // The bars are transparent, so their icons have to contrast with the app's own
+            // background rather than with whatever the system assumed at launch.
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
                 }
             }
+            DoDayTheme(darkTheme = dark) { DoDayApp() }
         }
     }
 }

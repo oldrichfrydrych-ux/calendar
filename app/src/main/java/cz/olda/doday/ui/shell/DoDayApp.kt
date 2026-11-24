@@ -1,0 +1,90 @@
+package cz.olda.doday.ui.shell
+
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.theme.LocalDoDayColors
+
+private val BarInset = 16.dp
+
+/**
+ * The whole app below the status bar: whichever top-level screen is current, with the floating
+ * bar over it.
+ *
+ * The bar floats above the content rather than sitting under it, as the Option 2 mockups have it,
+ * so the content scrolls on behind the bar's shadow.
+ */
+@Composable
+fun DoDayApp(
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    val colors = LocalDoDayColors.current
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val selected = Destination.ofRoute(currentRoute) ?: Destination.start
+
+    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+        NavHost(
+            navController = navController,
+            startDestination = Destination.start.route,
+            // Old content leaves quickly; the new one fades in while growing the last 2 %, so the
+            // eye reads one screen arriving rather than two screens trading places.
+            enterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
+            exitTransition = { fadeOut(quick()) },
+            popEnterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
+            popExitTransition = { fadeOut(quick()) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            for (destination in Destination.entries) {
+                composable(destination.route) { PlaceholderScreen(destination) }
+            }
+        }
+
+        FloatingBar(
+            selected = selected,
+            onSelect = { navController.switchTab(it) },
+            onAdd = { /* The editor sheet arrives in Phase 3. */ },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = BarInset, vertical = BarInset),
+        )
+    }
+}
+
+/**
+ * Switch to a top-level tab the way a bottom bar should: one entry per tab at most, the tab's own
+ * scroll position restored, and Agenda always underneath.
+ *
+ * Keeping Agenda on the stack is what makes back from any other tab return to Agenda, and back
+ * on Agenda leave the app — which is also what the system's back-to-home preview animates.
+ */
+private fun NavHostController.switchTab(destination: Destination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+private fun <T> move(): FiniteAnimationSpec<T> = Motion.move()
+
+private fun <T> quick(): FiniteAnimationSpec<T> = Motion.quick()

@@ -14,34 +14,37 @@ Do-day is Olda's Android calendar in the Option 2 "Soft" look: Agenda as home, a
 
 ## Look
 
-Rounded, friendly and light: pastel capsules, icons in white circles, one violet accent. Light-theme values below come from the mockups; the dark theme uses the same roles (proposed values in the Phase 0 plan, confirmed on the phone).
+Rounded, friendly and light: pastel capsules, icons in white circles, one violet accent. Light-theme values below come from the mockups; the dark theme uses the same roles, and its values were confirmed on the phone in Phase 0 — the table below is the confirmed set, unchanged from the Phase 0 proposal.
 
 **Type:** Nunito, bundled in the app, weights 700–900. Titles 32 / 900, section headings 17 / 900, body 15–16 / 700–800, small text 13 / 700. Times use tabular figures.
 
-| Role | Light | Used for |
-| --- | --- | --- |
-| Background | #FFFFFF | screens |
-| Surface | #F7F6FB | week strip, rows, chips |
-| Accent soft | #F1EFF8 | selected tab, suggestion rows, segmented control |
-| Text | #1B1B1F | everything you read |
-| Secondary text | #5E5E6A | times, meta lines, hour labels |
-| Hairline | #F0EFF5 | row dividers, hour lines |
-| Accent | #5B3FD1 | add button, selected day, now line, + on suggestions |
-| Accent text | #432CA6 | accent-coloured words |
-
-| Calendar | Strong | Capsule | Text on capsule |
+| Role | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| Work | #2D5BD7 | #D5E3FF | #1D3A8F |
-| Personal | #1E7A47 | #CDEFD9 | #145A33 |
-| Study | #B5541A | #FFE0CC | #6B2A0F |
-| Tasks | #5B3FD1 | #E6DEFF | #2E1F7A |
-| Family calls | #B0306F | #FFD9EA | #5C1140 |
-| Money | #9A6B00 | #FFE7A8 | #3D2E00 |
-| Home | #8A5A3C | #F3E4D8 | #5E3E28 |
+| Background | #FFFFFF | #121216 | screens |
+| Surface | #F7F6FB | #1C1B23 | week strip, rows, chips, and the bottom bar in the dark theme |
+| Accent soft | #F1EFF8 | #2A2442 | selected tab, suggestion rows, segmented control |
+| Text | #1B1B1F | #F1F0F6 | everything you read |
+| Secondary text | #5E5E6A | #A7A6B4 | times, meta lines, hour labels |
+| Hairline | #F0EFF5 | #2A2933 | row dividers, hour lines |
+| Accent | #5B3FD1 | #9F8CFF | add button, selected day, now line, + on suggestions |
+| On accent | #FFFFFF | #1B1430 | icons and text on top of the accent |
+| Accent text | #432CA6 | #C3B8FF | accent-coloured words |
+
+| Calendar | Strong | Capsule | Text on capsule | Dark strong | Dark capsule | Dark text on capsule |
+| --- | --- | --- | --- | --- | --- | --- |
+| Work | #2D5BD7 | #D5E3FF | #1D3A8F | #8FB0FF | #22345E | #DCE6FF |
+| Personal | #1E7A47 | #CDEFD9 | #145A33 | #6FD39A | #173D2A | #CDEFD9 |
+| Study | #B5541A | #FFE0CC | #6B2A0F | #FFAA77 | #4A2A17 | #FFE0CC |
+| Tasks | #5B3FD1 | #E6DEFF | #2E1F7A | #B8A8FF | #2E2652 | #E6DEFF |
+| Family calls | #B0306F | #FFD9EA | #5C1140 | #FF8CC0 | #4A1E33 | #FFD9EA |
+| Money | #9A6B00 | #FFE7A8 | #3D2E00 | #F2C14E | #43340A | #FFE7A8 |
+| Home | #8A5A3C | #F3E4D8 | #5E3E28 | #D9A784 | #3D2C21 | #F3E4D8 |
+
+Every pair above that carries text clears WCAG 4.5:1, and on-accent clears 3:1 for icons, in both themes; `ContrastTest` holds them there. The tightest pair is light secondary text on surface, at 5.94:1.
 
 **Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 24; chips 18–22; buttons are 44–52 dp circles. Icons are rounded strokes; inside capsules they sit in a white circle.
 
-**Components:** floating white bottom bar with a soft shadow (selected tab = violet-tinted pill with its label); Day / Week / Month segmented control; week strip of day pills; event capsules; dashed "ghost" capsules for Inbox suggestions with a + button; progress rings for every-week and every-month goals; suggestion chips with a time.
+**Components:** floating bottom bar with a soft shadow — white in the light theme, the surface tone in the dark one, where white is not an option and the background would leave the bar invisible. The selected tab is a violet-tinted pill with its label, and is wider than the others, which are icons alone: equal quarters cannot hold "Kalendář" beside an icon. Past a text size of 1.5× the labels come off altogether and the four tabs go back to equal shares, because a truncated word tells the reader less than the icon does. Then:  Day / Week / Month segmented control; week strip of day pills; event capsules; dashed "ghost" capsules for Inbox suggestions with a + button; progress rings for every-week and every-month goals; suggestion chips with a time.
 
 ## Navigation and screens
 
@@ -169,4 +172,4 @@ A Windows version follows the task app's Phase 8.
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
 - [ ] Working hours for free time: 8:00–20:00 every day, or different on weekends.
-- [ ] Dark theme colours: confirmed on the phone in Phase 0.
+- [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.

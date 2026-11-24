@@ -53,6 +53,15 @@ private val AddButtonSize = 48.dp
 private val NarrowTab = 52.dp
 
 /**
+ * Past this text size the labels come off altogether.
+ *
+ * At twice the normal size "Kalendář" no longer fits the pill and renders as "Kale...", which
+ * tells the reader less than the icon does. Dropping the word is the honest answer; capping how
+ * far it scales would not be, since someone who asked for text that large meant it.
+ */
+private const val MaxLabelFontScale = 1.5f
+
+/**
  * The floating bar: four tabs, then the add button.
  *
  * The chosen tab is wider than the others, because equal quarters cannot hold a label beside an
@@ -93,8 +102,16 @@ fun FloatingBar(
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 val tabs = Destination.entries
-                val wide = (maxWidth - NarrowTab * (tabs.size - 1)).coerceAtLeast(NarrowTab)
-                val narrowPx = with(LocalDensity.current) { NarrowTab.toPx() }
+                val labelled = LocalDensity.current.fontScale <= MaxLabelFontScale
+                // With no labels to make room for, the tabs go back to equal shares and the
+                // arithmetic below quietly collapses: every tab is narrow, so nothing widens.
+                val narrow = if (labelled) NarrowTab else maxWidth / tabs.size
+                val wide = if (labelled) {
+                    (maxWidth - narrow * (tabs.size - 1)).coerceAtLeast(narrow)
+                } else {
+                    narrow
+                }
+                val narrowPx = with(LocalDensity.current) { narrow.toPx() }
 
                 SelectedPill(width = wide, offsetPx = { (position * narrowPx).roundToInt() })
 
@@ -106,10 +123,10 @@ fun FloatingBar(
                         Tab(
                             destination = destination,
                             selected = destination == selected,
-                            labelAlpha = share,
+                            labelAlpha = if (labelled) share else 0f,
                             onClick = { onSelect(destination) },
                             modifier = Modifier
-                                .width(NarrowTab + (wide - NarrowTab) * share)
+                                .width(narrow + (wide - narrow) * share)
                                 .fillMaxHeight(),
                         )
                     }

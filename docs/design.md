@@ -168,6 +168,16 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 
 A Windows version follows the task app's Phase 8.
 
+## Carried out of Phase 0 into Phase 1
+
+Found by the end-of-phase review, left deliberately rather than patched into Phase 0.
+
+- **Nothing can ask for calendar access any more.** Phase 0 deleted the permission screen, and the app id changed, so permissions start fresh. Until Phase 1 adds a runtime request, `READ_CALENDAR` is denied: the month widget draws its grid and holidays but can never show an event, and a reminder can never post. **Phase 1 must own the permission request.**
+- The launcher icon is still Expressive Calendar's cyan one, under the new name. Olda picks Do-day's icon.
+- `data/Settings.kt` still holds English display strings (`reminderLabel`, the `label` on DarkMode / CalendarView / WeekStart) with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first.
+- The month widget colours itself from `android.R.color.system_*`, which is dynamic colour and against the spec. Phase 7 restyles the widget.
+- On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched, never a product fault. Re-run before believing a red device suite. Unit tests are unaffected.
+
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.

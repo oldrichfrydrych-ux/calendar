@@ -127,9 +127,9 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val c = Colors.resolve(context, dark)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val font = runCatching { ResourcesCompat.getFont(context, R.font.google_sans_flex) }.getOrNull() ?: Typeface.DEFAULT
-        val bold = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 600, false) else Typeface.create(font, Typeface.BOLD)
-        val regular = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 450, false) else font
+        val font = runCatching { ResourcesCompat.getFont(context, R.font.nunito) }.getOrNull() ?: Typeface.DEFAULT
+        val bold = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 800, false) else Typeface.create(font, Typeface.BOLD)
+        val regular = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 700, false) else font
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         // Card

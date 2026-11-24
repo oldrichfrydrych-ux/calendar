@@ -8,19 +8,19 @@ redistributing the font software.
 
 ## Fonts (bundled binaries redistributed in this repository)
 
-### Google Sans Flex
+### Nunito
 
-    Copyright 2015 Google LLC
+    Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
 - **Licence:** SIL Open Font License 1.1. See [`licenses/OFL-1.1.txt`](licenses/OFL-1.1.txt).
-- **Where it came from:** `fonts.gstatic.com`, via the Google Fonts CSS API. Google Fonts lists the
-  family as open source (`isOpenSource: true` in its own family metadata).
-- **Modified: yes.** The per-script woff2 subsets Google serves were downloaded, converted to TTF
-  and merged into one variable font, because Android cannot load woff2 and
-  no single subset covers this app's needs. Glyph outlines, the design space and all six variable
-  axes are unchanged; only the set of glyphs present differs from any one upstream subset.
+- **Where it came from:** the Google Fonts repository, `ofl/nunito/Nunito[wght].ttf` (version
+  3.602), the upstream variable font with a single `wght` axis.
+- **Modified: no.** The file is byte-for-byte upstream, renamed to `nunito.ttf` because Android
+  resource names allow neither brackets nor upper case.
 - **No Reserved Font Name is declared** in the binary's name table, so OFL §3 places no restriction
-  on the family name. The modified font therefore keeps its original name, as the licence permits.
+  on the family name.
+
+Designed by Vernon Adams, with later work by Cyreal, Jacques Le Bailly and the Google Fonts team.
 
 ---
 
@@ -36,6 +36,7 @@ copyright Tino Hager). No holiday data is stored in this repository.
 All under the Apache License 2.0:
 
 - Jetpack Compose and AndroidX: Copyright The Android Open Source Project
+- `androidx.navigation:navigation-compose`: Copyright The Android Open Source Project
 - `androidx.compose.material:material-icons-extended` is the Material Symbols icon set as Compose
   `ImageVector`s. Copyright Google LLC / The Android Open Source Project.
 - `androidx.graphics:graphics-shapes`: Copyright The Android Open Source Project
@@ -48,20 +49,18 @@ of them is stored in this repository.
 
 ## Trademarks
 
-Google, Google Sans, Material, Material Design, Android and Pixel are trademarks of Google LLC.
-This project is not affiliated with, sponsored by, or endorsed by Google.
-
-Google Sans Flex is one of Google's **brand** typefaces (Google Fonts flags it `isBrandFont: true`).
-Its *font software* is open-licensed and may be redistributed under the OFL, as above; that licence
-grants no rights in the Google name or in any Google trademark, and nothing here should be read as
-claiming any.
+Google, Material, Material Design and Android are trademarks of Google LLC. This project is not
+affiliated with, sponsored by, or endorsed by Google.
 
 ---
 
-## Design credits
+## The app this one is built on
 
-The app's look, its theme code and much of its structure come from **Rayane Bouafia**'s
-*Expressive Clock* / Material 3 Expressive design system (MIT Licence; copyright notice kept in
-[`LICENSE`](LICENSE)). That design follows Google's unshipped **Material 3 Expressive research
-concepts**. Google's concept renders are Google's copyright and are **not** included in this
-repository.
+Do-day keeps the calendar engine of **Expressive Calendar** by Najeer-k11
+(https://github.com/Najeer-k11/expressive-calendar, MIT Licence): the `CalendarContract` layer,
+holidays, `.ics` import and export, reminder notifications and the month widget.
+
+That app's look and theme code in turn came from **Rayane Bouafia**'s *Expressive Clock* /
+Material 3 Expressive design system (MIT Licence). Both copyright notices are kept in
+[`LICENSE`](LICENSE). Do-day's own screens replace that design entirely; nothing of Google's
+unshipped Material 3 Expressive concept renders is included in this repository.

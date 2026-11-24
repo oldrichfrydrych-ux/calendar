@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -175,6 +176,12 @@ private fun Tab(
             .width(geometry.widthOf(widthShare))
             .fillMaxHeight()
             .testTag("tab-" + destination.name)
+            // Inset and clipped to the pill before anything clickable goes on, so the touch
+            // ripple is the pill's own shape. Without the clip it spread over the tab's square
+            // bounds and flashed a rectangle behind the rounded highlight. The 48 dp that
+            // remains is still a full touch target.
+            .padding(vertical = PillInset)
+            .clip(DoDayShape.capsule(BarHeight - PillInset * 2))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             // One node for the whole tab, so a screen reader says the label, the role and the
             // state together rather than reading the icon and the label one after the other.
@@ -210,7 +217,9 @@ private fun AddButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(AddButtonSize)
-            .background(colors.accent, CircleShape)
+            // Clip first, so the ripple is round like the button instead of square around it.
+            .clip(CircleShape)
+            .background(colors.accent)
             // clickable, not selectable: a button has no chosen state, and `selectable` had
             // TalkBack announcing this one as "not selected".
             .clickable(role = Role.Button, onClick = onClick)

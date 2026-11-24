@@ -16,9 +16,7 @@ keystore.properties
 /play-store/
 
 # AI assistant files
-CLAUDE.md
 CLAUDE.local.md
-.claude/
 AGENTS.md
 GEMINI.md
 .gemini/

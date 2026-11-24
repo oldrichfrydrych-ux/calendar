@@ -1,0 +1,172 @@
+# Do-day — design & roadmap
+
+Live version with diagrams: https://claude.ai/artifact/RGj172YjWrj7hgKmx5Zyzg (this file is the copy Claude Code reads; when they differ, the newer date wins).
+
+Do-day is Olda's Android calendar in the Option 2 "Soft" look: Agenda as home, a Day / Week / Month calendar, Plan for dragging Inbox items into free time, and an Inbox for someday and every-week or every-month things. It sits next to the task app (`oldrichfrydrych-ux/task-app`), shares its data, and every movement on screen is a smooth, interruptible animation that explains what just happened.
+
+## Decided on 24 November
+
+- **Inbox:** lives in the task app (option A, see Data).
+- **Phone:** fine for everything planned, including the back-swipe preview.
+- **Name:** Do-day, app id and package `cz.olda.doday`, next to `cz.olda.tasks`.
+- **Repo:** private (Olda switches visibility in GitHub settings).
+- **Look:** Option 2 "Soft", chosen from the mockups: https://claude.ai/artifact/ELEyt6gHHJwpgedRbLJztv#artboard-S2-Agenda
+
+## Look
+
+Rounded, friendly and light: pastel capsules, icons in white circles, one violet accent. Light-theme values below come from the mockups; the dark theme uses the same roles (proposed values in the Phase 0 plan, confirmed on the phone).
+
+**Type:** Nunito, bundled in the app, weights 700–900. Titles 32 / 900, section headings 17 / 900, body 15–16 / 700–800, small text 13 / 700. Times use tabular figures.
+
+| Role | Light | Used for |
+| --- | --- | --- |
+| Background | #FFFFFF | screens |
+| Surface | #F7F6FB | week strip, rows, chips |
+| Accent soft | #F1EFF8 | selected tab, suggestion rows, segmented control |
+| Text | #1B1B1F | everything you read |
+| Secondary text | #5E5E6A | times, meta lines, hour labels |
+| Hairline | #F0EFF5 | row dividers, hour lines |
+| Accent | #5B3FD1 | add button, selected day, now line, + on suggestions |
+| Accent text | #432CA6 | accent-coloured words |
+
+| Calendar | Strong | Capsule | Text on capsule |
+| --- | --- | --- | --- |
+| Work | #2D5BD7 | #D5E3FF | #1D3A8F |
+| Personal | #1E7A47 | #CDEFD9 | #145A33 |
+| Study | #B5541A | #FFE0CC | #6B2A0F |
+| Tasks | #5B3FD1 | #E6DEFF | #2E1F7A |
+| Family calls | #B0306F | #FFD9EA | #5C1140 |
+| Money | #9A6B00 | #FFE7A8 | #3D2E00 |
+| Home | #8A5A3C | #F3E4D8 | #5E3E28 |
+
+**Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 24; chips 18–22; buttons are 44–52 dp circles. Icons are rounded strokes; inside capsules they sit in a white circle.
+
+**Components:** floating white bottom bar with a soft shadow (selected tab = violet-tinted pill with its label); Day / Week / Month segmented control; week strip of day pills; event capsules; dashed "ghost" capsules for Inbox suggestions with a + button; progress rings for every-week and every-month goals; suggestion chips with a time.
+
+## Navigation and screens
+
+Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / Week / Month switch at the top · **Plán** · **Inbox** · **+**. The app opens on Agenda; Kalendář remembers the last of Day, Week or Month.
+
+| Screen | What it shows | What you do there |
+| --- | --- | --- |
+| Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps | scroll ahead, tick tasks, accept a suggestion with +, open an event |
+| Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, accept or dismiss ghosts |
+| Week | Seven bands, 8:00–20:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
+| Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
+| Plán | The day's timeline on the left, the Inbox as a strip on the right | long-press an Inbox item and drag it into a free slot |
+| Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit, accept a suggested time, "Najít čas" to place everything at once |
+| Event detail | The event full screen: time, calendar, place, notes, reminder | edit, delete, move to another calendar |
+| Editor sheet | Rises from +: a quick-add line ("zítra v 15 porada #práce na 1 h"), what it understood, and the fields | type it, check it, save |
+
+Tasks from the task app appear in Agenda, Day and Week with a checkbox; ticking one there ticks it in the task app too.
+
+## Motion
+
+Every animation has one job: show where something came from and where it went. Movement uses springs, a tap never waits for an animation to finish, and Android's "Remove animations" setting switches it all off. Olda asked for smooth, responsive transitions that make sense; the specifics are Claude's proposal and get tuned on Olda's phone.
+
+**Principles**
+
+- **Follow the finger:** anything dragged or swiped moves 1:1 with the finger, then settles with a spring that carries its speed.
+- **Interruptible:** the next touch can catch any animation midway; it reverses from where it is.
+- **Spatial sense:** zooming in (Month → Day, row → detail) grows what you tapped; going back shrinks it into the same place. Sideways moves (next day, next week) slide sideways.
+- **One thing at a time:** one main movement per action; secondary changes (a counter, a ring) follow 50–100 ms later.
+- **Fast:** most transitions settle in 150–350 ms.
+- **Feel it too:** drops, snaps and ticks get a light vibration.
+
+**Springs (starting values, all motion uses these)**
+
+| Name | For | Compose spec |
+| --- | --- | --- |
+| Quick | taps, selection, colour and fade changes | `spring(dampingRatio = 1f, stiffness = 1500f)`, about 150 ms |
+| Move | anything changing place or size: view switches, items moving, sheets | `spring(dampingRatio = 0.9f, stiffness = 400f)`, about 300 ms |
+| Playful | things landing: a dropped Inbox item, a ticked task, an accepted suggestion | `spring(dampingRatio = 0.65f, stiffness = 400f)`, one small overshoot |
+
+**Every transition**
+
+| Moment | What you see | Built with |
+| --- | --- | --- |
+| Switch tab | Old content fades out quickly, new content fades in while growing from 98 % to 100 %; the violet tab pill slides to its new place | `AnimatedContent`, animated pill offset |
+| Day ↔ Week ↔ Month | Zoom between levels: a Month cell grows into the Day view, a Week band opens into the day's grid; going up shrinks it back; the segmented highlight slides | `SharedTransitionLayout` + `sharedBounds` on the day container |
+| Next or previous day, week, month | The page follows the finger, then springs to the next one; the title's date rolls the same way | `HorizontalPager`, `AnimatedContent` for the title |
+| Open an event | The capsule or row grows into the full-screen detail; a back swipe shrinks it back as you swipe | shared element + predictive back in Navigation Compose |
+| Add | The editor sheet grows out of the + button; keyboard and sheet move together | `sharedBounds` from button to sheet, `imePadding` |
+| Typing a quick-add | Recognised words get a colour with a small pop (to 106 % and back); tapping one fades it back to plain text | `animateColorAsState`, Playful spring |
+| Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction, `AnimatedContent` for the number |
+| Drag from the Inbox (Plán) | Long-press lifts the chip (bigger, deeper shadow, vibration); free slots light up; neighbours make room; drop snaps in with Playful + a tick; letting go outside flies it home | long-press drag, `graphicsLayer`, haptic feedback |
+| Change an event's length | Drag its bottom edge; it stretches with the finger and snaps to 15-minute steps with a tick per step | draggable edge, haptics per step |
+| Tick a task | Circle fills, a check draws itself, the title strikes through; after a short pause the row folds away, with Undo | path animation, `animateItem` |
+| List changes | Rows that appear, disappear or move slide into place | `Modifier.animateItem()` |
+| Scroll | The bottom bar slims (labels fold away) when scrolling down, returns on the way up; in Agenda and Day the week strip tucks under the title | nested scroll connection, animated height |
+| Time passes | The now line glides to its new minute; progress rings sweep to their new value | `animateFloatAsState` with Move |
+| Loading | No spinners over content; new data fades in where it belongs | fade-in on first data |
+
+**Keeping it smooth**
+
+- Animate position, scale and transparency through `graphicsLayer` and lambda modifiers, so a frame doesn't redo layout.
+- Judge smoothness only in a release build with R8 on (`./gradlew installRelease`); debug builds of Compose are much slower.
+- A baseline profile in the polish phase removes first-run stutter.
+- "Remove animations": Compose's animation clock follows Android's animator duration scale; at 0 every animation ends on the next frame (MotionDurationScale). Never wait for an animation to finish before saving or moving on.
+- Predictive back needs Navigation Compose 2.8+ and `android:enableOnBackInvokedCallback="true"`; shared elements need `SharedTransitionLayout` as the outer layout.
+
+## Data
+
+Events stay in the phone's calendar storage, tasks and the Inbox stay in the task app, and Do-day keeps only the links between them.
+
+- **Do-day** (this app): Agenda, Day, Week, Month, Plan, Inbox screens; its own small store keeps only links (event ↔ Inbox item).
+- **Phone's calendar storage:** every calendar on the phone (Google, Samsung or local). Do-day reads and writes events here; Android syncs it with **Google Calendar** through the Google account.
+- **Task app:** tasks, lists, someday and every-week Inbox; shares them with Do-day only (apps signed with Olda's key). Its own sync talks to **Google Tasks** (task app Phase 4).
+
+**Inbox: option A (in the task app).** One list in both apps, synced to Google Tasks. Do-day codes against an `InboxSource` interface: Phase 4 runs on a local stand-in and switches to the task app when its sharing is ready, with no screen changes.
+
+**Rules (proposed)**
+
+- A planned Inbox item becomes a real event in a calendar Olda picks (for example a "Plán" calendar in Google), so it shows on every device.
+- Free time = working hours from Settings (for example 8:00–20:00) minus events and tasks that have a length.
+- Goal progress ("1 ze 2 tento týden") counts the linked events in the current week or month.
+- Holidays come from Expressive Calendar's holiday source (needs internet); Czech by default.
+- Ready for Windows: Android-only parts (calendar storage, notifications, the widget) sit behind small interfaces, as in the task app.
+
+## Starting point
+
+Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its screens (about 5,000 lines). The MIT licence asks that its copyright notice stays: keep `LICENSE` and a credit line in the README.
+
+| Part | Files | Plan |
+| --- | --- | --- |
+| Events from the phone's calendars | `data/CalendarRepository.kt` | keep, add a small interface in front of it |
+| Holidays | `data/HolidayRepository.kt` | keep, Czech by default |
+| .ics import and backup | `data/Ics.kt`, `data/CalendarBackup.kt` | keep |
+| Settings | `data/Settings.kt` | keep; drop the palette setting; add working hours and the planning calendar later |
+| Reminders | `notify/ReminderNotifications.kt` | keep |
+| Home-screen widget | `widget/MonthWidgetProvider.kt` | keep, restyle in the polish phase |
+| Screens, dock, glass, ten colour themes | everything in `ui/` | replace with the Option 2 screens |
+
+**Changes in Phase 0**
+
+- App id `com.ndev.expressive.calendar` → `cz.olda.doday`; code package `app.expressivecalendar` → `cz.olda.doday`; app name "Do-day".
+- Minimum Android 8.0 (API 26) → Android 10 (API 29), the same as the task app.
+- Alpha Compose BOM + Material 3 `1.5.0-alpha25` → the latest stable Compose BOM and its Material 3; Option 2 draws its own components.
+- Add Navigation Compose (tabs, back swipe, shared elements); replace Google Sans Flex with Nunito (bundled).
+- Keep Kotlin 2.4 and AGP 9.2 for now; line both apps up later.
+
+## Roadmap
+
+Eight phases, about 12–14 weekends plus the task app link (rough estimates). Usable for reading the day after Phase 1; planning from the Inbox arrives in Phase 5. Every phase ships its own animations.
+
+| Phase | What's in it | Rough effort | Done when |
+| --- | --- | --- | --- |
+| 0 · Set-up | new name, Option 2 theme, motion tokens, tab bar with animations | 1 weekend | The app with the new name, theme and bar runs on Olda's phone; tabs switch with their animation |
+| 1 · Agenda + Day | real events, now line, swipe between days, event detail | 2 weekends | A week of reading the day here instead of Google Calendar; swipes and the detail transition feel smooth in a release build |
+| 2 · Week + Month | week bands, month grid, zoom between views | 2 weekends | A free evening found in two taps; Month → Day → Month feels like one surface |
+| 3 · Create + edit | editor sheet from +, Czech/English quick-add, drag to resize, reminders | 2–3 weekends | A week of creating every event here; quick-add gets typical phrases right |
+| 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | Two weeks of goals counted correctly; suggestions only where they fit |
+| 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | A week planned in under five minutes by dragging |
+| 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
+| 7 · Polish | widget restyle, baseline profile, accessibility pass | 1–2 weekends | No stutter on first start; the widget matches the app; TalkBack reaches every action |
+
+A Windows version follows the task app's Phase 8.
+
+## Open questions
+
+- [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
+- [ ] Working hours for free time: 8:00–20:00 every day, or different on weekends.
+- [ ] Dark theme colours: confirmed on the phone in Phase 0.

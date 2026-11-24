@@ -40,7 +40,7 @@ Rounded, friendly and light: pastel capsules, icons in white circles, one violet
 | Money | #9A6B00 | #FFE7A8 | #3D2E00 | #F2C14E | #43340A | #FFE7A8 |
 | Home | #8A5A3C | #F3E4D8 | #5E3E28 | #D9A784 | #3D2C21 | #F3E4D8 |
 
-Every pair above that carries text clears WCAG 4.5:1, and on-accent clears 3:1 for icons, in both themes; `ContrastTest` holds them there. The tightest pair is light secondary text on surface, at 5.94:1.
+Every pair above that carries text clears WCAG 4.5:1, and on-accent clears 3:1 for icons, in both themes; `ContrastTest` holds them there. The tightest pair is light secondary text on accent soft, at 5.61:1.
 
 **Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 24; chips 18–22; buttons are 44–52 dp circles. Icons are rounded strokes; inside capsules they sit in a white circle.
 

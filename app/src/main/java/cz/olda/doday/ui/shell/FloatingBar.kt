@@ -2,6 +2,7 @@ package cz.olda.doday.ui.shell
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,7 +43,6 @@ import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val BarHeight = 64.dp
@@ -103,31 +103,22 @@ fun FloatingBar(
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 val tabs = Destination.entries
                 val labelled = LocalDensity.current.fontScale <= MaxLabelFontScale
-                // With no labels to make room for, the tabs go back to equal shares and the
-                // arithmetic below quietly collapses: every tab is narrow, so nothing widens.
-                val narrow = if (labelled) NarrowTab else maxWidth / tabs.size
-                val wide = if (labelled) {
-                    (maxWidth - narrow * (tabs.size - 1)).coerceAtLeast(narrow)
-                } else {
-                    narrow
-                }
-                val narrowPx = with(LocalDensity.current) { narrow.toPx() }
+                val geometry = barGeometry(maxWidth, tabs.size, NarrowTab, labelled)
+                val narrowPx = with(LocalDensity.current) { geometry.narrow.toPx() }
 
-                SelectedPill(width = wide, offsetPx = { (position * narrowPx).roundToInt() })
+                SelectedPill(
+                    width = geometry.wide,
+                    offsetPx = { with(geometry) { narrowPx * position }.roundToInt() },
+                )
 
                 Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-                    tabs.forEachIndexed { index, destination ->
-                        // 1 for the chosen tab, 0 for any tab a whole step away, and the values
-                        // in between while the choice is moving from one to the next.
-                        val share = (1f - abs(position - index)).coerceIn(0f, 1f)
+                    tabs.forEach { destination ->
                         Tab(
                             destination = destination,
                             selected = destination == selected,
-                            labelAlpha = if (labelled) share else 0f,
+                            labelled = labelled,
+                            geometry = geometry,
                             onClick = { onSelect(destination) },
-                            modifier = Modifier
-                                .width(narrow + (wide - narrow) * share)
-                                .fillMaxHeight(),
                         )
                     }
                 }
@@ -153,24 +144,36 @@ private fun SelectedPill(width: Dp, offsetPx: () -> Int) {
 }
 
 /**
- * Icon always, label only while the tab is chosen or on its way to being chosen.
+ * Icon always, label only while this tab is the chosen one.
  *
- * The label fades with Quick while the pill travels on Move, so the word has arrived by the time
- * the pill stops rather than trailing after it.
+ * Both the width and the label follow *this* tab's own selection, not the pill's travelling
+ * position. Deriving them from the position made every tab the pill passed over widen and show
+ * its label on the way: tapping Inbox from Agenda flashed "Kalendář" and then "Plán", each for
+ * about a tenth of a second, and shuffled the whole row under the finger. The pill still reads
+ * the position, and the geometry still holds, because a tab that is never chosen never widens.
+ *
+ * The width travels on Move with the pill; the label fades on Quick, so the word has arrived by
+ * the time the pill stops rather than trailing after it.
  */
 @Composable
 private fun Tab(
     destination: Destination,
     selected: Boolean,
-    labelAlpha: Float,
+    labelled: Boolean,
+    geometry: BarGeometry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDoDayColors.current
     val label = stringResource(destination.labelRes)
+    val chosen = if (selected) 1f else 0f
+    val widthShare by animateFloatAsState(chosen, Motion.move(), label = "tab width")
+    val labelAlpha by animateFloatAsState(chosen, Motion.quick(), label = "tab label")
 
     Row(
         modifier = modifier
+            .width(geometry.widthOf(widthShare))
+            .fillMaxHeight()
             .testTag("tab-" + destination.name)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             // One node for the whole tab, so a screen reader says the label, the role and the
@@ -185,7 +188,7 @@ private fun Tab(
             tint = if (selected) colors.accentText else colors.textSecondary,
             modifier = Modifier.size(22.dp),
         )
-        if (labelAlpha > 0.01f) {
+        if (labelled && labelAlpha > 0.01f) {
             Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
@@ -208,7 +211,9 @@ private fun AddButton(onClick: () -> Unit) {
         modifier = Modifier
             .size(AddButtonSize)
             .background(colors.accent, CircleShape)
-            .selectable(selected = false, role = Role.Button, onClick = onClick)
+            // clickable, not selectable: a button has no chosen state, and `selectable` had
+            // TalkBack announcing this one as "not selected".
+            .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

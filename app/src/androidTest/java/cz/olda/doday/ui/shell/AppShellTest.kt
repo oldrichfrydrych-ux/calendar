@@ -3,7 +3,7 @@ package cz.olda.doday.ui.shell
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.R
 import cz.olda.doday.ui.theme.DoDayTheme
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +36,18 @@ class AppShellTest {
 
     @get:Rule
     val rule = createComposeRule()
+
+    /**
+     * Hand the clock back before the rule tears the activity down.
+     *
+     * A test that pauses the clock and leaves it paused takes the frame clock down with it, so
+     * the activity never finishes its exit and the *next* test's activity races it: the suite
+     * started failing at random with "no compose hierarchies found", in whichever test happened
+     * to follow one of the paused ones.
+     */
+    @After fun letTheClockRunAgain() {
+        rule.mainClock.autoAdvance = true
+    }
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 

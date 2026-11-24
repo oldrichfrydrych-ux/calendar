@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nunito as a family of named weights rather than one variable file.
+
+  The widget draws through the platform's Typeface, not Compose, and Typeface.create(font, 800)
+  on the bare variable file does not move the wght axis: it leaves the font at its default 400
+  and asks the renderer to fake the difference, which smears the outlines and gives 700 and 800
+  the same faux-bold look. Declaring the instances here pins the axis, so each weight is the
+  real one the type designer drew.
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/nunito"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        android:fontVariationSettings="'wght' 700" />
+    <font
+        android:font="@font/nunito"
+        android:fontStyle="normal"
+        android:fontWeight="800"
+        android:fontVariationSettings="'wght' 800" />
+    <font
+        android:font="@font/nunito"
+        android:fontStyle="normal"
+        android:fontWeight="900"
+        android:fontVariationSettings="'wght' 900" />
+</font-family>

@@ -69,6 +69,13 @@ android {
         buildConfig = true
     }
 
+    // Device animations make the test runner race the activity it just launched: with four
+    // test classes each starting their own, the suite began failing at random with "no compose
+    // hierarchies found". The runner turns them off for the run and restores them afterwards.
+    testOptions {
+        animationsDisabled = true
+    }
+
     androidResources {
         localeFilters += listOf("cs")
     }

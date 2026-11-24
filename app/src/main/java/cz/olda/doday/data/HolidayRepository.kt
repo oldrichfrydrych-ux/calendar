@@ -161,7 +161,7 @@ class HolidayRepository(context: Context) {
             c.connectTimeout = 10_000
             c.readTimeout = 15_000
             c.setRequestProperty("Accept", "application/json, text/calendar")
-            c.setRequestProperty("User-Agent", "ExpressiveCalendar/1.0")
+            c.setRequestProperty("User-Agent", "Do-day/1.0")
             when (c.responseCode) {
                 200 -> c.inputStream.bufferedReader().use { it.readText() }
                 204, 404 -> null

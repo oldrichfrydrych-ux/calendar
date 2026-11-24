@@ -14,6 +14,14 @@
     <!-- Stands in for a screen that arrives in a later phase. -->
     <string name="soon">Brzy</string>
 
+    <!-- Reminder notifications. The channel name is what Android's own settings screen shows. -->
+    <string name="notification_channel_name">Připomenutí událostí</string>
+    <string name="notification_channel_description">Upozornění na události s připomenutím</string>
+    <string name="notification_snooze">Odložit o 10 min</string>
+    <!-- %1$s is the date range of an all-day event. -->
+    <string name="notification_all_day">Celý den · %1$s</string>
+    <string name="event_no_title">(bez názvu)</string>
+
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

@@ -73,8 +73,8 @@ object ReminderNotifications {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Event reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alerts for events with a reminder"
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.notification_channel_description)
                 enableVibration(true)
             },
         )
@@ -141,7 +141,7 @@ object ReminderNotifications {
                     begin = c.getLong(2),
                     end = c.getLong(3),
                     allDay = c.getInt(4) == 1,
-                    title = c.getString(5)?.ifBlank { null } ?: "(No title)",
+                    title = c.getString(5).orEmpty(),
                     location = c.getString(6)?.ifBlank { null },
                     color = c.getInt(7),
                 )
@@ -170,7 +170,7 @@ object ReminderNotifications {
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_event)
             .setColor(a.color)
-            .setContentTitle(a.title)
+            .setContentTitle(a.title.ifBlank { context.getString(R.string.event_no_title) })
             .setContentText(listOfNotNull(whenText, a.location).joinToString("  ·  "))
             .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(whenText, a.location).joinToString("\n")))
             .setCategory(NotificationCompat.CATEGORY_EVENT)
@@ -181,7 +181,7 @@ object ReminderNotifications {
             .setContentIntent(open)
             .setDeleteIntent(dismiss)
             .setAutoCancel(true)
-            .addAction(0, "Snooze 10 min", snooze)
+            .addAction(0, context.getString(R.string.notification_snooze), snooze)
             .build()
         @Suppress("MissingPermission") // checked in canPost
         NotificationManagerCompat.from(context).notify(a.notificationId, n)
@@ -191,7 +191,8 @@ object ReminderNotifications {
         if (a.allDay) {
             val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL or DateUtils.FORMAT_UTC
             // All-day ends are exclusive midnights; show the last day, not the day after.
-            return "All day · " + DateUtils.formatDateRange(context, a.begin, maxOf(a.begin, a.end - 1), flags)
+            val range = DateUtils.formatDateRange(context, a.begin, maxOf(a.begin, a.end - 1), flags)
+            return context.getString(R.string.notification_all_day, range)
         }
         var flags = DateUtils.FORMAT_SHOW_TIME
         if (!DateUtils.isToday(a.begin)) flags = flags or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL
@@ -221,7 +222,7 @@ object ReminderNotifications {
         begin = getLongExtra(EXTRA_BEGIN, 0),
         end = getLongExtra(EXTRA_END, 0),
         allDay = getBooleanExtra(EXTRA_ALL_DAY, false),
-        title = getStringExtra(EXTRA_TITLE) ?: "(No title)",
+        title = getStringExtra(EXTRA_TITLE).orEmpty(),
         location = getStringExtra(EXTRA_LOCATION),
         color = getIntExtra(EXTRA_COLOR, 0),
     )

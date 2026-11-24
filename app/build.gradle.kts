@@ -9,6 +9,8 @@ plugins {
 android {
     namespace = "cz.olda.doday"
     compileSdk = 37
+    // Compose 1.13 (BOM 2026.11.01) requires compiling against 37.1 or later.
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "cz.olda.doday"
@@ -106,6 +108,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.material.icons.extended)
+    implementation(libs.androidx.navigation.compose)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

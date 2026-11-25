@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +25,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BackBehaviourTest {
 
+    /** These tests are about the shell, not about access; the gate is held open. */
+    private val granted = CalendarPermissionState(granted = true, request = {})
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -31,7 +35,7 @@ class BackBehaviourTest {
 
     private fun shell() = rule.setContent {
         navigation = rememberNavController()
-        DoDayTheme { DoDayApp(navController = navigation) }
+        DoDayTheme { DoDayApp(navController = navigation, permission = granted) }
     }
 
     private fun route() = rule.runOnIdle { navigation.currentDestination?.route }

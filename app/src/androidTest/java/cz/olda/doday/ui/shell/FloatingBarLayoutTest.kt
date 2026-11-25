@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,6 +24,9 @@ import kotlin.math.abs
 @RunWith(AndroidJUnit4::class)
 class FloatingBarLayoutTest {
 
+    /** These tests are about the shell, not about access; the gate is held open. */
+    private val granted = CalendarPermissionState(granted = true, request = {})
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -31,7 +35,7 @@ class FloatingBarLayoutTest {
         CompositionLocalProvider(
             LocalDensity provides Density(density = density.density, fontScale = scale),
         ) {
-            DoDayTheme { DoDayApp() }
+            DoDayTheme { DoDayApp(permission = granted) }
         }
     }
 

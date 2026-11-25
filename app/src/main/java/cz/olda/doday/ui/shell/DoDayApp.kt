@@ -21,6 +21,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.permission.CalendarPermissionScreen
+import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.ui.permission.rememberCalendarPermission
 import cz.olda.doday.ui.theme.LocalDoDayColors
 
 private val BarInset = 16.dp
@@ -36,25 +39,31 @@ private val BarInset = 16.dp
 fun DoDayApp(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    permission: CalendarPermissionState = rememberCalendarPermission(),
 ) {
     val colors = LocalDoDayColors.current
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
-        NavHost(
-            navController = navController,
-            startDestination = Destination.start.route,
-            // Old content leaves quickly; the new one fades in while growing the last 2 %, so the
-            // eye reads one screen arriving rather than two screens trading places.
-            enterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
-            exitTransition = { fadeOut(quick()) },
-            popEnterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
-            popExitTransition = { fadeOut(quick()) },
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            for (destination in Destination.entries) {
-                composable(destination.route) { PlaceholderScreen(destination) }
+        if (!permission.granted) {
+            // The bar stays below this, so the app still looks like itself while it waits.
+            CalendarPermissionScreen(onRequest = permission.request)
+        } else {
+            NavHost(
+                navController = navController,
+                startDestination = Destination.start.route,
+                // Old content leaves quickly; the new one fades in while growing the last 2 %,
+                // so the eye reads one screen arriving rather than two trading places.
+                enterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
+                exitTransition = { fadeOut(quick()) },
+                popEnterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
+                popExitTransition = { fadeOut(quick()) },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                for (destination in Destination.entries) {
+                    composable(destination.route) { PlaceholderScreen(destination) }
+                }
             }
         }
 

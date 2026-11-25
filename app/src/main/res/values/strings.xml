@@ -14,6 +14,11 @@
     <!-- Stands in for a screen that arrives in a later phase. -->
     <string name="soon">Brzy</string>
 
+    <!-- Shown in place of the day until Do-day may read the calendars. -->
+    <string name="permission_title">Do-day potřebuje přístup ke kalendáři</string>
+    <string name="permission_body">Aby tu byl vidět váš den, musí Do-day číst kalendáře v telefonu.</string>
+    <string name="permission_button">Povolit</string>
+
     <!-- Reminder notifications. The channel name is what Android's own settings screen shows. -->
     <string name="notification_channel_name">Připomenutí událostí</string>
     <string name="notification_channel_description">Upozornění na události s připomenutím</string>

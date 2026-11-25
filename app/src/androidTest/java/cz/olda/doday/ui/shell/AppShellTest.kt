@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.R
+import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.After
 import org.junit.Rule
@@ -34,6 +35,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AppShellTest {
 
+    /** These tests are about the shell, not about access; the gate is held open. */
+    private val granted = CalendarPermissionState(granted = true, request = {})
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -51,7 +55,7 @@ class AppShellTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun shell() = rule.setContent { DoDayTheme { DoDayApp() } }
+    private fun shell() = rule.setContent { DoDayTheme { DoDayApp(permission = granted) } }
 
     private fun screen(destination: Destination) = rule.onNodeWithTag("screen-${destination.name}")
 

@@ -42,6 +42,15 @@
     <string name="notification_all_day">Celý den · %1$s</string>
     <string name="event_no_title">(bez názvu)</string>
 
+    <!-- The Settings sheet. -->
+    <string name="settings_title">Nastavení</string>
+    <string name="settings_calendars">Kalendáře</string>
+    <string name="settings_reminders">Připomenutí</string>
+    <string name="settings_reminders_body">Do-day sám upozorní na události s připomenutím</string>
+    <string name="settings_color">Barva kalendáře</string>
+    <string name="settings_close">Zavřít</string>
+    <string name="settings_read_only">jen pro čtení</string>
+
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

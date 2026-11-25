@@ -1,5 +1,6 @@
 package cz.olda.doday.data
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import java.time.LocalDate
@@ -14,14 +15,26 @@ import java.time.LocalDate
 class FakeEventSource(
     private val events: List<EventInstance>,
     private val calendars: List<DeviceCalendar>,
+    /**
+     * How many times it will answer [instances] before it stops answering at all.
+     *
+     * A test that needs to know what a screen can draw *before* the provider replies sets this
+     * to the number of calls it has already made: the next call never returns, so anything on
+     * screen got there some other way.
+     */
+    private val answersAtMost: Int = Int.MAX_VALUE,
 ) : EventSource {
 
     var lastRange: Pair<LocalDate, LocalDate>? = null
         private set
 
+    private var calls = 0
+
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override suspend fun instances(from: LocalDate, toExclusive: LocalDate): List<EventInstance> {
+        calls++
+        if (calls > answersAtMost) awaitCancellation()
         lastRange = from to toExclusive
         return events.filter { event ->
             !event.lastDay.isBefore(from) && event.firstDay.isBefore(toExclusive)

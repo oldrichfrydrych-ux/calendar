@@ -43,7 +43,9 @@ import cz.olda.doday.ui.calendar.rememberCalendarChoices
 import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.calendar.rememberCalendarStore
 import cz.olda.doday.ui.motion.Motion
+import androidx.activity.compose.BackHandler
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
+import cz.olda.doday.ui.settings.SettingsSheet
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.permission.rememberCalendarPermission
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -70,6 +72,8 @@ fun DoDayApp(
 
     // Day remembers where Olda left it; tapping Kalendář again brings it home.
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
+    // The sheet belongs to the shell, not to Agenda: it covers the floating bar too.
+    var settingsOpen by remember { mutableStateOf(false) }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
@@ -102,6 +106,7 @@ fun DoDayApp(
                             store = store,
                             choices = choices,
                             onOpenEvent = { navController.openEvent(it, it.firstDay) },
+                            onOpenSettings = { settingsOpen = true },
                             // The bar floats over the list, so the last row has to clear it.
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
@@ -167,6 +172,15 @@ fun DoDayApp(
                 .navigationBarsPadding()
                 .padding(horizontal = BarInset, vertical = BarInset),
         )
+
+        // Last in the box, so it covers the bar as well as the list.
+        SettingsSheet(
+            visible = settingsOpen,
+            store = store,
+            settings = settings,
+            onDismiss = { settingsOpen = false },
+        )
+        BackHandler(enabled = settingsOpen) { settingsOpen = false }
     }
 }
 

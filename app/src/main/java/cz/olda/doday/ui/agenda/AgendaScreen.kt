@@ -27,6 +27,15 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDate
@@ -58,6 +67,7 @@ fun AgendaScreen(
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpenSettings: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
 
@@ -104,6 +114,38 @@ fun AgendaScreen(
                 items(days, today, store, choices, onOpenEvent)
             }
         }
+
+        SettingsButton(
+            onClick = onOpenSettings,
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 4.dp),
+        )
+    }
+}
+
+/**
+ * The way into the Settings sheet, over the top-right of the list.
+ *
+ * It floats rather than sitting in a bar of its own: Agenda is meant to be the list and nothing
+ * else. Its own background keeps it readable when a row scrolls under it.
+ */
+@Composable
+private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDoDayColors.current
+    val description = stringResource(R.string.settings_title)
+    Box(
+        modifier = modifier
+            .size(44.dp)
+            .testTag("agenda-settings")
+            .clip(CircleShape)
+            .background(colors.background)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = description,
+            tint = colors.textSecondary,
+        )
     }
 }
 

@@ -1,0 +1,223 @@
+package cz.olda.doday.ui.settings
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoice
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.DeviceCalendar
+import cz.olda.doday.data.SettingsSource
+import cz.olda.doday.data.nearestColor
+import cz.olda.doday.data.seedChoices
+import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.theme.CalendarColor
+import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * Where Olda says which calendars Do-day shows and what colour each one wears.
+ *
+ * Every calendar on the phone is listed, the ones Do-day ignores included, because the only way
+ * to turn one on is to see it. Until he opens this sheet the list is Do-day's own guess at his
+ * calendars; the first tick in here makes it his, and the guessing stops.
+ *
+ * Built by hand rather than from `ModalBottomSheet` so it rises on the Move spring like
+ * everything else that changes place, and not on a duration of its own.
+ */
+@Composable
+fun SettingsSheet(
+    visible: Boolean,
+    store: CalendarStore,
+    settings: SettingsSource,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDoDayColors.current
+    val scope = rememberCoroutineScope()
+    val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
+
+    var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
+    var expanded by remember { mutableStateOf<Long?>(null) }
+
+    // The phone's list is read when the sheet opens, not held all the time: calendars come and
+    // go with accounts, and this is the one screen where that matters.
+    //
+    // The order is taken once, here, rather than recomputed as he ticks: the ones Do-day shows
+    // come first, because they are the ones he came to change, and a row that jumped to the
+    // bottom the moment it was unticked would be a row he could not tick back.
+    LaunchedEffect(visible) {
+        if (!visible) {
+            expanded = null
+            return@LaunchedEffect
+        }
+        val now = settings.settings.first()
+        val (list, resolved) = store.calendarsWithChoices(now.calendarChoices, now.calendarsConfigured)
+        calendars = list.sortedWith(
+            compareBy({ !resolved.shows(it.id) }, { it.account }, { it.name }),
+        )
+    }
+
+    val current = stored
+    val choices = remember(current, calendars) {
+        val c = current ?: return@remember CalendarChoices.none
+        if (c.calendarsConfigured) c.calendarChoices else seedChoices(calendars)
+    }
+
+    /** Every save writes the whole tree back, so nothing else in it is lost. */
+    fun saveChoices(next: CalendarChoices) {
+        val now = current ?: return
+        scope.launch {
+            settings.save(now.copy(calendarChoices = next, calendarsConfigured = true))
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(Motion.quick()),
+            exit = fadeOut(Motion.quick()),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("sheet-scrim")
+                    .background(Color.Black.copy(alpha = 0.4f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onDismiss,
+                    ),
+            )
+        }
+
+        AnimatedVisibility(
+            visible = visible,
+            enter = slideInVertically(Motion.move(IntOffset.VisibilityThreshold)) { it } + fadeIn(Motion.quick()),
+            exit = slideOutVertically(Motion.move(IntOffset.VisibilityThreshold)) { it } + fadeOut(Motion.quick()),
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("sheet-settings")
+                    .clip(DoDayShape.sheet)
+                    .background(colors.surface)
+                    .navigationBarsPadding()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_title),
+                    style = DoDayType.title,
+                    color = colors.text,
+                    modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+                )
+
+                SectionLabel(stringResource(R.string.settings_calendars))
+                for (calendar in calendars) {
+                    CalendarRow(
+                        calendar = calendar,
+                        color = choices.colorFor(calendar.id),
+                        expanded = expanded == calendar.id,
+                        onToggle = {
+                            saveChoices(choices.toggling(calendar))
+                            expanded = null
+                        },
+                        onExpand = { expanded = if (expanded == calendar.id) null else calendar.id },
+                        onPickColor = { picked ->
+                            saveChoices(choices.painting(calendar.id, picked))
+                            expanded = null
+                        },
+                    )
+                }
+
+                SectionLabel(stringResource(R.string.settings_reminders))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_reminders_body),
+                        style = DoDayType.small,
+                        color = colors.textSecondary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = current?.eventNotifications ?: true,
+                        onCheckedChange = { on ->
+                            val now = current ?: return@Switch
+                            scope.launch { settings.save(now.copy(eventNotifications = on)) }
+                        },
+                        colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
+                        modifier = Modifier.testTag("reminders-switch"),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    val colors = LocalDoDayColors.current
+    Text(
+        text = text,
+        style = DoDayType.small,
+        color = colors.textSecondary,
+        modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
+    )
+}
+
+/** Turn a calendar on with a colour it has not had before, or off again. */
+private fun CalendarChoices.toggling(calendar: DeviceCalendar): CalendarChoices =
+    if (shows(calendar.id)) CalendarChoices(shown.filterNot { it.calendarId == calendar.id })
+    else CalendarChoices(shown + CalendarChoice(calendar.id, nearestColor(calendar.color)))
+
+/** Repaint a calendar, turning it on if it was off — picking a colour means wanting to see it. */
+private fun CalendarChoices.painting(calendarId: Long, color: CalendarColor): CalendarChoices =
+    CalendarChoices(shown.filterNot { it.calendarId == calendarId } + CalendarChoice(calendarId, color))

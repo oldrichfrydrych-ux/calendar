@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.R
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.After
 import org.junit.Rule
@@ -38,6 +40,9 @@ class AppShellTest {
     /** These tests are about the shell, not about access; the gate is held open. */
     private val granted = CalendarPermissionState(granted = true, request = {})
 
+    /** These tests are about the shell, not events: a fake store keeps them off the provider. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -55,7 +60,7 @@ class AppShellTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun shell() = rule.setContent { DoDayTheme { DoDayApp(permission = granted) } }
+    private fun shell() = rule.setContent { DoDayTheme { DoDayApp(permission = granted, store = emptyStore) } }
 
     private fun screen(destination: Destination) = rule.onNodeWithTag("screen-${destination.name}")
 

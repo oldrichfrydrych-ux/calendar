@@ -72,6 +72,13 @@ android {
     // Device animations make the test runner race the activity it just launched: with four
     // test classes each starting their own, the suite began failing at random with "no compose
     // hierarchies found". The runner turns them off for the run and restores them afterwards.
+    // One copy of the test fakes for both the JVM tests and the device tests. Without this
+    // FakeEventSource would have to be duplicated, or live in the app that ships.
+    sourceSets {
+        getByName("test").kotlin.srcDir("src/sharedTest/java")
+        getByName("androidTest").kotlin.srcDir("src/sharedTest/java")
+    }
+
     testOptions {
         animationsDisabled = true
     }

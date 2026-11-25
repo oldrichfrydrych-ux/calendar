@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +29,9 @@ class FloatingBarLayoutTest {
     /** These tests are about the shell, not about access; the gate is held open. */
     private val granted = CalendarPermissionState(granted = true, request = {})
 
+    /** These tests are about the shell, not events: a fake store keeps them off the provider. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -35,7 +40,7 @@ class FloatingBarLayoutTest {
         CompositionLocalProvider(
             LocalDensity provides Density(density = density.density, fontScale = scale),
         ) {
-            DoDayTheme { DoDayApp(permission = granted) }
+            DoDayTheme { DoDayApp(permission = granted, store = emptyStore) }
         }
     }
 

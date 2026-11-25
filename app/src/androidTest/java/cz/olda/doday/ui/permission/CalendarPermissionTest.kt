@@ -7,6 +7,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.shell.DoDayApp
+import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -24,12 +26,15 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CalendarPermissionTest {
 
+    /** These tests are about the shell, not events: a fake store keeps them off the provider. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     @get:Rule
     val rule = createComposeRule()
 
     private fun shell(granted: Boolean, onRequest: () -> Unit = {}) = rule.setContent {
         DoDayTheme {
-            DoDayApp(permission = CalendarPermissionState(granted = granted, request = onRequest))
+            DoDayApp(permission = CalendarPermissionState(granted = granted, request = onRequest), store = emptyStore)
         }
     }
 

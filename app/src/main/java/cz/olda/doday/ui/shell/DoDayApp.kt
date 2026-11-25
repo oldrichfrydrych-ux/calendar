@@ -20,6 +20,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import cz.olda.doday.ui.agenda.AgendaScreen
+import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.calendar.rememberCalendarChoices
+import cz.olda.doday.ui.calendar.rememberCalendarStore
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
 import cz.olda.doday.ui.permission.CalendarPermissionState
@@ -40,8 +46,10 @@ fun DoDayApp(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     permission: CalendarPermissionState = rememberCalendarPermission(),
+    store: CalendarStore = rememberCalendarStore(),
 ) {
     val colors = LocalDoDayColors.current
+    val choices by rememberCalendarChoices()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
@@ -61,7 +69,16 @@ fun DoDayApp(
                 popExitTransition = { fadeOut(quick()) },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                for (destination in Destination.entries) {
+                composable(Destination.AGENDA.route) {
+                    AgendaScreen(
+                        store = store,
+                        choices = choices,
+                        onOpenEvent = { },
+                        // The bar floats over the list, so the last row has to clear it.
+                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                    )
+                }
+                for (destination in Destination.entries - Destination.AGENDA) {
                     composable(destination.route) { PlaceholderScreen(destination) }
                 }
             }
@@ -70,7 +87,8 @@ fun DoDayApp(
         FloatingBar(
             selected = selected,
             onSelect = { navController.switchTab(it) },
-            onAdd = { /* The editor sheet arrives in Phase 3. */ },
+            onAdd = { },
+            addEnabled = false,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()

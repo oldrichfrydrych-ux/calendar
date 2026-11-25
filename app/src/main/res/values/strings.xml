@@ -14,6 +14,13 @@
     <!-- Stands in for a screen that arrives in a later phase. -->
     <string name="soon">Brzy</string>
 
+    <!-- Agenda. -->
+    <string name="today">Dnes</string>
+    <string name="tomorrow">Zítra</string>
+    <string name="no_events">Nic naplánovaného</string>
+    <string name="no_calendars">Žádné kalendáře nejsou zapnuté</string>
+    <string name="all_day">Celý den</string>
+
     <!-- Shown in place of the day until Do-day may read the calendars. -->
     <string name="permission_title">Do-day potřebuje přístup ke kalendáři</string>
     <string name="permission_body">Aby tu byl vidět váš den, musí Do-day číst kalendáře v telefonu.</string>

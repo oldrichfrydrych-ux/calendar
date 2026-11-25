@@ -1,0 +1,168 @@
+package cz.olda.doday.ui.agenda
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.shell.Destination
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import java.time.LocalDate
+
+/**
+ * How far back and forward the list reaches.
+ *
+ * Fixed, not grown as Olda scrolls. Growing it from the scroll position fed itself: adding days
+ * changes the layout, which fires the listener, which adds days — the device tests hung on it
+ * rather than failing, which is how it was caught. Half a year of days is a few hundred rows,
+ * nothing to a lazy list, and reading further ahead than that is what Phase 2's Month view is
+ * for.
+ */
+private const val DAYS_BACK = 30L
+private const val DAYS_FORWARD = 180L
+
+/**
+ * Home: today, tomorrow and onward in one continuous list.
+ *
+ * Anchored at today, but it reaches backwards too — looking up what happened on Monday is an
+ * ordinary thing to want from a calendar. The window grows at whichever end Olda scrolls to,
+ * rather than loading a year of events nobody will read.
+ */
+@Composable
+fun AgendaScreen(
+    store: CalendarStore,
+    choices: CalendarChoices,
+    onOpenEvent: (EventInstance) -> Unit,
+    modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    val colors = LocalDoDayColors.current
+
+    val from = remember(today) { today.minusDays(DAYS_BACK) }
+    val toExclusive = remember(today) { today.plusDays(DAYS_FORWARD) }
+    var instances by remember { mutableStateOf(emptyList<EventInstance>()) }
+
+    // Reload when the range changes, when Olda re-ticks a calendar, and when anything on the
+    // phone edits one — the provider tells us rather than us asking again and again.
+    LaunchedEffect(from, toExclusive, choices) {
+        instances = store.load(from, toExclusive, choices)
+    }
+    LaunchedEffect(choices) {
+        store.changes().collect { instances = store.load(from, toExclusive, choices) }
+    }
+
+    val days = remember(instances, from, toExclusive) { agendaDays(instances, from, toExclusive) }
+
+    val listState = rememberLazyListState()
+    val todayIndex = remember(days) { days.indexOfFirst { it.date == today }.coerceAtLeast(0) }
+    LaunchedEffect(todayIndex > 0) {
+        if (todayIndex > 0 && listState.firstVisibleItemIndex == 0) listState.scrollToItem(todayIndex)
+    }
+
+    Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.AGENDA.name}")) {
+        if (choices.shown.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_calendars),
+                style = DoDayType.bodySoft,
+                color = colors.textSecondary,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                contentPadding = contentPadding,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            ) {
+                items(days, today, store, choices, onOpenEvent)
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.items(
+    days: List<AgendaDay>,
+    today: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices,
+    onOpenEvent: (EventInstance) -> Unit,
+) {
+    for (day in days) {
+        item(key = "day-${day.date}") {
+            Column(modifier = Modifier.fillMaxWidth().testTag("day-${day.date}")) {
+                DayHeader(day.date, today)
+                if (day.events.isEmpty()) {
+                    EmptyDay()
+                } else {
+                    for (event in day.events) {
+                        EventRow(
+                            instance = event,
+                            color = store.colorFor(event, choices),
+                            day = day.date,
+                            onClick = { onOpenEvent(event) },
+                            modifier = Modifier.testTag("event-${event.eventId}-${day.date}"),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(date: LocalDate, today: LocalDate) {
+    val colors = LocalDoDayColors.current
+    val relative = when (date) {
+        today -> stringResource(R.string.today)
+        today.plusDays(1) -> stringResource(R.string.tomorrow)
+        else -> null
+    }
+    Column(modifier = Modifier.padding(top = 20.dp, bottom = 6.dp)) {
+        Text(
+            text = relative ?: DayFormats.dayHeader(date),
+            style = DoDayType.heading,
+            color = if (date == today) colors.accentText else colors.text,
+        )
+        if (relative != null) {
+            Text(
+                text = DayFormats.dayHeader(date),
+                style = DoDayType.small,
+                color = colors.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyDay() {
+    val colors = LocalDoDayColors.current
+    Text(
+        text = stringResource(R.string.no_events),
+        style = DoDayType.small,
+        color = colors.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+    )
+}

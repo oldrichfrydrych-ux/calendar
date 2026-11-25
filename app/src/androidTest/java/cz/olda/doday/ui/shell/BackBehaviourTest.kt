@@ -7,6 +7,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +30,9 @@ class BackBehaviourTest {
     /** These tests are about the shell, not about access; the gate is held open. */
     private val granted = CalendarPermissionState(granted = true, request = {})
 
+    /** These tests are about the shell, not events: a fake store keeps them off the provider. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     @get:Rule
     val rule = createComposeRule()
 
@@ -35,7 +40,7 @@ class BackBehaviourTest {
 
     private fun shell() = rule.setContent {
         navigation = rememberNavController()
-        DoDayTheme { DoDayApp(navController = navigation, permission = granted) }
+        DoDayTheme { DoDayApp(navController = navigation, permission = granted, store = emptyStore) }
     }
 
     private fun route() = rule.runOnIdle { navigation.currentDestination?.route }

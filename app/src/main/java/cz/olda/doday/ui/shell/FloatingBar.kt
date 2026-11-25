@@ -78,6 +78,7 @@ fun FloatingBar(
     selected: Destination,
     onSelect: (Destination) -> Unit,
     onAdd: () -> Unit,
+    addEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDoDayColors.current
@@ -125,7 +126,7 @@ fun FloatingBar(
                 }
             }
 
-            AddButton(onClick = onAdd)
+            AddButton(onClick = onAdd, enabled = addEnabled)
         }
     }
 }
@@ -211,7 +212,7 @@ private fun Tab(
 
 /** The accent circle at the right end; the one thing in the bar that is not a tab. */
 @Composable
-private fun AddButton(onClick: () -> Unit) {
+private fun AddButton(onClick: () -> Unit, enabled: Boolean) {
     val colors = LocalDoDayColors.current
     val description = stringResource(R.string.add)
     Box(
@@ -219,10 +220,13 @@ private fun AddButton(onClick: () -> Unit) {
             .size(AddButtonSize)
             // Clip first, so the ripple is round like the button instead of square around it.
             .clip(CircleShape)
+            // Dimmed and inert until the editor arrives in Phase 3. A button that looks live
+            // and does nothing for two phases teaches Olda to distrust the bar.
+            .alpha(if (enabled) 1f else 0.4f)
             .background(colors.accent)
             // clickable, not selectable: a button has no chosen state, and `selectable` had
             // TalkBack announcing this one as "not selected".
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

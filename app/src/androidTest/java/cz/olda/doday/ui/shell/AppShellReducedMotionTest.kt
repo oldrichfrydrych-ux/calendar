@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Rule
 import org.junit.Test
@@ -31,11 +33,14 @@ class AppShellReducedMotionTest {
     /** These tests are about the shell, not about access; the gate is held open. */
     private val granted = CalendarPermissionState(granted = true, request = {})
 
+    /** These tests are about the shell, not events: a fake store keeps them off the provider. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     @get:Rule
     val rule = createComposeRule(effectContext = animationsRemoved)
 
     @Test fun everyTabStillSwitchesWithAnimationsRemoved() {
-        rule.setContent { DoDayTheme { DoDayApp(permission = granted) } }
+        rule.setContent { DoDayTheme { DoDayApp(permission = granted, store = emptyStore) } }
 
         for (destination in Destination.entries) {
             rule.onNodeWithTag("tab-${destination.name}").performClick()

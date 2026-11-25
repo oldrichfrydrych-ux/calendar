@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -47,8 +48,11 @@ import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.nearestColor
 import cz.olda.doday.data.seedChoices
+import cz.olda.doday.notify.ReminderNotifications
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.permission.NotificationPermissionState
+import cz.olda.doday.ui.permission.rememberNotificationPermission
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -73,9 +77,13 @@ fun SettingsSheet(
     settings: SettingsSource,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    notifications: NotificationPermissionState = rememberNotificationPermission(),
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    /** What reminders do when Olda has never said: quiet if another calendar app shows them. */
+    val automatic = remember(context) { ReminderNotifications.enabled(context, null) }
     val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
 
     var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
@@ -188,10 +196,18 @@ fun SettingsSheet(
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
-                        checked = current?.eventNotifications ?: true,
+                        // Not "on unless he said otherwise": with another calendar app
+                        // installed, Do-day stays quiet by default so every alert does not
+                        // arrive twice. The switch has to show what will actually happen.
+                        checked = (current?.eventNotifications ?: automatic) && notifications.granted,
                         onCheckedChange = { on ->
                             val now = current ?: return@Switch
                             scope.launch { settings.save(now.copy(eventNotifications = on)) }
+                            // Asked for here rather than on a screen of its own, so this sheet
+                            // stays the only place Do-day asks Olda for anything. Saying no
+                            // leaves the switch off: Android will not let us notify, and a
+                            // switch that says we will would be a lie.
+                            if (on && !notifications.granted) notifications.request()
                         },
                         colors = SwitchDefaults.colors(checkedTrackColor = colors.accent),
                         modifier = Modifier.testTag("reminders-switch"),

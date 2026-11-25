@@ -19,6 +19,7 @@ import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.FakeSettings
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.ui.permission.NotificationPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
@@ -85,7 +86,11 @@ class SettingsSheetTest {
     )
 
     // Something unrelated is already stored, so a tick that quietly reset the tree would show.
-    private val settings = FakeSettings(CalendarSettings(showWeekNumbers = true))
+    // Reminders start explicitly on, so the switch under test does not depend on whether this
+    // phone has another calendar app installed — that is what decides it when nothing is said.
+    private val settings = FakeSettings(
+        CalendarSettings(showWeekNumbers = true, eventNotifications = true),
+    )
 
     private fun shell() = rule.setContent {
         DoDayTheme(darkTheme = false) {
@@ -98,6 +103,9 @@ class SettingsSheetTest {
                     ),
                 ),
                 settings = settings,
+                // Granted and inert: the real one would put Android's own permission dialog
+                // on screen the moment a test switched reminders on.
+                notifications = NotificationPermissionState(granted = true, request = {}),
             )
         }
     }

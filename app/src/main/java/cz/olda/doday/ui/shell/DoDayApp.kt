@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.CompositionLocalProvider
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
 import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
@@ -47,7 +49,9 @@ import androidx.activity.compose.BackHandler
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
 import cz.olda.doday.ui.settings.SettingsSheet
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.ui.permission.NotificationPermissionState
 import cz.olda.doday.ui.permission.rememberCalendarPermission
+import cz.olda.doday.ui.permission.rememberNotificationPermission
 import cz.olda.doday.ui.theme.LocalDoDayColors
 
 private val BarInset = 16.dp
@@ -67,6 +71,9 @@ fun DoDayApp(
     store: CalendarStore = rememberCalendarStore(),
     settings: SettingsSource = rememberSettings(),
     choices: CalendarChoices = rememberCalendarChoices(store, permission.granted, settings).value,
+    notifications: NotificationPermissionState = rememberNotificationPermission(),
+    openEvent: ReminderEvent? = null,
+    onEventOpened: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
 
@@ -74,6 +81,20 @@ fun DoDayApp(
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     // The sheet belongs to the shell, not to Agenda: it covers the floating bar too.
     var settingsOpen by remember { mutableStateOf(false) }
+
+    // A tapped reminder opens its event. It waits for access, because the detail screen reads
+    // the calendar too: without it Olda would land on an empty screen rather than on the gate.
+    LaunchedEffect(openEvent, permission.granted) {
+        val wanted = openEvent ?: return@LaunchedEffect
+        if (!permission.granted) return@LaunchedEffect
+        settingsOpen = false
+        navController.navigate(eventRoute(wanted.eventId, wanted.beginMillis, wanted.day)) {
+            // One detail screen at a time: a second reminder replaces the first rather than
+            // stacking, so back always returns to the list.
+            popUpTo(Destination.start.route)
+        }
+        onEventOpened()
+    }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
@@ -179,6 +200,7 @@ fun DoDayApp(
             store = store,
             settings = settings,
             onDismiss = { settingsOpen = false },
+            notifications = notifications,
         )
         BackHandler(enabled = settingsOpen) { settingsOpen = false }
     }
@@ -206,6 +228,10 @@ private fun <T> quick(): FiniteAnimationSpec<T> = Motion.quick()
 /** The detail route. The day travels with the event so a multi-day one knows which day was tapped. */
 internal const val EVENT_ROUTE = "event/{eventId}/{beginMillis}/{epochDay}"
 
+/** One event on one day, as the detail route spells it. */
+internal fun eventRoute(eventId: Long, beginMillis: Long, day: LocalDate): String =
+    "event/$eventId/$beginMillis/${day.toEpochDay()}"
+
 private fun NavHostController.openEvent(instance: EventInstance, day: LocalDate) {
-    navigate("event/${instance.eventId}/${instance.beginMillis}/${day.toEpochDay()}")
+    navigate(eventRoute(instance.eventId, instance.beginMillis, day))
 }

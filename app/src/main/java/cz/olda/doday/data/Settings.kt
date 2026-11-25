@@ -26,6 +26,8 @@ data class CalendarSettings(
     /** ISO 3166-1 alpha-2 codes; empty to follow the device locale. */
     val holidayCountries: Set<String> = emptySet(),
     val calendarChoices: CalendarChoices = CalendarChoices.none,
+    /** False until the Settings sheet has been used once; separates "never set up" from "set up as nothing". */
+    val calendarsConfigured: Boolean = false,
     val showWeekNumbers: Boolean = false,
     /** Show reminder notifications ourselves; null = automatic (on unless another calendar app does). */
     val eventNotifications: Boolean? = null,
@@ -88,6 +90,7 @@ class SettingsStore(private val context: Context) {
         val legacyCountry = stringPreferencesKey("holiday_country")
         val countries = stringSetPreferencesKey("holiday_countries")
         val choices = stringPreferencesKey("calendar_choices")
+        val configured = booleanPreferencesKey("calendars_configured")
         val weekNumbers = booleanPreferencesKey("week_numbers")
         val notifications = booleanPreferencesKey("event_notifications")
     }
@@ -105,6 +108,7 @@ class SettingsStore(private val context: Context) {
             showHolidays = p[K.showHolidays] ?: true,
             holidayCountries = p[K.countries] ?: p[K.legacyCountry]?.let { setOf(it) } ?: emptySet(),
             calendarChoices = parseChoices(p[K.choices].orEmpty()),
+            calendarsConfigured = p[K.configured] ?: false,
             showWeekNumbers = p[K.weekNumbers] ?: false,
             eventNotifications = p[K.notifications],
         )
@@ -122,6 +126,7 @@ class SettingsStore(private val context: Context) {
             p[K.countries] = s.holidayCountries
             p.remove(K.legacyCountry)
             p[K.choices] = serializeChoices(s.calendarChoices)
+            p[K.configured] = s.calendarsConfigured
             p[K.weekNumbers] = s.showWeekNumbers
             if (s.eventNotifications != null) p[K.notifications] = s.eventNotifications else p.remove(K.notifications)
         }

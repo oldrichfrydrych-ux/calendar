@@ -92,11 +92,11 @@ data class EventDraft(
     val reminderMinutes: Int = 10,
 )
 
-class CalendarRepository(private val context: Context) {
+class CalendarRepository(private val context: Context) : EventSource {
     private val resolver get() = context.contentResolver
 
     /** Emits Unit whenever anything in the calendar provider changes (sync, other apps, us). */
-    fun changes(): Flow<Unit> = callbackFlow {
+    override fun changes(): Flow<Unit> = callbackFlow {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
                 trySend(Unit)
@@ -107,7 +107,7 @@ class CalendarRepository(private val context: Context) {
         awaitClose { resolver.unregisterContentObserver(observer) }
     }
 
-    suspend fun calendars(): List<DeviceCalendar> = withContext(Dispatchers.IO) {
+    override suspend fun calendars(): List<DeviceCalendar> = withContext(Dispatchers.IO) {
         val out = mutableListOf<DeviceCalendar>()
         resolver.query(
             Calendars.CONTENT_URI,
@@ -133,7 +133,7 @@ class CalendarRepository(private val context: Context) {
         out
     }
 
-    suspend fun instances(from: LocalDate, toExclusive: LocalDate): List<EventInstance> =
+    override suspend fun instances(from: LocalDate, toExclusive: LocalDate): List<EventInstance> =
         withContext(Dispatchers.IO) {
             val zone = ZoneId.systemDefault()
             // Pad a day either side: all-day events are stored at UTC midnight, which can fall on
@@ -153,7 +153,10 @@ class CalendarRepository(private val context: Context) {
                     Instances.BEGIN, Instances.END, Instances.DISPLAY_COLOR, Instances.RRULE,
                     Instances.VISIBLE,
                 ),
-                "${Instances.VISIBLE} = 1",
+                // No VISIBLE filter: that flag is the checkbox in the Google Calendar app, and
+                // Do-day's own allow-list is the authority on what it shows. Filtering here too
+                // would make a calendar ticked in Do-day but unchecked in Google silently empty.
+                null,
                 null,
                 "${Instances.BEGIN} ASC",
             )?.use { c ->

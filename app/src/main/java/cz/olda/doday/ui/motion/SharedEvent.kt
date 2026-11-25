@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import cz.olda.doday.ui.theme.DoDayShape
 
 /**
  * The two scopes a shared element needs, carried down rather than threaded through every
@@ -38,6 +39,13 @@ fun Modifier.sharedEvent(key: String): Modifier {
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = visibility,
             boundsTransform = { _, _ -> Motion.move() },
+            // What travels has to read as the capsule, not as a rectangle with a screen's worth
+            // of content inside it. The two sides swap over in a fifth of the journey, so the
+            // detail's heading is gone before the box is small enough to crop it, and the clip
+            // keeps the corners rounded the whole way.
+            enter = fadeIn(Motion.quick()),
+            exit = fadeOut(Motion.quick()),
+            clipInOverlayDuringTransition = OverlayClip(DoDayShape.card),
         )
     }
 }

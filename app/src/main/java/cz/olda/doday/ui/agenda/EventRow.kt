@@ -48,7 +48,6 @@ fun EventRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .sharedEvent(eventKey(instance.eventId, instance.beginMillis, day.toEpochDay()))
             .clip(DoDayShape.row)
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),
@@ -80,8 +79,12 @@ fun EventRow(
         }
 
         Row(
+            // The capsule alone is what travels to the event detail and back: the time column
+            // beside it belongs to the list, and a box that included it would read as a
+            // rectangle sliding about rather than this pill growing.
             modifier = Modifier
                 .fillMaxWidth()
+                .sharedEvent(eventKey(instance.eventId, instance.beginMillis, day.toEpochDay()))
                 .clip(DoDayShape.capsule(48.dp))
                 .background(color.capsule(dark))
                 .padding(horizontal = 14.dp, vertical = 10.dp),

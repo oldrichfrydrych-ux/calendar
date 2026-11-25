@@ -74,12 +74,11 @@ fun EventDetailScreen(
         loaded = true
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("screen-detail")
-            .background(colors.background),
-    ) {
+    Box(modifier = modifier.fillMaxSize().testTag("screen-detail")) {
+        // The backdrop fades on its own rather than travelling with the capsule: what shrinks
+        // back into the list is the coloured pill, not a black rectangle with the screen in it.
+        Box(modifier = Modifier.fillMaxSize().fadeWithScreen().background(colors.background))
+
         val event = instance
         when {
             event == null && !loaded -> Unit
@@ -96,11 +95,18 @@ fun EventDetailScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    Column(
+                    // The coloured surface is the shared element; what is written on it is not.
+                    // Going back, the heading fades where it stands and only the colour travels,
+                    // shrinking into the capsule in the list.
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sharedEvent(eventKey(eventId, beginMillis, day.toEpochDay()))
-                            .background(color.capsule(dark))
+                            .background(color.capsule(dark)),
+                    ) {
+                    Column(
+                        modifier = Modifier
+                            .fadeWithScreen()
                             .padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 28.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -114,6 +120,7 @@ fun EventDetailScreen(
                             style = DoDayType.body,
                             color = color.onCapsule(dark),
                         )
+                    }
                     }
 
                     Column(

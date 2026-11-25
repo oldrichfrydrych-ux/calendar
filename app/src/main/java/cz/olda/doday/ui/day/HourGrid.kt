@@ -1,0 +1,197 @@
+package cz.olda.doday.ui.day
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.theme.CalendarColor
+import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
+import java.time.LocalTime
+import kotlin.math.roundToInt
+
+/** How tall one hour is on the grid. Twenty-four of these is a comfortable scroll. */
+val HourHeight = 64.dp
+
+/** The gutter down the left where the hour labels sit. */
+private val GutterWidth = 52.dp
+
+/**
+ * The day itself: hour lines down the left, event capsules placed against them, and the now
+ * line where the clock is.
+ *
+ * Capsules are placed by a `Layout` rather than by padding, so the whole grid measures once
+ * however many events there are.
+ */
+@Composable
+fun HourGrid(
+    events: List<PositionedEvent>,
+    colorOf: (EventInstance) -> CalendarColor,
+    now: LocalTime?,
+    onOpenEvent: (EventInstance) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDoDayColors.current
+    val dark = LocalDoDayDarkTheme.current
+    val density = LocalDensity.current
+    val hourPx = with(density) { HourHeight.toPx() }
+
+    Box(modifier = modifier.fillMaxWidth().height(HourHeight * 24)) {
+        Canvas(modifier = Modifier.fillMaxWidth().height(HourHeight * 24)) {
+            val left = with(density) { GutterWidth.toPx() }
+            for (hour in 0..24) {
+                val y = hour * hourPx
+                drawLine(
+                    color = colors.hairline,
+                    start = Offset(left, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1f,
+                )
+            }
+        }
+
+        Column(modifier = Modifier.width(GutterWidth)) {
+            for (hour in 0..23) {
+                Box(modifier = Modifier.height(HourHeight).fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
+                    if (hour > 0) {
+                        Text(
+                            text = DayFormats.time(LocalTime.of(hour, 0)),
+                            style = DoDayType.timeSmall,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(end = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Layout(
+            content = {
+                for (placed in events) {
+                    val color = colorOf(placed.instance)
+                    Box(
+                        modifier = Modifier
+                            .testTag("capsule-${placed.instance.eventId}")
+                            .clip(DoDayShape.capsule(((placed.endMinute - placed.startMinute) / 60f * 64).dp))
+                            .background(color.capsule(dark))
+                            .clickable { onOpenEvent(placed.instance) }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Column {
+                            Text(
+                                text = placed.instance.title,
+                                style = DoDayType.small,
+                                color = color.onCapsule(dark),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(HourHeight * 24)
+                .padding(start = GutterWidth),
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val placeables = measurables.mapIndexed { index, measurable ->
+                val placed = events[index]
+                val slot = width / placed.columnCount
+                val top = (placed.startMinute / 60f * hourPx).roundToInt()
+                val bottom = (placed.endMinute / 60f * hourPx).roundToInt()
+                measurable.measure(
+                    constraints.copy(
+                        minWidth = 0,
+                        maxWidth = (slot - 4).coerceAtLeast(1),
+                        minHeight = (bottom - top - 2).coerceAtLeast(1),
+                        maxHeight = (bottom - top - 2).coerceAtLeast(1),
+                    ),
+                ) to (slot * placed.column to top)
+            }
+            layout(width, (24 * hourPx).roundToInt()) {
+                for ((placeable, position) in placeables) {
+                    placeable.place(position.first, position.second)
+                }
+            }
+        }
+
+        if (now != null) {
+            NowLine(now = now, hourPx = hourPx, gutter = GutterWidth)
+        }
+    }
+}
+
+/** Where the clock is, drawn over the capsules so it is never hidden behind one. */
+@Composable
+private fun NowLine(now: LocalTime, hourPx: Float, gutter: androidx.compose.ui.unit.Dp) {
+    val colors = LocalDoDayColors.current
+    val density = LocalDensity.current
+    val minutes = now.hour * 60 + now.minute
+
+    Canvas(modifier = Modifier.fillMaxWidth().height(HourHeight * 24).testTag("now-line")) {
+        val y = minutes / 60f * hourPx
+        val left = with(density) { gutter.toPx() }
+        drawCircle(color = colors.accent, radius = with(density) { 4.dp.toPx() }, center = Offset(left, y))
+        drawLine(
+            color = colors.accent,
+            start = Offset(left, y),
+            end = Offset(size.width, y),
+            strokeWidth = with(density) { 2.dp.toPx() },
+        )
+    }
+}
+
+/** All-day and multi-day events, in a strip above the hours rather than stretched down them. */
+@Composable
+fun AllDayStrip(
+    events: List<EventInstance>,
+    colorOf: (EventInstance) -> CalendarColor,
+    onOpenEvent: (EventInstance) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dark = LocalDoDayDarkTheme.current
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        for (event in events) {
+            val color = colorOf(event)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("allday-${event.eventId}")
+                    .clip(DoDayShape.capsule(32.dp))
+                    .background(color.capsule(dark))
+                    .clickable { onOpenEvent(event) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = event.title,
+                    style = DoDayType.small,
+                    color = color.onCapsule(dark),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

@@ -22,7 +22,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import cz.olda.doday.ui.agenda.AgendaScreen
+import cz.olda.doday.ui.day.DayScreen
+import java.time.LocalDate
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.calendar.rememberCalendarChoices
 import cz.olda.doday.ui.calendar.rememberCalendarStore
@@ -50,6 +55,8 @@ fun DoDayApp(
 ) {
     val colors = LocalDoDayColors.current
     val choices by rememberCalendarChoices()
+    // Day remembers where Olda left it; tapping Kalendář again brings it home.
+    var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
@@ -78,7 +85,17 @@ fun DoDayApp(
                         contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                     )
                 }
-                for (destination in Destination.entries - Destination.AGENDA) {
+                composable(Destination.CALENDAR.route) {
+                    DayScreen(
+                        store = store,
+                        choices = choices,
+                        onOpenEvent = { },
+                        selectedDay = selectedDay,
+                        onDayChange = { selectedDay = it },
+                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                    )
+                }
+                for (destination in Destination.entries - Destination.AGENDA - Destination.CALENDAR) {
                     composable(destination.route) { PlaceholderScreen(destination) }
                 }
             }
@@ -86,7 +103,14 @@ fun DoDayApp(
 
         FloatingBar(
             selected = selected,
-            onSelect = { navController.switchTab(it) },
+            onSelect = { destination ->
+                // A second tap on the tab you are already on brings Day back to today, which
+                // matters because the shell restores whichever day was last shown.
+                if (destination == selected && destination == Destination.CALENDAR) {
+                    selectedDay = LocalDate.now()
+                }
+                navController.switchTab(destination)
+            },
             onAdd = { },
             addEnabled = false,
             modifier = Modifier

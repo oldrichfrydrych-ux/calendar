@@ -1,6 +1,8 @@
 package cz.olda.doday.ui.shell
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -117,7 +119,15 @@ fun DoDayApp(
                         )
                     }
                 }
-                composable(EVENT_ROUTE) { entry ->
+                composable(
+                    EVENT_ROUTE,
+                    // The shared element carries this one: the row grows into the screen. A
+                    // fade over the top of it would only cost a full-screen layer per frame.
+                    enterTransition = { EnterTransition.None },
+                    exitTransition = { ExitTransition.None },
+                    popEnterTransition = { EnterTransition.None },
+                    popExitTransition = { ExitTransition.None },
+                ) { entry ->
                     CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                         EventDetailScreen(
                             eventId = entry.arguments?.getString("eventId")?.toLongOrNull() ?: -1L,

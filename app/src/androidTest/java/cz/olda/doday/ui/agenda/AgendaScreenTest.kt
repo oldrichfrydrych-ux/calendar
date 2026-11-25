@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoice
@@ -118,5 +120,38 @@ class AgendaScreenTest {
         rule.onNodeWithTag("event-1-$today").performClick()
 
         assertEquals(1L, opened)
+    }
+
+    /**
+     * Agenda rebuilt after a trip to the event detail has its rows in the first frame.
+     *
+     * Navigation disposes the screen, so coming back composes it from scratch; if it starts
+     * empty, the detail has nothing to shrink back into and the transition stutters before the
+     * list pops in. The clock is held still here, so nothing that waits for a frame can run:
+     * the only way a row can be on screen is that the store already had the window.
+     */
+    @Test fun aRebuiltAgendaHasItsRowsStraightAway() {
+        val store = CalendarStore(
+            FakeEventSource(
+                events = listOf(event(1, today, 9, "Porada")),
+                calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+            ),
+        )
+        // The window Agenda asks for, fetched before it is ever shown — as it would have been
+        // on the way to the detail.
+        runBlocking { store.load(today.minusDays(30), today.plusDays(180), choices) }
+
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            DoDayTheme {
+                AgendaScreen(store = store, choices = choices, onOpenEvent = {}, today = today)
+            }
+        }
+
+        rule.onNodeWithTag("event-1-$today").assertExists()
+    }
+
+    @After fun letTheClockRunAgain() {
+        rule.mainClock.autoAdvance = true
     }
 }

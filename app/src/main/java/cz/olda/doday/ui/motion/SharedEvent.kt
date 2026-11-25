@@ -3,6 +3,8 @@ package cz.olda.doday.ui.motion
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
@@ -36,6 +38,27 @@ fun Modifier.sharedEvent(key: String): Modifier {
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = visibility,
             boundsTransform = { _, _ -> Motion.move() },
+        )
+    }
+}
+
+/**
+ * Fades this in and out with the screen it is on, for the parts that are not the shared
+ * element itself.
+ *
+ * The event detail is a container transform: the row grows into the coloured header, and
+ * everything else — the back button, the place, the notes — fades over the top of it. Fading
+ * the whole screen instead would mean compositing all of it off screen on every frame of the
+ * transition, which cost about half the dropped frames on Olda's phone. Fading only these two
+ * small pieces costs almost nothing, and looks the same.
+ */
+@Composable
+fun Modifier.fadeWithScreen(): Modifier {
+    val visibility = LocalAnimatedVisibilityScope.current ?: return this
+    return with(visibility) {
+        this@fadeWithScreen.animateEnterExit(
+            enter = fadeIn(Motion.move()),
+            exit = fadeOut(Motion.quick()),
         )
     }
 }

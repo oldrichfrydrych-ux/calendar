@@ -11,6 +11,8 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /**
  * The store between the calendar provider and the screens: it fetches a range, drops whatever
@@ -121,5 +123,41 @@ class CalendarStoreTest {
         assertEquals(2, calendars.size)
         assertEquals(CalendarColor.PERSONAL, seeded.colorFor(5))
         assertEquals(null, seeded.colorFor(9))
+    }
+
+    /**
+     * What a screen can draw before it has asked for anything.
+     *
+     * Navigation throws a screen's own state away: opening an event and coming back builds
+     * Agenda again from nothing, and until the provider answers there is no row for the detail
+     * to shrink back into — which is what makes the back transition stutter. So the store keeps
+     * the windows it has already fetched, and the list is there in the first frame.
+     */
+    @Test fun itRemembersAWindowItHasAlreadyFetched() = runBlocking {
+        val store = CalendarStore(FakeEventSource(listOf(event(1, shownCalendar, 9)), emptyList()))
+
+        assertNull(store.cached(day, day.plusDays(1), choices))
+        val loaded = store.load(day, day.plusDays(1), choices)
+
+        assertEquals(loaded, store.cached(day, day.plusDays(1), choices))
+    }
+
+    @Test fun aDifferentWindowOrADifferentTickIsNotRemembered() = runBlocking {
+        val store = CalendarStore(FakeEventSource(listOf(event(1, shownCalendar, 9)), emptyList()))
+        store.load(day, day.plusDays(1), choices)
+
+        assertNull(store.cached(day, day.plusDays(2), choices))
+        assertNull(store.cached(day, day.plusDays(1), CalendarChoices.none))
+    }
+
+    @Test fun severalDaysStayRememberedAtOnce() = runBlocking {
+        // Day keeps three pages alive at a time, and a swipe back revisits the one before. A
+        // memory of a single window would be thrown away by whichever page loaded next.
+        val store = CalendarStore(FakeEventSource(listOf(event(1, shownCalendar, 9)), emptyList()))
+        val windows = (0L..4L).map { day.plusDays(it) to day.plusDays(it + 1) }
+
+        windows.forEach { (from, to) -> store.load(from, to, choices) }
+
+        windows.forEach { (from, to) -> assertNotNull(store.cached(from, to, choices), "$from") }
     }
 }

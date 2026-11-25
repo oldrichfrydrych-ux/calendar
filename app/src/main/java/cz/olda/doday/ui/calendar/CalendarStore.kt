@@ -20,6 +20,24 @@ import java.time.LocalDate
  */
 class CalendarStore(private val source: EventSource) {
 
+    private data class Window(
+        val from: LocalDate,
+        val toExclusive: LocalDate,
+        val choices: CalendarChoices,
+    )
+
+    /**
+     * The last few windows fetched, so a screen built again has something to draw at once.
+     *
+     * Navigation disposes a screen when it leaves: opening an event and coming back builds
+     * Agenda from nothing, and while it waits for the provider there is no row for the detail
+     * to shrink into — which is what made the back transition stutter. Small on purpose: this
+     * is a bridge across one navigation, not a copy of the calendar.
+     */
+    private val recent = object : LinkedHashMap<Window, List<EventInstance>>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<Window, List<EventInstance>>) = size > 8
+    }
+
     /** Fires whenever something edits a calendar; screens reload rather than poll. */
     fun changes(): Flow<Unit> = source.changes()
 
@@ -29,7 +47,16 @@ class CalendarStore(private val source: EventSource) {
         toExclusive: LocalDate,
         choices: CalendarChoices,
     ): List<EventInstance> =
-        source.instances(from, toExclusive).filter { choices.shows(it.calendarId) }
+        source.instances(from, toExclusive)
+            .filter { choices.shows(it.calendarId) }
+            .also { recent[Window(from, toExclusive, choices)] = it }
+
+    /** What [load] last returned for exactly this window, or null if it has not been asked. */
+    fun cached(
+        from: LocalDate,
+        toExclusive: LocalDate,
+        choices: CalendarChoices,
+    ): List<EventInstance>? = recent[Window(from, toExclusive, choices)]
 
     /** One occurrence, for a detail screen opened from a notification with no list behind it. */
     suspend fun instance(eventId: Long, beginMillis: Long, around: LocalDate): EventInstance? =

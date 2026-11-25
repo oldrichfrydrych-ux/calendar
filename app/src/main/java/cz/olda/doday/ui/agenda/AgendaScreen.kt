@@ -63,7 +63,11 @@ fun AgendaScreen(
 
     val from = remember(today) { today.minusDays(DAYS_BACK) }
     val toExclusive = remember(today) { today.plusDays(DAYS_FORWARD) }
-    var instances by remember { mutableStateOf(emptyList<EventInstance>()) }
+    // Seeded from whatever the store already fetched, so Agenda rebuilt after a trip to the
+    // event detail has its rows in the first frame and the detail has something to shrink into.
+    var instances by remember(from, toExclusive, choices) {
+        mutableStateOf(store.cached(from, toExclusive, choices).orEmpty())
+    }
 
     // Reload when the range changes, when Olda re-ticks a calendar, and when anything on the
     // phone edits one — the provider tells us rather than us asking again and again.

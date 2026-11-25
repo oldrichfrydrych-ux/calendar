@@ -36,6 +36,7 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.eventKey
+import cz.olda.doday.ui.motion.fadeWithScreen
 import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -116,7 +117,7 @@ fun EventDetailScreen(
                     }
 
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier.fadeWithScreen().padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         event.location?.takeIf { it.isNotBlank() }?.let {
@@ -133,7 +134,10 @@ fun EventDetailScreen(
             }
         }
 
-        BackButton(onBack = onBack, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
+        BackButton(
+            onBack = onBack,
+            modifier = Modifier.fadeWithScreen().padding(start = 12.dp, top = 12.dp),
+        )
     }
 }
 

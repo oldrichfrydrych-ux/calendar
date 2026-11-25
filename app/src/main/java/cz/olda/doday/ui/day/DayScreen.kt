@@ -113,7 +113,10 @@ private fun DayPage(
     contentPadding: PaddingValues,
 ) {
     val colors = LocalDoDayColors.current
-    var instances by remember(day) { mutableStateOf(emptyList<EventInstance>()) }
+    // As in Agenda: what the store already has, so a page swiped back to is drawn at once.
+    var instances by remember(day, choices) {
+        mutableStateOf(store.cached(day.minusDays(1), day.plusDays(2), choices).orEmpty())
+    }
 
     LaunchedEffect(day, choices) {
         instances = store.load(day.minusDays(1), day.plusDays(2), choices)

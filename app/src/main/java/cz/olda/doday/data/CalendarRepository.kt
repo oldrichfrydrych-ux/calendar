@@ -168,7 +168,9 @@ class CalendarRepository(private val context: Context) : EventSource {
                     val inst = EventInstance(
                         eventId = c.getLong(0),
                         calendarId = c.getLong(1),
-                        title = c.getString(2)?.ifBlank { null } ?: "(No title)",
+                        // Left blank rather than named here: what an untitled event is called
+                        // is a word the app says, so it belongs in strings.xml, in Czech.
+                        title = c.getString(2).orEmpty(),
                         location = c.getString(3)?.ifBlank { null },
                         description = c.getString(4)?.ifBlank { null },
                         allDay = allDay,

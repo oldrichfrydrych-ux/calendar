@@ -19,8 +19,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.eventKey
@@ -110,7 +112,7 @@ fun HourGrid(
                     ) {
                         Column {
                             Text(
-                                text = placed.instance.title,
+                                text = placed.instance.title.ifBlank { stringResource(R.string.event_no_title) },
                                 style = DoDayType.small,
                                 color = color.onCapsule(dark),
                                 maxLines = 2,
@@ -195,7 +197,7 @@ fun AllDayStrip(
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(
-                    text = event.title,
+                    text = event.title.ifBlank { stringResource(R.string.event_no_title) },
                     style = DoDayType.small,
                     color = color.onCapsule(dark),
                     maxLines = 1,

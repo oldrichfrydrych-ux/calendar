@@ -77,7 +77,7 @@ fun reminderLabel(minutes: Int): String = when {
 
 private val Context.store: DataStore<Preferences> by preferencesDataStore("calendar_settings")
 
-class SettingsStore(private val context: Context) {
+class SettingsStore(private val context: Context) : SettingsSource {
     private object K {
         val dynamic = booleanPreferencesKey("dynamic_color")
         val dark = stringPreferencesKey("dark_mode")
@@ -95,7 +95,7 @@ class SettingsStore(private val context: Context) {
         val notifications = booleanPreferencesKey("event_notifications")
     }
 
-    val settings: Flow<CalendarSettings> = context.store.data.map { p ->
+    override val settings: Flow<CalendarSettings> = context.store.data.map { p ->
         CalendarSettings(
             theme = ThemeSettings(
                 dynamicColor = p[K.dynamic] ?: true,
@@ -114,7 +114,7 @@ class SettingsStore(private val context: Context) {
         )
     }
 
-    suspend fun save(s: CalendarSettings) {
+    override suspend fun save(s: CalendarSettings) {
         context.store.edit { p ->
             p[K.dynamic] = s.theme.dynamicColor
             p[K.dark] = s.theme.darkMode.name

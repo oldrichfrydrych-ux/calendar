@@ -2,13 +2,15 @@ package cz.olda.doday.ui.calendar
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarRepository
+import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.SettingsStore
-import kotlinx.coroutines.flow.map
 
 /**
  * Wiring the store to the real phone.
@@ -22,11 +24,39 @@ fun rememberCalendarStore(): CalendarStore {
     return remember(context) { CalendarStore(CalendarRepository(context)) }
 }
 
-/** The calendars Olda has ticked, kept current as he changes them in the Settings sheet. */
+/** The real preferences, as the app's own default. */
 @Composable
-fun rememberCalendarChoices(): State<CalendarChoices> {
+fun rememberSettings(): SettingsSource {
     val context = LocalContext.current.applicationContext
-    val settings = remember(context) { SettingsStore(context) }
-    val flow = remember(settings) { settings.settings.map { it.calendarChoices } }
-    return flow.collectAsState(initial = CalendarChoices.none)
+    return remember(context) { SettingsStore(context) }
+}
+
+/**
+ * The calendars Do-day shows: what Olda has chosen, or a first guess at his own calendars on a
+ * phone it has never seen.
+ *
+ * The guess is made here, on every read, rather than written down once. Nothing is stored until
+ * he opens the Settings sheet and chooses for himself, so a calendar added before then is
+ * picked up too, and a phone that renumbers its calendar ids recovers on its own.
+ *
+ * It needs [granted] because reading the list of calendars needs permission: before the gate
+ * opens there is nothing to guess from, so the stored choices stand.
+ */
+@Composable
+fun rememberCalendarChoices(
+    store: CalendarStore,
+    granted: Boolean,
+    settings: SettingsSource = rememberSettings(),
+): State<CalendarChoices> {
+    val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
+    return produceState(CalendarChoices.none, stored, granted, store) {
+        val current = stored ?: return@produceState
+        value = when {
+            !granted -> current.calendarChoices
+            else -> store.calendarsWithChoices(
+                current.calendarChoices,
+                current.calendarsConfigured,
+            ).second
+        }
+    }
 }

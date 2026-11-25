@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,7 +36,9 @@ import cz.olda.doday.ui.day.DayScreen
 import java.time.LocalDate
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.ui.calendar.rememberCalendarChoices
+import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.calendar.rememberCalendarStore
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
@@ -58,7 +61,8 @@ fun DoDayApp(
     navController: NavHostController = rememberNavController(),
     permission: CalendarPermissionState = rememberCalendarPermission(),
     store: CalendarStore = rememberCalendarStore(),
-    choices: CalendarChoices = rememberCalendarChoices().value,
+    settings: SettingsSource = rememberSettings(),
+    choices: CalendarChoices = rememberCalendarChoices(store, permission.granted, settings).value,
 ) {
     val colors = LocalDoDayColors.current
 
@@ -68,6 +72,9 @@ fun DoDayApp(
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+      // The window is edge to edge so the background runs under the system bars, but nothing
+      // the app writes may sit under the clock. The bar below keeps its own inset.
+      Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
         if (!permission.granted) {
             // The bar stays below this, so the app still looks like itself while it waits.
             CalendarPermissionScreen(onRequest = permission.request)
@@ -131,6 +138,7 @@ fun DoDayApp(
                 }
             }
         }
+      }
 
         FloatingBar(
             selected = selected,

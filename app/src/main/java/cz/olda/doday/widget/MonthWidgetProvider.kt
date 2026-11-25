@@ -27,6 +27,7 @@ import cz.olda.doday.data.CalendarRepository
 import cz.olda.doday.data.HolidayKind
 import cz.olda.doday.data.HolidayRepository
 import cz.olda.doday.data.SettingsStore
+import cz.olda.doday.ui.calendar.CalendarStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -106,8 +107,12 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val to = month.plusMonths(1).atDay(1).plusDays(14)
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
         val eventDays = if (!granted) emptySet() else runCatching {
+            // The same resolution the app itself uses, so a phone Do-day has not been set up on
+            // yet marks his own calendars here too rather than nothing at all.
+            val store = CalendarStore(CalendarRepository(context))
+            val choices = store.calendarsWithChoices(settings.calendarChoices, settings.calendarsConfigured).second
             CalendarRepository(context).instances(from, to)
-                .filter { settings.calendarChoices.shows(it.calendarId) }
+                .filter { choices.shows(it.calendarId) }
                 .flatMap { e -> generateSequence(maxOf(e.firstDay, from)) { it.plusDays(1) }.takeWhile { !it.isAfter(minOf(e.lastDay, to)) }.toList() }
                 .toSet()
         }.getOrDefault(emptySet())

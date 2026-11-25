@@ -111,6 +111,20 @@ class DayScreenTest {
         rule.onNodeWithText(context.getString(R.string.no_events)).assertIsDisplayed()
     }
 
+    /**
+     * An event with no title still has to read as something.
+     *
+     * The provider hands back a blank title for an event saved without one; the name Do-day
+     * puts in its place is Czech, and it lives in `strings.xml` like every other word the app
+     * says, rather than being written into whichever screen draws it.
+     */
+    @Test fun anEventWithNoTitleIsNamedInCzech() {
+        day(listOf(event(1, today, 12, "")))
+        rule.waitForIdle()
+
+        rule.onNodeWithText(context.getString(R.string.event_no_title)).performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun tappingACapsuleOpensIt() {
         var opened: Long? = null
         day(listOf(event(1, today, 12, "Porada")), onOpen = { opened = it.eventId })

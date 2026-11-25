@@ -1,0 +1,176 @@
+package cz.olda.doday.ui.event
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.eventKey
+import cz.olda.doday.ui.motion.sharedEvent
+import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
+import java.time.LocalDate
+
+/**
+ * One event, full screen, grown out of the row or capsule that was tapped.
+ *
+ * Read-only in this phase. Editing and deleting arrive in Phase 3, together: a delete with no
+ * undo and no edit beside it is a trap.
+ *
+ * It loads its own occurrence from the id, the start time and the day, so a notification can
+ * open it directly with no list behind it.
+ */
+@Composable
+fun EventDetailScreen(
+    eventId: Long,
+    beginMillis: Long,
+    day: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDoDayColors.current
+    val dark = LocalDoDayDarkTheme.current
+
+    var instance by remember(eventId, beginMillis) { mutableStateOf<EventInstance?>(null) }
+    var loaded by remember(eventId, beginMillis) { mutableStateOf(false) }
+
+    LaunchedEffect(eventId, beginMillis, day) {
+        instance = store.instance(eventId, beginMillis, day)
+        loaded = true
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("screen-detail")
+            .background(colors.background),
+    ) {
+        val event = instance
+        when {
+            event == null && !loaded -> Unit
+            event == null -> Text(
+                text = stringResource(R.string.event_missing),
+                style = DoDayType.bodySoft,
+                color = colors.textSecondary,
+                modifier = Modifier.align(Alignment.Center).padding(32.dp),
+            )
+            else -> {
+                val color = store.colorFor(event, choices)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sharedEvent(eventKey(eventId, beginMillis, day.toEpochDay()))
+                            .background(color.capsule(dark))
+                            .padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 28.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = event.title.ifBlank { stringResource(R.string.event_no_title) },
+                            style = DoDayType.title,
+                            color = color.onCapsule(dark),
+                        )
+                        Text(
+                            text = whenText(event),
+                            style = DoDayType.body,
+                            color = color.onCapsule(dark),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        event.location?.takeIf { it.isNotBlank() }?.let {
+                            Field(stringResource(R.string.detail_place), it)
+                        }
+                        event.description?.takeIf { it.isNotBlank() }?.let {
+                            Field(stringResource(R.string.detail_notes), it)
+                        }
+                        if (event.recurring) {
+                            Field(stringResource(R.string.detail_repeats), stringResource(R.string.detail_recurring))
+                        }
+                    }
+                }
+            }
+        }
+
+        BackButton(onBack = onBack, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String) {
+    val colors = LocalDoDayColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = label, style = DoDayType.small, color = colors.textSecondary)
+        Text(text = value, style = DoDayType.body, color = colors.text)
+    }
+}
+
+@Composable
+private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDoDayColors.current
+    val description = stringResource(R.string.back)
+    Row(
+        modifier = modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(colors.background)
+            .clickable(role = Role.Button, onClick = onBack)
+            .testTag("detail-back"),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = description, tint = colors.text)
+    }
+}
+
+/** "úterý 1. prosince · 15:00 – 16:30", or the whole day when it has no hours. */
+@Composable
+private fun whenText(event: EventInstance): String {
+    val date = DayFormats.dayHeader(event.start.toLocalDate())
+    return if (event.allDay) {
+        "$date · ${stringResource(R.string.all_day)}"
+    } else {
+        "$date · ${DayFormats.timeRange(event.start.toLocalTime(), event.end.toLocalTime())}"
+    }
+}

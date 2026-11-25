@@ -26,6 +26,14 @@
     <string name="permission_body">Aby tu byl vidět váš den, musí Do-day číst kalendáře v telefonu.</string>
     <string name="permission_button">Povolit</string>
 
+    <!-- Event detail. -->
+    <string name="event_missing">Událost už neexistuje</string>
+    <string name="detail_place">Místo</string>
+    <string name="detail_notes">Poznámky</string>
+    <string name="detail_repeats">Opakování</string>
+    <string name="detail_recurring">Opakovaná událost</string>
+    <string name="back">Zpět</string>
+
     <!-- Reminder notifications. The channel name is what Android's own settings screen shows. -->
     <string name="notification_channel_name">Připomenutí událostí</string>
     <string name="notification_channel_description">Upozornění na události s připomenutím</string>

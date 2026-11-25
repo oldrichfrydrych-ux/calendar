@@ -159,6 +159,7 @@ private fun DayPage(
         }
         HourGrid(
             events = placed,
+            day = day,
             colorOf = { store.colorFor(it, choices) },
             now = now,
             onOpenEvent = onOpenEvent,

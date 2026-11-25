@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.eventKey
+import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -46,6 +48,7 @@ fun EventRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .sharedEvent(eventKey(instance.eventId, instance.beginMillis, day.toEpochDay()))
             .clip(DoDayShape.row)
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp),

@@ -23,6 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.eventKey
+import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -47,6 +49,7 @@ private val GutterWidth = 52.dp
 @Composable
 fun HourGrid(
     events: List<PositionedEvent>,
+    day: java.time.LocalDate,
     colorOf: (EventInstance) -> CalendarColor,
     now: LocalTime?,
     onOpenEvent: (EventInstance) -> Unit,
@@ -93,6 +96,13 @@ fun HourGrid(
                     Box(
                         modifier = Modifier
                             .testTag("capsule-${placed.instance.eventId}")
+                            .sharedEvent(
+                                eventKey(
+                                    placed.instance.eventId,
+                                    placed.instance.beginMillis,
+                                    day.toEpochDay(),
+                                ),
+                            )
                             .clip(DoDayShape.capsule(((placed.endMinute - placed.startMinute) / 60f * 64).dp))
                             .background(color.capsule(dark))
                             .clickable { onOpenEvent(placed.instance) }

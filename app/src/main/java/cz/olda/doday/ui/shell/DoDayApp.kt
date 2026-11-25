@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,9 +24,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
+import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.agenda.AgendaScreen
+import cz.olda.doday.ui.event.EventDetailScreen
+import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
+import cz.olda.doday.ui.motion.LocalSharedTransitionScope
 import cz.olda.doday.ui.day.DayScreen
 import java.time.LocalDate
+import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.calendar.rememberCalendarChoices
 import cz.olda.doday.ui.calendar.rememberCalendarStore
@@ -52,9 +58,10 @@ fun DoDayApp(
     navController: NavHostController = rememberNavController(),
     permission: CalendarPermissionState = rememberCalendarPermission(),
     store: CalendarStore = rememberCalendarStore(),
+    choices: CalendarChoices = rememberCalendarChoices().value,
 ) {
     val colors = LocalDoDayColors.current
-    val choices by rememberCalendarChoices()
+
     // Day remembers where Olda left it; tapping Kalendář again brings it home.
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -65,6 +72,10 @@ fun DoDayApp(
             // The bar stays below this, so the app still looks like itself while it waits.
             CalendarPermissionScreen(onRequest = permission.request)
         } else {
+            // The outer layout a shared element needs: a row tapped in Agenda and the detail
+            // screen it opens are the same thing to Compose, so one grows into the other.
+            SharedTransitionLayout {
+                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavHost(
                 navController = navController,
                 startDestination = Destination.start.route,
@@ -77,26 +88,46 @@ fun DoDayApp(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(Destination.AGENDA.route) {
-                    AgendaScreen(
-                        store = store,
-                        choices = choices,
-                        onOpenEvent = { },
-                        // The bar floats over the list, so the last row has to clear it.
-                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
-                    )
+                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                        AgendaScreen(
+                            store = store,
+                            choices = choices,
+                            onOpenEvent = { navController.openEvent(it, it.firstDay) },
+                            // The bar floats over the list, so the last row has to clear it.
+                            contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                        )
+                    }
                 }
                 composable(Destination.CALENDAR.route) {
-                    DayScreen(
-                        store = store,
-                        choices = choices,
-                        onOpenEvent = { },
-                        selectedDay = selectedDay,
-                        onDayChange = { selectedDay = it },
-                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
-                    )
+                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                        DayScreen(
+                            store = store,
+                            choices = choices,
+                            onOpenEvent = { navController.openEvent(it, selectedDay) },
+                            selectedDay = selectedDay,
+                            onDayChange = { selectedDay = it },
+                            contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                        )
+                    }
+                }
+                composable(EVENT_ROUTE) { entry ->
+                    CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                        EventDetailScreen(
+                            eventId = entry.arguments?.getString("eventId")?.toLongOrNull() ?: -1L,
+                            beginMillis = entry.arguments?.getString("beginMillis")?.toLongOrNull() ?: 0L,
+                            day = LocalDate.ofEpochDay(
+                                entry.arguments?.getString("epochDay")?.toLongOrNull() ?: 0L,
+                            ),
+                            store = store,
+                            choices = choices,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
                 }
                 for (destination in Destination.entries - Destination.AGENDA - Destination.CALENDAR) {
                     composable(destination.route) { PlaceholderScreen(destination) }
+                }
+            }
                 }
             }
         }
@@ -139,3 +170,10 @@ private fun NavHostController.switchTab(destination: Destination) {
 private fun <T> move(): FiniteAnimationSpec<T> = Motion.move()
 
 private fun <T> quick(): FiniteAnimationSpec<T> = Motion.quick()
+
+/** The detail route. The day travels with the event so a multi-day one knows which day was tapped. */
+internal const val EVENT_ROUTE = "event/{eventId}/{beginMillis}/{epochDay}"
+
+private fun NavHostController.openEvent(instance: EventInstance, day: LocalDate) {
+    navigate("event/${instance.eventId}/${instance.beginMillis}/${day.toEpochDay()}")
+}

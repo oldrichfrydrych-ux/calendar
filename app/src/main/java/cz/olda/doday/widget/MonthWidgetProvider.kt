@@ -107,7 +107,7 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
         val eventDays = if (!granted) emptySet() else runCatching {
             CalendarRepository(context).instances(from, to)
-                .filter { it.calendarId !in settings.hiddenCalendarIds }
+                .filter { settings.calendarChoices.shows(it.calendarId) }
                 .flatMap { e -> generateSequence(maxOf(e.firstDay, from)) { it.plusDays(1) }.takeWhile { !it.isAfter(minOf(e.lastDay, to)) }.toList() }
                 .toSet()
         }.getOrDefault(emptySet())

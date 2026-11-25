@@ -25,7 +25,7 @@ data class CalendarSettings(
     val showHolidays: Boolean = true,
     /** ISO 3166-1 alpha-2 codes; empty to follow the device locale. */
     val holidayCountries: Set<String> = emptySet(),
-    val hiddenCalendarIds: Set<Long> = emptySet(),
+    val calendarChoices: CalendarChoices = CalendarChoices.none,
     val showWeekNumbers: Boolean = false,
     /** Show reminder notifications ourselves; null = automatic (on unless another calendar app does). */
     val eventNotifications: Boolean? = null,
@@ -87,7 +87,7 @@ class SettingsStore(private val context: Context) {
         /** Pre-0.2.0 single-country setting; read once as a fallback, then replaced. */
         val legacyCountry = stringPreferencesKey("holiday_country")
         val countries = stringSetPreferencesKey("holiday_countries")
-        val hidden = stringSetPreferencesKey("hidden_calendars")
+        val choices = stringPreferencesKey("calendar_choices")
         val weekNumbers = booleanPreferencesKey("week_numbers")
         val notifications = booleanPreferencesKey("event_notifications")
     }
@@ -104,7 +104,7 @@ class SettingsStore(private val context: Context) {
             defaultReminderMinutes = p[K.reminder] ?: 10,
             showHolidays = p[K.showHolidays] ?: true,
             holidayCountries = p[K.countries] ?: p[K.legacyCountry]?.let { setOf(it) } ?: emptySet(),
-            hiddenCalendarIds = p[K.hidden].orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+            calendarChoices = parseChoices(p[K.choices].orEmpty()),
             showWeekNumbers = p[K.weekNumbers] ?: false,
             eventNotifications = p[K.notifications],
         )
@@ -121,7 +121,7 @@ class SettingsStore(private val context: Context) {
             p[K.showHolidays] = s.showHolidays
             p[K.countries] = s.holidayCountries
             p.remove(K.legacyCountry)
-            p[K.hidden] = s.hiddenCalendarIds.map { it.toString() }.toSet()
+            p[K.choices] = serializeChoices(s.calendarChoices)
             p[K.weekNumbers] = s.showWeekNumbers
             if (s.eventNotifications != null) p[K.notifications] = s.eventNotifications else p.remove(K.notifications)
         }

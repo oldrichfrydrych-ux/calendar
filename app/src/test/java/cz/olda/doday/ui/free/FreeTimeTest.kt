@@ -1,0 +1,174 @@
+package cz.olda.doday.ui.free
+
+import cz.olda.doday.data.CalendarChoice
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.theme.CalendarColor
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import kotlin.test.assertEquals
+
+/**
+ * How much of a day is Olda's, and whether a day counts as free at all.
+ *
+ * Two different questions on purpose. Free *hours* ask where a real gap is, so his routine
+ * occupies its hours like anything else. A free *day* asks whether the day is his, so the
+ * routine does not count against it. Both look forward from `now`: time that has gone is not
+ * free time.
+ *
+ * The clock is a parameter here, never read inside, which is the only reason any of this can be
+ * pinned to a fixed instant.
+ */
+class FreeTimeTest {
+
+    private val today = LocalDate.of(2026, 12, 1)
+    private val now = LocalDateTime.of(today, LocalTime.of(9, 0))
+    private val later = today.plusDays(3)
+
+    private val routineCalendar = 36L
+    private val ordinaryCalendar = 15L
+    private val choices = CalendarChoices(
+        listOf(
+            CalendarChoice(routineCalendar, CalendarColor.TASKS, routine = true),
+            CalendarChoice(ordinaryCalendar, CalendarColor.PERSONAL),
+        ),
+    )
+
+    private fun event(
+        day: LocalDate,
+        from: LocalTime,
+        to: LocalTime,
+        calendarId: Long = ordinaryCalendar,
+        endDay: LocalDate = day,
+        recurring: Boolean = false,
+    ) = EventInstance(
+        eventId = 1,
+        calendarId = calendarId,
+        title = "Event",
+        location = null,
+        description = null,
+        allDay = false,
+        start = LocalDateTime.of(day, from),
+        end = LocalDateTime.of(endDay, to),
+        color = 0,
+        recurring = recurring,
+        beginMillis = 0,
+    )
+
+    private fun allDay(day: LocalDate, calendarId: Long = ordinaryCalendar) = EventInstance(
+        eventId = 2,
+        calendarId = calendarId,
+        title = "Narozeniny",
+        location = null,
+        description = null,
+        allDay = true,
+        start = LocalDateTime.of(day, LocalTime.MIDNIGHT),
+        end = LocalDateTime.of(day.plusDays(1), LocalTime.MIDNIGHT),
+        color = 0,
+        recurring = false,
+        beginMillis = 0,
+    )
+
+    @Test fun anEmptyDayIsSixteenFreeHours() {
+        assertEquals(960, freeMinutesOn(later, emptyList(), now))
+    }
+
+    @Test fun eventsAreSubtracted() {
+        val day = listOf(event(later, LocalTime.of(16, 0), LocalTime.of(18, 0)))
+
+        assertEquals(840, freeMinutesOn(later, day, now))
+    }
+
+    @Test fun onlyTheWindowCounts() {
+        val early = listOf(event(later, LocalTime.of(5, 0), LocalTime.of(7, 0)))
+        val late = listOf(event(later, LocalTime.of(23, 0), LocalTime.of(1, 0), endDay = later.plusDays(1)))
+
+        assertEquals(900, freeMinutesOn(later, early, now), "an event before 06:00 took its whole length")
+        assertEquals(960, freeMinutesOn(later, late, now), "an event after 22:00 took time from the day")
+    }
+
+    @Test fun overlappingEventsAreNotSubtractedTwice() {
+        val day = listOf(
+            event(later, LocalTime.of(16, 15), LocalTime.of(18, 0)),
+            event(later, LocalTime.of(16, 30), LocalTime.of(18, 30)),
+        )
+
+        assertEquals(960 - 135, freeMinutesOn(later, day, now))
+    }
+
+    @Test fun allDayEventsTakeNoTime() {
+        assertEquals(960, freeMinutesOn(later, listOf(allDay(later)), now))
+    }
+
+    @Test fun todayCountsOnlyFromNow() {
+        assertEquals(780, freeMinutesOn(today, emptyList(), now))
+    }
+
+    @Test fun aDayThatIsOverIsZero() {
+        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), now))
+    }
+
+    @Test fun anEventAlreadyPastDoesNotSubtractTwice() {
+        val day = listOf(event(today, LocalTime.of(7, 0), LocalTime.of(8, 0)))
+
+        assertEquals(780, freeMinutesOn(today, day, now))
+    }
+
+    @Test fun anEventRunningAcrossNowCountsOnlyWhatIsLeftOfIt() {
+        val day = listOf(event(today, LocalTime.of(8, 30), LocalTime.of(9, 30)))
+
+        assertEquals(750, freeMinutesOn(today, day, now))
+    }
+
+    @Test fun aDayOfRoutineIsFree() {
+        val day = listOf(
+            event(later, LocalTime.of(6, 10), LocalTime.of(6, 50), calendarId = routineCalendar),
+            event(later, LocalTime.of(16, 0), LocalTime.of(18, 0), recurring = true),
+        )
+
+        assertEquals(true, isFreeDay(later, day, choices, now))
+    }
+
+    @Test fun oneNonRoutineEventIsNotFree() {
+        val day = listOf(
+            event(later, LocalTime.of(6, 10), LocalTime.of(6, 50), calendarId = routineCalendar),
+            event(later, LocalTime.of(16, 15), LocalTime.of(18, 0)),
+        )
+
+        assertEquals(false, isFreeDay(later, day, choices, now))
+    }
+
+    @Test fun aRepeatingEventIsRoutineWhereverItLives() {
+        val gym = event(later, LocalTime.of(16, 0), LocalTime.of(18, 0), recurring = true)
+
+        assertEquals(true, isRoutine(gym, choices))
+    }
+
+    /** A birthday is not a commitment. */
+    @Test fun aDayOfBirthdaysIsFree() {
+        assertEquals(true, isFreeDay(later, listOf(allDay(later)), choices, now))
+    }
+
+    @Test fun aDayThatIsOverIsNotFree() {
+        assertEquals(false, isFreeDay(today.minusDays(1), emptyList(), choices, now))
+    }
+
+    @Test fun freeDaysOverCountsOnlyTheDaysGiven() {
+        val days = listOf(later, later.plusDays(1), later.plusDays(2))
+        val events = listOf(
+            event(later.plusDays(1), LocalTime.of(16, 0), LocalTime.of(18, 0)),
+            event(later.plusDays(9), LocalTime.of(16, 0), LocalTime.of(18, 0)),
+        )
+
+        assertEquals(2, freeDaysOver(days, events, choices, now))
+    }
+
+    @Test fun freeMinutesOverSumsTheDays() {
+        val days = listOf(later, later.plusDays(1))
+        val events = listOf(event(later, LocalTime.of(16, 0), LocalTime.of(18, 0)))
+
+        assertEquals(960 - 120 + 960, freeMinutesOver(days, events, now))
+    }
+}

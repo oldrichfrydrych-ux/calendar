@@ -187,6 +187,21 @@ class AgendaScreenTest {
      * the clock takes the clock down with it and the next test in the suite finds no
      * composition at all.
      */
+    @Test fun aRecognisedEventShowsItsIcon() {
+        agenda(listOf(event(1, today, 9, "Gym")))
+
+        // Unmerged: the icon has no content description of its own, so it folds into the row's
+        // semantics — which is what a screen reader should hear, one node saying the whole row.
+        rule.onNodeWithTag("icon-SPORT", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun anUnrecognisedEventShowsNoIcon() {
+        agenda(listOf(event(1, today, 9, "NW Plan")))
+
+        rule.onNodeWithTag("icon-SPORT", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("icon-MEETING", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test fun aRebuiltAgendaHasItsRowsStraightAway() {
         val store = CalendarStore(
             FakeEventSource(

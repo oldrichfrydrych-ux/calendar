@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +23,10 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.icon.iconFor
+import cz.olda.doday.ui.icon.vector
 import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
@@ -93,6 +100,19 @@ fun EventRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Only when the title says what the event is. Most rows have none, which is
+                    // what makes the ones that do worth noticing.
+                    iconFor(instance.title)?.let { icon ->
+                        Icon(
+                            imageVector = icon.vector,
+                            // The title beside it already says what this is.
+                            contentDescription = null,
+                            tint = color.onCapsule(dark),
+                            modifier = Modifier.size(16.dp).testTag("icon-${icon.name}"),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
                 Text(
                     text = instance.title.ifBlank { stringResource(R.string.event_no_title) },
                     style = DoDayType.body,
@@ -100,6 +120,7 @@ fun EventRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                }
                 instance.location?.takeIf { it.isNotBlank() }?.let { place ->
                     Text(
                         text = place,

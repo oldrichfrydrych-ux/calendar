@@ -172,7 +172,19 @@ val adbPath: Provider<String> = providers.environmentVariable("ANDROID_HOME")
  */
 val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
     description = "Wakes the connected device so its screen is on while the tests run."
-    commandLine(adbPath.get(), "shell", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    commandLine(
+        adbPath.get(),
+        "shell",
+        // Waking it once is not enough: the phone dozes again part way through a run and every
+        // test after that finds no composition. So this leaves a nudger behind - a wake every
+        // twenty seconds for four minutes, which outlives the longest run here and then stops
+        // by itself. It touches no setting of Olda's and leaves nothing to put back, unlike
+        // `screen_off_timeout`, which cannot be restored because `settings get` fails when its
+        // output is redirected to a file.
+        "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; " +
+            "nohup sh -c 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; " +
+            "do input keyevent KEYCODE_WAKEUP; sleep 20; done' >/dev/null 2>&1 &",
+    )
     // No device attached is the build's problem to report, not this task's.
     isIgnoreExitValue = true
 }
@@ -188,16 +200,16 @@ wakeTheDevice.configure { mustRunAfter(tasks.matching { it.name.startsWith("inst
 /**
  * Put the phone's animations back after a device-test run.
  *
- * `testOptions.animationsDisabled` turns the three animation scales off before the tests and is
- * meant to put them back; a run that fails or is interrupted does not, and the phone is left
- * with "Remove animations" quietly on. That happened here, on Olda's own phone, for long enough
- * that the app's motion was being judged with the motion switched off.
+ * `testOptions.animationsDisabled` turns the three animation scales off and is meant to restore
+ * them; a run that fails or is interrupted does not, and the phone is left with "Remove
+ * animations" quietly on — which happened here for long enough that the app's motion was being
+ * judged with the motion switched off.
  *
  * It restores the Android default of 1. A phone deliberately set to something else will need
- * setting again.
+ * setting again. Nothing else needs undoing: `wakeTheDevice` changes no setting.
  */
-val restoreDeviceAnimations = tasks.register<Exec>("restoreDeviceAnimations") {
-    description = "Puts the connected device's animation scales back to 1 after the tests."
+val restoreDeviceSettings = tasks.register<Exec>("restoreDeviceSettings") {
+    description = "Puts the device's animation scales back after the tests."
     commandLine(
         adbPath.get(),
         "shell",
@@ -209,4 +221,4 @@ val restoreDeviceAnimations = tasks.register<Exec>("restoreDeviceAnimations") {
 }
 
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
-    .configureEach { finalizedBy(restoreDeviceAnimations) }
+    .configureEach { finalizedBy(restoreDeviceSettings) }

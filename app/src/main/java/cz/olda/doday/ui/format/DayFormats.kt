@@ -23,6 +23,7 @@ object DayFormats {
 
     private val dayHeader = DateTimeFormatter.ofPattern("EEEE d. MMMM", czech)
     private val monthTitle = DateTimeFormatter.ofPattern("LLLL yyyy", czech)
+    private val monthName = DateTimeFormatter.ofPattern("LLLL", czech)
 
     /** "29. listopadu" — the genitive month, as a date inside a sentence takes it in Czech. */
     private val dayAndMonth = DateTimeFormatter.ofPattern("d. MMMM", czech)
@@ -46,6 +47,20 @@ object DayFormats {
 
     /** "prosinec 2026" — the month's own name, not the "of December" form. */
     fun monthTitle(date: LocalDate): String = date.format(monthTitle)
+
+    /**
+     * "Úterý 1." — Den's own heading, as the mockup has it.
+     *
+     * Capitalised by hand: Czech writes weekdays in lower case mid-sentence, and this one opens
+     * a screen rather than a sentence.
+     */
+    fun dayTitle(date: LocalDate): String {
+        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, czech)
+        return weekday.replaceFirstChar { it.titlecase(czech) } + " " + date.dayOfMonth + "."
+    }
+
+    /** "prosinec" — the month on its own, under [dayTitle]. */
+    fun monthName(date: LocalDate): String = date.format(monthName)
 
     /** "23.–29. listopadu", the week a Monday opens. */
     fun weekRange(monday: LocalDate): String {

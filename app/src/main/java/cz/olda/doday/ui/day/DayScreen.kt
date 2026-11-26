@@ -6,10 +6,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -25,9 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
@@ -35,11 +40,16 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.motion.dayKey
+import cz.olda.doday.ui.motion.sharedDay
 import cz.olda.doday.ui.shell.Destination
+import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -99,31 +109,32 @@ fun DayScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().testTag("screen-${Destination.CALENDAR.name}")) {
-        Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
-            Text(
-                text = DayFormats.monthTitle(current),
-                style = DoDayType.title,
-                color = colors.text,
-            )
-            holidays[current]?.let {
-                Text(text = it, style = DoDayType.small, color = colors.textSecondary)
-            }
-        }
-        // On the way down the week tucks under the month, the same way the bar gives up its
-        // labels: the hours are what Olda is scrolling for, and the week is one tap away again
-        // as soon as he scrolls back.
+        // On the way down the header and the week tuck away together, the same way the bar
+        // gives up its labels: the hours are what Olda is scrolling for, and both are back as
+        // soon as he scrolls up again.
         AnimatedVisibility(
             visible = !slim,
             enter = expandVertically(Motion.move(IntSize.VisibilityThreshold)) + fadeIn(Motion.quick()),
             exit = shrinkVertically(Motion.move(IntSize.VisibilityThreshold)) + fadeOut(Motion.quick()),
         ) {
-            WeekStrip(
-                week = week,
-                selected = current,
-                today = today,
-                onSelect = { onDayChange(it) },
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            Column {
+                DayHeader(
+                    day = current,
+                    store = store,
+                    choices = choices,
+                    today = today,
+                    now = now,
+                    holiday = holidays[current],
+                    onToday = { onDayChange(today) },
+                )
+                WeekStrip(
+                    week = week,
+                    selected = current,
+                    today = today,
+                    onSelect = { onDayChange(it) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
         }
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
@@ -134,6 +145,74 @@ fun DayScreen(
                 now = if (dateOf(today, page) == today) now else null,
                 onOpenEvent = onOpenEvent,
                 contentPadding = contentPadding,
+            )
+        }
+    }
+}
+
+/**
+ * The day by name, the month and what is left of it, and the way back to today.
+ *
+ * The free-hours figure is the same arithmetic the Week and Month headers show, at one day:
+ * the window from the clock to 22:00 less what is booked over it. Time that has gone is not
+ * free, so the number falls through the day rather than being a property of the date.
+ */
+@Composable
+private fun DayHeader(
+    day: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices?,
+    today: LocalDate,
+    now: LocalTime,
+    holiday: String?,
+    onToday: () -> Unit,
+) {
+    val colors = LocalDoDayColors.current
+    var instances by remember(day, choices) {
+        mutableStateOf(choices?.let { store.cached(day, day.plusDays(1), it) }.orEmpty())
+    }
+    LaunchedEffect(day, choices) {
+        if (choices != null) instances = store.load(day, day.plusDays(1), choices)
+    }
+    // The clock arrives as today's date and the time, rather than being read again here, so the
+    // figure cannot disagree with the now line drawn from the same two values.
+    val freeHours = remember(instances, day, today, now) {
+        freeMinutesOn(day, instances, LocalDateTime.of(today, now)) / 60
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                // The Měsíc cell this day was opened from grows into these two lines.
+                .sharedDay(dayKey(day.toEpochDay())),
+        ) {
+            Text(text = DayFormats.dayTitle(day), style = DoDayType.title, color = colors.text)
+            Text(
+                text = DayFormats.monthName(day) + " · " +
+                    stringResource(R.string.day_free_hours, freeHours),
+                style = DoDayType.small,
+                color = colors.textSecondary,
+            )
+            holiday?.let {
+                Text(text = it, style = DoDayType.small, color = colors.textSecondary)
+            }
+        }
+        // Only away from today: a pill that takes you where you already are is noise.
+        if (day != today) {
+            Text(
+                text = stringResource(R.string.today_pill),
+                style = DoDayType.small,
+                color = colors.accentText,
+                modifier = Modifier
+                    .testTag("day-today")
+                    .clip(DoDayShape.chip)
+                    .background(colors.accentSoft)
+                    .clickable(role = Role.Button, onClick = onToday)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
     }

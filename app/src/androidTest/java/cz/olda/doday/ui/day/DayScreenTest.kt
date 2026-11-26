@@ -1,5 +1,9 @@
 package cz.olda.doday.ui.day
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -56,8 +60,14 @@ class DayScreenTest {
 
     private fun day(events: List<EventInstance>, onOpen: (EventInstance, LocalDate) -> Unit = { _, _ -> }) =
         rule.setContent {
+            // The chosen day is held here, as the shell holds it: the week strip and the Dnes
+            // pill both ask the host to move, and a test that kept nothing could not see them
+            // arrive.
+            var selected by remember { mutableStateOf(today) }
             DoDayTheme {
                 DayScreen(
+                    selectedDay = selected,
+                    onDayChange = { selected = it },
                     store = CalendarStore(
                         FakeEventSource(
                             events = events,
@@ -132,5 +142,46 @@ class DayScreenTest {
         rule.onNodeWithTag("capsule-1").performClick()
 
         assertEquals(1L, opened)
+    }
+
+    /**
+     * The mockup's two lines: the day by name, the month and what is left of the day beneath.
+     *
+     * Ten hours of the window are still ahead at noon, and this event takes one of them.
+     */
+    @Test fun theHeaderNamesTheDayAndItsFreeHours() {
+        day(listOf(event(1, today, 16, "Porada")))
+
+        rule.onNodeWithText("Úterý 1.").assertIsDisplayed()
+        rule.onNodeWithText("prosinec · 9 h volno").assertIsDisplayed()
+    }
+
+    @Test fun theDnesPillIsHiddenOnToday() {
+        day(emptyList())
+
+        rule.onNodeWithTag("day-today").assertDoesNotExist()
+    }
+
+    @Test fun theDnesPillReturnsToToday() {
+        day(emptyList())
+
+        rule.onNodeWithTag("screen-CALENDAR").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Středa 2.").assertIsDisplayed()
+
+        rule.onNodeWithTag("day-today").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Úterý 1.").assertIsDisplayed()
+    }
+
+    /**
+     * Den draws its own capsules rather than reusing Agenda's rows, so the icons the design
+     * asks for in both places have to be put here as well.
+     */
+    @Test fun aRecognisedCapsuleShowsItsIcon() {
+        day(listOf(event(1, today, 12, "Gym")))
+
+        rule.onNodeWithTag("icon-SPORT", useUnmergedTree = true).assertExists()
     }
 }

@@ -6,10 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.icon.iconFor
+import cz.olda.doday.ui.icon.vector
 import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
@@ -118,7 +123,24 @@ fun HourGrid(
                             .clickable { onOpenEvent(placed.instance, day) }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
-                        Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Only where there is room beside the title: a capsule at the floor
+                            // height holds one line and nothing else, and the icon would push
+                            // the words that line is for off the end.
+                            if (minutes > SHORTEST_READABLE_MINUTES) {
+                                iconFor(placed.instance.title)?.let { icon ->
+                                    Icon(
+                                        imageVector = icon.vector,
+                                        // The title beside it already says what this is.
+                                        contentDescription = null,
+                                        tint = color.onCapsule(dark),
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .testTag("icon-${icon.name}"),
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                }
+                            }
                             Text(
                                 text = placed.instance.title.ifBlank { stringResource(R.string.event_no_title) },
                                 style = DoDayType.small,

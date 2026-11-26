@@ -54,6 +54,16 @@ class DayFormatsTest {
         assertEquals("prosinec 2026", DayFormats.monthTitle(LocalDate.of(2026, 12, 1)))
     }
 
+    @Test fun dayTitleIsTheWeekdayAndTheNumber() {
+        assertEquals("Úterý 1.", DayFormats.dayTitle(LocalDate.of(2026, 12, 1)))
+        assertEquals("Pondělí 30.", DayFormats.dayTitle(LocalDate.of(2026, 11, 30)))
+    }
+
+    /** "prosinec", not the "of December" form a date inside a sentence takes. */
+    @Test fun monthNameIsTheMonthOnItsOwn() {
+        assertEquals("prosinec", DayFormats.monthName(LocalDate.of(2026, 12, 1)))
+    }
+
     @Test fun theWeekStartsOnMonday() {
         assertEquals(DayOfWeek.MONDAY, DayFormats.weekStart())
     }

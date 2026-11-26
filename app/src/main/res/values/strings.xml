@@ -16,6 +16,11 @@
     <string name="week_free_hours">%1$d h volna</string>
     <string name="week_previous">Předchozí týden</string>
     <string name="week_next">Další týden</string>
+
+    <!-- The Měsíc screen. %1$d is a count of days with nothing on them but the routine. -->
+    <string name="month_free_days">%1$d volných dnů</string>
+    <string name="month_previous">Předchozí měsíc</string>
+    <string name="month_next">Další měsíc</string>
     <string name="tab_plan">Plán</string>
     <string name="tab_inbox">Inbox</string>
 

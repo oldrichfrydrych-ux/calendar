@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
@@ -61,10 +62,12 @@ fun HourGrid(
     val dark = LocalDoDayDarkTheme.current
     val density = LocalDensity.current
     val hourPx = with(density) { HourHeight.toPx() }
+    // The hour labels live in this column, so it has to grow when the text does.
+    val gutter = scaledWidth(GutterWidth, density.fontScale)
 
     Box(modifier = modifier.fillMaxWidth().height(HourHeight * 24)) {
         Canvas(modifier = Modifier.fillMaxWidth().height(HourHeight * 24)) {
-            val left = with(density) { GutterWidth.toPx() }
+            val left = with(density) { gutter.toPx() }
             for (hour in 0..24) {
                 val y = hour * hourPx
                 drawLine(
@@ -76,7 +79,7 @@ fun HourGrid(
             }
         }
 
-        Column(modifier = Modifier.width(GutterWidth)) {
+        Column(modifier = Modifier.width(gutter)) {
             for (hour in 0..23) {
                 Box(modifier = Modifier.height(HourHeight).fillMaxWidth(), contentAlignment = Alignment.TopEnd) {
                     if (hour > 0) {
@@ -84,6 +87,9 @@ fun HourGrid(
                             text = DayFormats.time(LocalTime.of(hour, 0)),
                             style = DoDayType.timeSmall,
                             color = colors.textSecondary,
+                            // Never split an hour across two lines, whatever the column holds.
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(end = 8.dp),
                         )
                     }
@@ -95,6 +101,7 @@ fun HourGrid(
             content = {
                 for (placed in events) {
                     val color = colorOf(placed.instance)
+                    val minutes = placed.endMinute - placed.startMinute
                     Box(
                         modifier = Modifier
                             .testTag("capsule-${placed.instance.eventId}")
@@ -105,7 +112,7 @@ fun HourGrid(
                                     day.toEpochDay(),
                                 ),
                             )
-                            .clip(DoDayShape.capsule(((placed.endMinute - placed.startMinute) / 60f * 64).dp))
+                            .clip(DoDayShape.capsule(HourHeight * (minutes / 60f)))
                             .background(color.capsule(dark))
                             .clickable { onOpenEvent(placed.instance) }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -115,7 +122,10 @@ fun HourGrid(
                                 text = placed.instance.title.ifBlank { stringResource(R.string.event_no_title) },
                                 style = DoDayType.small,
                                 color = color.onCapsule(dark),
-                                maxLines = 2,
+                                // A capsule at the shortest height holds one line and no more;
+                                // a second would be cut through the middle rather than clipped
+                                // between lines.
+                                maxLines = if (minutes <= SHORTEST_READABLE_MINUTES) 1 else 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -125,7 +135,7 @@ fun HourGrid(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(HourHeight * 24)
-                .padding(start = GutterWidth),
+                .padding(start = gutter),
         ) { measurables, constraints ->
             val width = constraints.maxWidth
             val placeables = measurables.mapIndexed { index, measurable ->
@@ -150,7 +160,7 @@ fun HourGrid(
         }
 
         if (now != null) {
-            NowLine(now = now, hourPx = hourPx, gutter = GutterWidth)
+            NowLine(now = now, hourPx = hourPx, gutter = gutter)
         }
     }
 }

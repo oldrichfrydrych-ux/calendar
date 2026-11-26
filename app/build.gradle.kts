@@ -144,6 +144,21 @@ dependencies {
     testImplementation(libs.kotlin.test)
 }
 
+/** Where `adb` lives, from the environment or from `local.properties`. */
+val adbPath: Provider<String> = providers.environmentVariable("ANDROID_HOME")
+    .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+    .orElse(
+        providers.provider {
+            val local = rootProject.file("local.properties")
+            if (!local.exists()) null
+            else local.readLines().firstOrNull { it.startsWith("sdk.dir=") }
+                // local.properties is a Java properties file: backslashes and colons in the
+                // Windows path arrive escaped.
+                ?.removePrefix("sdk.dir=")?.replace("\\\\", "\\")?.replace("\\:", ":")
+        },
+    )
+    .map { "$it/platform-tools/adb" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "" }
+
 /**
  * Wake the phone before any device test runs.
  *
@@ -157,23 +172,36 @@ dependencies {
  */
 val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
     description = "Wakes the connected device so its screen is on while the tests run."
-    val sdk = providers.environmentVariable("ANDROID_HOME")
-        .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
-        .orElse(
-            providers.provider {
-                val local = rootProject.file("local.properties")
-                if (!local.exists()) null
-                else local.readLines().firstOrNull { it.startsWith("sdk.dir=") }
-                    // local.properties is a Java properties file: backslashes and colons in
-                    // the Windows path arrive escaped.
-                    ?.removePrefix("sdk.dir=")?.replace("\\\\", "\\")?.replace("\\:", ":")
-            },
-        )
-    val adb = sdk.map { "$it/platform-tools/adb" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "" }
-    commandLine(adb.get(), "shell", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    commandLine(adbPath.get(), "shell", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     // No device attached is the build's problem to report, not this task's.
     isIgnoreExitValue = true
 }
 
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
     .configureEach { dependsOn(wakeTheDevice) }
+
+/**
+ * Put the phone's animations back after a device-test run.
+ *
+ * `testOptions.animationsDisabled` turns the three animation scales off before the tests and is
+ * meant to put them back; a run that fails or is interrupted does not, and the phone is left
+ * with "Remove animations" quietly on. That happened here, on Olda's own phone, for long enough
+ * that the app's motion was being judged with the motion switched off.
+ *
+ * It restores the Android default of 1. A phone deliberately set to something else will need
+ * setting again.
+ */
+val restoreDeviceAnimations = tasks.register<Exec>("restoreDeviceAnimations") {
+    description = "Puts the connected device's animation scales back to 1 after the tests."
+    commandLine(
+        adbPath.get(),
+        "shell",
+        "settings put global window_animation_scale 1; " +
+            "settings put global transition_animation_scale 1; " +
+            "settings put global animator_duration_scale 1",
+    )
+    isIgnoreExitValue = true
+}
+
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
+    .configureEach { finalizedBy(restoreDeviceAnimations) }

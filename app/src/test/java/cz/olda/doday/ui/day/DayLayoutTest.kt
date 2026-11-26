@@ -117,6 +117,41 @@ class DayLayoutTest {
         assertEquals(24 * 60, placed.endMinute)
     }
 
+    /**
+     * A short event is drawn taller than it is, so its name fits.
+     *
+     * Olda's "10 minut pro sebe" came out as a sliver with the top half of a word showing. An
+     * hour is 64 dp on the grid, so ten minutes is eleven: less than one line of text. Drawing
+     * it as half an hour is a small lie about the length and the only way the thing is legible
+     * at all; the exact times are a tap away on the detail screen, and in Agenda beside it.
+     */
+    @Test fun aShortEventIsGivenRoomForItsName() {
+        val ten = at(1, LocalTime.of(6, 50), LocalTime.of(7, 0))
+
+        val placed = layoutDay(listOf(ten), day).single()
+
+        assertEquals(410, placed.startMinute, "a short event should not be moved")
+        assertEquals(410 + SHORTEST_READABLE_MINUTES, placed.endMinute)
+    }
+
+    @Test fun aLongEnoughEventIsLeftAlone() {
+        val hour = at(1, LocalTime.of(9, 0), LocalTime.of(10, 0))
+
+        val placed = layoutDay(listOf(hour), day).single()
+
+        assertEquals(600, placed.endMinute, "an hour-long event was stretched")
+    }
+
+    /** Room for the name must not be found by running off the bottom of the grid. */
+    @Test fun aShortEventLateAtNightStaysOnTheGrid() {
+        val late = at(1, LocalTime.of(23, 55), LocalTime.of(23, 59))
+
+        val placed = layoutDay(listOf(late), day).single()
+
+        assertEquals(MINUTES_IN_DAY, placed.endMinute)
+        assertEquals(MINUTES_IN_DAY - SHORTEST_READABLE_MINUTES, placed.startMinute)
+    }
+
     /** Czechia moves the clock on the last Sunday of March; the grid still reads 0:00 to 24:00. */
     @Test fun aDaylightSavingDayPlacesEventsByTheClock() {
         val springForward = LocalDate.of(2027, 3, 28)

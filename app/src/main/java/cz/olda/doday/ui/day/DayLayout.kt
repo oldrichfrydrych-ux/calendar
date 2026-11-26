@@ -37,8 +37,7 @@ fun layoutDay(instances: List<EventInstance>, day: LocalDate): List<PositionedEv
     val spans = instances
         .filter { !it.allDay && it.occursOn(day) }
         .map { it to minutesOn(it, day) }
-        // A zero-height event cannot be seen or tapped; give it a few minutes of presence.
-        .map { (instance, span) -> instance to (span.first to maxOf(span.second, span.first + 15)) }
+        .map { (instance, span) -> instance to readable(span) }
         .sortedWith(compareBy({ it.second.first }, { it.second.second }))
 
     val placed = mutableListOf<PositionedEvent>()
@@ -96,3 +95,29 @@ private fun minutesOn(instance: EventInstance, day: LocalDate): Pair<Int, Int> {
 }
 
 private fun LocalTime.minutes(): Int = hour * 60 + minute
+
+/**
+ * The shortest an event is drawn, however short it really is.
+ *
+ * An hour is 64 dp on the grid, so this is about 32 dp — one line of a capsule's text with its
+ * padding. Below it the name is cut in half and the event reads as a coloured sliver: Olda's
+ * ten-minute "10 minut pro sebe" showed the top half of a word and nothing else.
+ *
+ * It is a small lie about the length, and a deliberate one. The exact times are on the row in
+ * Agenda and on the detail screen; what the grid owes him is a thing he can read and tap.
+ */
+const val SHORTEST_READABLE_MINUTES = 30
+
+/**
+ * Stretches a span to [SHORTEST_READABLE_MINUTES] without letting it off the grid.
+ *
+ * A short event late at night grows upwards instead of downwards, because the bottom of the
+ * day is the end of the grid and anything past it would simply be clipped away again.
+ */
+private fun readable(span: Pair<Int, Int>): Pair<Int, Int> {
+    val (start, end) = span
+    if (end - start >= SHORTEST_READABLE_MINUTES) return span
+    val grown = start + SHORTEST_READABLE_MINUTES
+    if (grown <= MINUTES_IN_DAY) return start to grown
+    return (MINUTES_IN_DAY - SHORTEST_READABLE_MINUTES).coerceAtLeast(0) to MINUTES_IN_DAY
+}

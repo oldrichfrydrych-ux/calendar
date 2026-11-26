@@ -172,11 +172,19 @@ A Windows version follows the task app's Phase 8.
 
 Found by the end-of-phase review, left deliberately rather than patched into Phase 0.
 
-- **Nothing can ask for calendar access any more.** Phase 0 deleted the permission screen, and the app id changed, so permissions start fresh. Until Phase 1 adds a runtime request, `READ_CALENDAR` is denied: the month widget draws its grid and holidays but can never show an event, and a reminder can never post. **Phase 1 must own the permission request.**
+- ~~**Nothing can ask for calendar access any more.** Until Phase 1 adds a runtime request, `READ_CALENDAR` is denied: the month widget draws its grid and holidays but can never show an event, and a reminder can never post.~~ **Closed in Phase 1.** The permission screen is back (`ui/permission/CalendarPermission.kt`) and re-reads access whenever Do-day returns to the foreground, so granting it in Android's own settings and coming back shows the day. The widget reads events again, and reminders post again — and a tapped reminder now opens the event it is about rather than the front door.
 - The launcher icon is still Expressive Calendar's cyan one, under the new name. Olda picks Do-day's icon.
 - `data/Settings.kt` still holds English display strings (`reminderLabel`, the `label` on DarkMode / CalendarView / WeekStart) with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first.
 - The month widget colours itself from `android.R.color.system_*`, which is dynamic colour and against the spec. Phase 7 restyles the widget.
 - ~~On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched. Re-run before believing a red device suite.~~ **Solved in Phase 1, and it was never a race.** A sleeping phone never resumes the activity the Compose test rule launches, so nothing composes: measured at 42 failures out of 48 with the screen off and 0 with it on. The build now wakes the phone before any device test (`wakeTheDevice` in `app/build.gradle.kts`), so a red device suite means a real failure. A phone with a PIN on the lock screen still needs unlocking by hand.
+
+## Carried out of Phase 1
+
+Found by the check on the phone on 26 November, left deliberately rather than widened into Phase 1.
+
+- Birthdays arrive twice. Google Contacts writes each one onto both Gmail calendars, and Olda shows both, so every birthday appears as two rows. Unticking one account in the Settings sheet fixes it at the cost of that account's other events. A filter for birthdays specifically is a Phase 2 question.
+- Editing and deleting an event are Phase 3. The detail screen is read-only until both arrive together.
+- Olda's own acceptance — a week of reading his day in Do-day instead of Google Calendar — is still running.
 
 ## Open questions
 

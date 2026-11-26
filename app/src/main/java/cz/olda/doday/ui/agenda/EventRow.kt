@@ -18,7 +18,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
+import androidx.compose.ui.platform.LocalDensity
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
@@ -54,7 +56,7 @@ fun EventRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
-            modifier = Modifier.width(56.dp),
+            modifier = Modifier.width(scaledWidth(56.dp, LocalDensity.current.fontScale)),
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center,
         ) {

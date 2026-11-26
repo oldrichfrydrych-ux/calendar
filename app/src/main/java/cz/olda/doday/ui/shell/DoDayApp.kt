@@ -55,6 +55,8 @@ import cz.olda.doday.ui.permission.NotificationPermissionState
 import cz.olda.doday.ui.permission.rememberCalendarPermission
 import cz.olda.doday.ui.permission.rememberNotificationPermission
 import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.holiday.rememberHolidays
+import cz.olda.doday.ui.holiday.rememberHolidaysIn
 import cz.olda.doday.ui.time.rememberNow
 
 private val BarInset = 16.dp
@@ -87,6 +89,9 @@ fun DoDayApp(
     // midnight on a phone that was left running.
     val now by rememberNow()
     val today = now.toLocalDate()
+
+    // A window wide enough for Agenda's list and Day's pager, fetched once for both.
+    val holidays by rememberHolidaysIn(rememberHolidays(), today.minusMonths(2), today.plusMonths(14))
 
     // Day remembers where Olda left it; tapping Kalendář again brings it home.
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
@@ -148,6 +153,7 @@ fun DoDayApp(
                             onOpenEvent = { event, day -> navController.openEvent(event, day) },
                             onOpenSettings = { settingsOpen = true },
                             slim = slimming.slim,
+                            holidays = holidays,
                             // The bar floats over the list, so the last row has to clear it.
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
@@ -164,6 +170,7 @@ fun DoDayApp(
                             selectedDay = selectedDay,
                             onDayChange = { selectedDay = it },
                             slim = slimming.slim,
+                            holidays = holidays,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
                     }

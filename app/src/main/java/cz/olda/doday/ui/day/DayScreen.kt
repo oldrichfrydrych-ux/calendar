@@ -78,6 +78,7 @@ fun DayScreen(
     selectedDay: LocalDate = today,
     onDayChange: (LocalDate) -> Unit = {},
     slim: Boolean = false,
+    holidays: Map<LocalDate, String> = emptyMap(),
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
@@ -98,12 +99,16 @@ fun DayScreen(
     }
 
     Column(modifier = modifier.fillMaxSize().testTag("screen-${Destination.CALENDAR.name}")) {
-        Text(
-            text = DayFormats.monthTitle(current),
-            style = DoDayType.title,
-            color = colors.text,
-            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
-        )
+        Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+            Text(
+                text = DayFormats.monthTitle(current),
+                style = DoDayType.title,
+                color = colors.text,
+            )
+            holidays[current]?.let {
+                Text(text = it, style = DoDayType.small, color = colors.textSecondary)
+            }
+        }
         // On the way down the week tucks under the month, the same way the bar gives up its
         // labels: the hours are what Olda is scrolling for, and the week is one tap away again
         // as soon as he scrolls back.

@@ -75,6 +75,7 @@ fun AgendaScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onOpenSettings: () -> Unit = {},
     slim: Boolean = false,
+    holidays: Map<LocalDate, String> = emptyMap(),
 ) {
     val colors = LocalDoDayColors.current
 
@@ -121,7 +122,7 @@ fun AgendaScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             ) {
-                items(days, today, store, choices, onOpenEvent)
+                items(days, today, store, choices, onOpenEvent, holidays)
             }
         }
 
@@ -171,11 +172,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
     store: CalendarStore,
     choices: CalendarChoices,
     onOpenEvent: (EventInstance, LocalDate) -> Unit,
+    holidays: Map<LocalDate, String>,
 ) {
     for (day in days) {
         item(key = "day-${day.date}") {
             Column(modifier = Modifier.fillMaxWidth().testTag("day-${day.date}")) {
-                DayHeader(day.date, today)
+                DayHeader(day.date, today, holidays[day.date])
                 if (day.events.isEmpty()) {
                     EmptyDay()
                 } else {
@@ -198,7 +200,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
 }
 
 @Composable
-private fun DayHeader(date: LocalDate, today: LocalDate) {
+private fun DayHeader(date: LocalDate, today: LocalDate, holiday: String?) {
     val colors = LocalDoDayColors.current
     val relative = when (date) {
         today -> stringResource(R.string.today)
@@ -211,9 +213,12 @@ private fun DayHeader(date: LocalDate, today: LocalDate) {
             style = DoDayType.heading,
             color = if (date == today) colors.accentText else colors.text,
         )
-        if (relative != null) {
+        // The date under a relative word, and the holiday's name after it. Phase 1 hid Google's
+        // holiday calendars and left the days unmarked; this is where they say themselves.
+        val under = listOfNotNull(DayFormats.dayHeader(date).takeIf { relative != null }, holiday)
+        if (under.isNotEmpty()) {
             Text(
-                text = DayFormats.dayHeader(date),
+                text = under.joinToString(" · "),
                 style = DoDayType.small,
                 color = colors.textSecondary,
             )

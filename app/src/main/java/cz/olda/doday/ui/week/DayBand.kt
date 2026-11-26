@@ -1,0 +1,141 @@
+package cz.olda.doday.ui.week
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.layout.scaledWidth
+import cz.olda.doday.ui.theme.CalendarColor
+import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
+import java.time.LocalDate
+import kotlin.math.roundToInt
+
+/** How tall one day's band is. Two lanes of event fit inside it. */
+val BandHeight = 34.dp
+
+/** The column on the left holding the weekday and the date. */
+private val LabelWidth = 44.dp
+
+/**
+ * One day of the week as a horizontal band: time runs left to right across the window.
+ *
+ * Seven of these stacked is the whole week, and the gaps between the blocks are the point of
+ * the screen — that is where Olda's free evening is.
+ *
+ * Blocks are placed by a `Layout` from their fractions, so the band measures once however many
+ * events the day holds.
+ */
+@Composable
+fun DayBand(
+    day: LocalDate,
+    blocks: List<BandBlock>,
+    marks: List<EventInstance>,
+    colorOf: (EventInstance) -> CalendarColor,
+    onOpenDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    today: LocalDate = LocalDate.now(),
+) {
+    val colors = LocalDoDayColors.current
+    val dark = LocalDoDayDarkTheme.current
+    val isToday = day == today
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BandHeight)
+            .testTag("band-$day")
+            .clip(DoDayShape.row)
+            .clickable(role = Role.Button) { onOpenDay(day) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.width(scaledWidth(LabelWidth, LocalDensity.current.fontScale)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = DayFormats.weekdayShort(day),
+                style = DoDayType.small,
+                color = colors.textSecondary,
+            )
+            Text(
+                text = DayFormats.dayOfMonth(day),
+                style = DoDayType.small,
+                color = if (isToday) colors.accentText else colors.text,
+            )
+        }
+
+        // All-day events have no place along the axis, so they sit before it as a dot. Drawn as
+        // a block they would fill the band and hide the day's actual shape.
+        marks.take(2).forEach { mark ->
+            Box(
+                modifier = Modifier
+                    .padding(end = 3.dp)
+                    .size(6.dp)
+                    .testTag("mark-${mark.eventId}")
+                    .clip(CircleShape)
+                    .background(colorOf(mark).strong(dark)),
+            )
+        }
+
+        Layout(
+            content = {
+                blocks.forEach { block ->
+                    Box(
+                        modifier = Modifier
+                            .testTag("block-${block.instance.eventId}")
+                            .clip(DoDayShape.capsule(BandHeight / 2))
+                            .background(colorOf(block.instance).capsule(dark)),
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(vertical = 4.dp)
+                .background(colors.surface, DoDayShape.capsule(BandHeight)),
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val placeables = measurables.mapIndexed { index, measurable ->
+                val block = blocks[index]
+                val lane = height / block.lanes
+                val left = (block.start * width).roundToInt()
+                val right = (block.end * width).roundToInt()
+                measurable.measure(
+                    constraints.copy(
+                        minWidth = 0,
+                        maxWidth = (right - left).coerceAtLeast(2),
+                        minHeight = (lane - 2).coerceAtLeast(1),
+                        maxHeight = (lane - 2).coerceAtLeast(1),
+                    ),
+                ) to (left to lane * block.lane)
+            }
+            layout(width, height) {
+                placeables.forEach { (placeable, at) -> placeable.place(at.first, at.second) }
+            }
+        }
+    }
+}

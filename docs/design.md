@@ -48,6 +48,10 @@ Every pair above that carries text clears WCAG 4.5:1, and on-accent clears 3:1 f
 
 ## Navigation and screens
 
+![The six screens](mockups/screens.png)
+
+The mockups above are the settled design for every screen: Agenda, Den, Týden, Měsíc, Plán and Inbox. Where this document and a mockup disagree, the mockup wins — it is what Olda approved. Phases build towards it one screen at a time.
+
 Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / Week / Month switch at the top · **Plán** · **Inbox** · **+**. The app opens on Agenda; Kalendář remembers the last of Day, Week or Month.
 
 | Screen | What it shows | What you do there |

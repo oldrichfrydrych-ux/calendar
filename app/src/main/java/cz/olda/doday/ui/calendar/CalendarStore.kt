@@ -7,6 +7,7 @@ import cz.olda.doday.data.EventSource
 import cz.olda.doday.data.nearestColor
 import cz.olda.doday.data.reseedIfStale
 import cz.olda.doday.data.seedChoices
+import cz.olda.doday.ui.free.collapsed
 import cz.olda.doday.ui.theme.CalendarColor
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -50,8 +51,7 @@ class CalendarStore(private val source: EventSource) {
         toExclusive: LocalDate,
         choices: CalendarChoices,
     ): List<EventInstance> =
-        source.instances(from, toExclusive)
-            .filter { choices.shows(it.calendarId) }
+        collapsed(source.instances(from, toExclusive).filter { choices.shows(it.calendarId) })
             .also { recent[Window(from, toExclusive, choices)] = it }
 
     /**

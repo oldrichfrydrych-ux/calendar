@@ -1,0 +1,227 @@
+package cz.olda.doday.ui.week
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.freeMinutesOver
+import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.LocalDoDayColors
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.time.temporal.WeekFields
+
+/** How far the pager reaches either way from this week. */
+private const val WEEKS_EITHER_WAY = 52
+
+/**
+ * The week as seven bands, and how many hours of it are still free.
+ *
+ * The one question this screen answers is where a free evening is. The bands are drawn with the
+ * events on them rather than with the gaps, because Olda wants to see what is in the way; the
+ * figure in the header is what the gaps add up to.
+ */
+@Composable
+fun WeekScreen(
+    store: CalendarStore,
+    choices: CalendarChoices?,
+    today: LocalDate,
+    now: LocalDateTime,
+    onOpenDay: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedWeek: LocalDate = today,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+    val colors = LocalDoDayColors.current
+    val scope = rememberCoroutineScope()
+    val thisWeek = remember(today) { weekOf(today).first() }
+    val pagerState = rememberPagerState(
+        initialPage = pageOfWeek(thisWeek, weekOf(selectedWeek).first()),
+        pageCount = { WEEKS_EITHER_WAY * 2 + 1 },
+    )
+    val monday = weekAt(thisWeek, pagerState.currentPage)
+
+    Column(modifier = modifier.fillMaxSize().testTag("screen-week")) {
+        WeekHeader(
+            monday = monday,
+            store = store,
+            choices = choices,
+            now = now,
+            onBack = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+            onForward = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
+        )
+
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+            WeekPage(
+                monday = weekAt(thisWeek, page),
+                store = store,
+                choices = choices,
+                today = today,
+                onOpenDay = onOpenDay,
+                contentPadding = contentPadding,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WeekHeader(
+    monday: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices?,
+    now: LocalDateTime,
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+) {
+    val colors = LocalDoDayColors.current
+    val days = remember(monday) { weekOf(monday) }
+    var instances by remember(monday, choices) {
+        mutableStateOf(choices?.let { store.cached(monday, monday.plusDays(7), it) }.orEmpty())
+    }
+    LaunchedEffect(monday, choices) {
+        if (choices != null) instances = store.load(monday, monday.plusDays(7), choices)
+    }
+
+    val freeHours = remember(instances, days, now) {
+        freeMinutesOver(days, instances, now) / 60
+    }
+    val week = remember(monday) { monday.get(WeekFields.ISO.weekOfWeekBasedYear()) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.week_number, week),
+                style = DoDayType.title,
+                color = colors.text,
+            )
+            Text(
+                text = DayFormats.weekRange(monday) + " · " +
+                    stringResource(R.string.week_free_hours, freeHours),
+                style = DoDayType.small,
+                color = colors.textSecondary,
+            )
+        }
+        Arrow(Icons.Rounded.ChevronLeft, R.string.week_previous, onBack)
+        Arrow(Icons.Rounded.ChevronRight, R.string.week_next, onForward)
+    }
+}
+
+@Composable
+private fun Arrow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: Int,
+    onClick: () -> Unit,
+) {
+    val colors = LocalDoDayColors.current
+    Icon(
+        imageVector = icon,
+        contentDescription = stringResource(description),
+        tint = colors.textSecondary,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(8.dp),
+    )
+}
+
+@Composable
+private fun WeekPage(
+    monday: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices?,
+    today: LocalDate,
+    onOpenDay: (LocalDate) -> Unit,
+    contentPadding: PaddingValues,
+) {
+    val colors = LocalDoDayColors.current
+    val days = remember(monday) { weekOf(monday) }
+    var instances by remember(monday, choices) {
+        mutableStateOf(choices?.let { store.cached(monday, monday.plusDays(7), it) }.orEmpty())
+    }
+    LaunchedEffect(monday, choices) {
+        if (choices != null) instances = store.load(monday, monday.plusDays(7), choices)
+    }
+    LaunchedEffect(monday, choices) {
+        if (choices == null) return@LaunchedEffect
+        store.changes().collect { instances = store.load(monday, monday.plusDays(7), choices) }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        days.forEach { day ->
+            DayBand(
+                day = day,
+                blocks = remember(instances, day) { bandBlocks(day, instances) },
+                marks = remember(instances, day) { allDayMarks(day, instances) },
+                colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
+                onOpenDay = onOpenDay,
+                today = today,
+            )
+        }
+        HourAxis()
+    }
+}
+
+/** The window's hours under the bands, so a block's place reads as a time. */
+@Composable
+private fun HourAxis() {
+    val colors = LocalDoDayColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        listOf(6, 10, 14, 18, 22).forEach { hour ->
+            Text(text = "$hour", style = DoDayType.timeSmall, color = colors.textSecondary)
+        }
+    }
+}
+
+/** Which page shows the week starting [monday], clamped to the pager's reach. */
+private fun pageOfWeek(thisWeek: LocalDate, monday: LocalDate): Int =
+    (WEEKS_EITHER_WAY + ChronoUnit.WEEKS.between(thisWeek, monday))
+        .coerceIn(0L, WEEKS_EITHER_WAY * 2L)
+        .toInt()
+
+/** The Monday a page shows. */
+private fun weekAt(thisWeek: LocalDate, page: Int): LocalDate =
+    thisWeek.plusWeeks((page - WEEKS_EITHER_WAY).toLong())

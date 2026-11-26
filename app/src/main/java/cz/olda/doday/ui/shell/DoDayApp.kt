@@ -63,6 +63,7 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.holiday.rememberHolidays
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
 import cz.olda.doday.ui.time.rememberNow
+import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
 
@@ -183,7 +184,19 @@ fun DoDayApp(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                         when (level) {
-                            CalendarLevel.TYDEN -> Box(Modifier.fillMaxSize().testTag("screen-week"))
+                            CalendarLevel.TYDEN -> WeekScreen(
+                                store = store,
+                                choices = choices,
+                                today = today,
+                                now = now,
+                                selectedWeek = selectedDay,
+                                onOpenDay = { day ->
+                                    selectedDay = day
+                                    zoomedFrom = CalendarLevel.TYDEN
+                                    level = CalendarLevel.DEN
+                                },
+                                contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            )
                             CalendarLevel.MESIC -> Box(Modifier.fillMaxSize().testTag("screen-month"))
                             CalendarLevel.DEN ->
                         DayScreen(

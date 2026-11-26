@@ -23,6 +23,9 @@ object DayFormats {
 
     private val dayHeader = DateTimeFormatter.ofPattern("EEEE d. MMMM", czech)
     private val monthTitle = DateTimeFormatter.ofPattern("LLLL yyyy", czech)
+
+    /** "29. listopadu" — the genitive month, as a date inside a sentence takes it in Czech. */
+    private val dayAndMonth = DateTimeFormatter.ofPattern("d. MMMM", czech)
     private val time = DateTimeFormatter.ofPattern("HH:mm", czech)
 
     /** "pondělí 1. prosince" — a day's own heading in Agenda. */
@@ -43,6 +46,14 @@ object DayFormats {
 
     /** "prosinec 2026" — the month's own name, not the "of December" form. */
     fun monthTitle(date: LocalDate): String = date.format(monthTitle)
+
+    /** "23.–29. listopadu", the week a Monday opens. */
+    fun weekRange(monday: LocalDate): String {
+        val sunday = monday.plusDays(6)
+        val from = if (monday.month == sunday.month) monday.dayOfMonth.toString() + "."
+        else monday.format(dayAndMonth)
+        return from + "–" + sunday.format(dayAndMonth)
+    }
 
     /**
      * Monday, always.

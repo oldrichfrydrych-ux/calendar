@@ -10,6 +10,12 @@
     <string name="level_day">Den</string>
     <string name="level_week">Týden</string>
     <string name="level_month">Měsíc</string>
+
+    <!-- The Týden screen. %1$d is the ISO week number; %1$s is a count of hours. -->
+    <string name="week_number">Týden %1$d</string>
+    <string name="week_free_hours">%1$d h volna</string>
+    <string name="week_previous">Předchozí týden</string>
+    <string name="week_next">Další týden</string>
     <string name="tab_plan">Plán</string>
     <string name="tab_inbox">Inbox</string>
 

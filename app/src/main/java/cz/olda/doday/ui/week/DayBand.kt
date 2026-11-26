@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
@@ -124,13 +125,13 @@ fun DayBand(
                 val lane = height / block.lanes
                 val left = (block.start * width).roundToInt()
                 val right = (block.end * width).roundToInt()
+                // Exact constraints, not a maximum: the block is an empty Box, and a Box asked
+                // for a size between nothing and something takes nothing, which is how seven
+                // bands came up blank on Olda's phone while every test still passed.
+                val blockWidth = (right - left).coerceAtLeast(2)
+                val blockHeight = (lane - 2).coerceAtLeast(1)
                 measurable.measure(
-                    constraints.copy(
-                        minWidth = 0,
-                        maxWidth = (right - left).coerceAtLeast(2),
-                        minHeight = (lane - 2).coerceAtLeast(1),
-                        maxHeight = (lane - 2).coerceAtLeast(1),
-                    ),
+                    Constraints.fixed(blockWidth, blockHeight),
                 ) to (left to lane * block.lane)
             }
             layout(width, height) {

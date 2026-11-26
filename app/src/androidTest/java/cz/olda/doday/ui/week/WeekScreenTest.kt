@@ -1,6 +1,8 @@
 package cz.olda.doday.ui.week
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.LocalDateTime
+import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 
 /**
@@ -96,6 +99,22 @@ class WeekScreenTest {
         week(at = LocalDateTime.of(monday.plusDays(21), LocalTime.of(9, 0)))
 
         rule.onNodeWithText("0 h volna", substring = true).assertIsDisplayed()
+    }
+
+    /**
+     * The bands exist whatever happens; the blocks on them are the screen.
+     *
+     * The width is the assertion, not the node: an empty Box measured with a zero minimum takes
+     * its content's size, which for a Box with no content is nothing at all. That shipped once,
+     * and `assertExists` was happy with it — seven bands drawn empty on Olda's phone while
+     * every test passed.
+     */
+    @Test fun anEventIsDrawnOnItsBand() {
+        week(listOf(event(1, monday, 16, 2)))
+
+        rule.onNodeWithTag("block-1", useUnmergedTree = true)
+            .assertWidthIsAtLeast(8.dp)
+            .assertHeightIsAtLeast(8.dp)
     }
 
     @Test fun tappingABandOpensThatDay() {

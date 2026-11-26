@@ -33,7 +33,27 @@ class LevelSwitchTest {
     private lateinit var navigation: NavHostController
 
     private val granted = CalendarPermissionState(granted = true, request = {})
-    private val store = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+    private val today = java.time.LocalDate.now()
+    private val store = CalendarStore(
+        FakeEventSource(
+            events = listOf(
+                cz.olda.doday.data.EventInstance(
+                    eventId = 1,
+                    calendarId = 2,
+                    title = "Porada",
+                    location = null,
+                    description = null,
+                    allDay = false,
+                    start = java.time.LocalDateTime.of(today, java.time.LocalTime.of(16, 0)),
+                    end = java.time.LocalDateTime.of(today, java.time.LocalTime.of(18, 0)),
+                    color = 0,
+                    recurring = false,
+                    beginMillis = 1,
+                ),
+            ),
+            calendars = emptyList(),
+        ),
+    )
     private val choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK)))
 
     private fun shell() = rule.setContent {
@@ -47,6 +67,16 @@ class LevelSwitchTest {
         shell()
         rule.onNodeWithTag("tab-CALENDAR").performClick()
         rule.waitForIdle()
+    }
+
+    /** Through the shell, as Olda meets it: his Týden came up with empty bands. */
+    @Test fun theWeekShowsItsEventsThroughTheShell() {
+        openCalendar()
+
+        rule.onNodeWithTag("level-TYDEN").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("block-1", useUnmergedTree = true).assertExists()
     }
 
     @Test fun theSwitchChangesTheLevel() {

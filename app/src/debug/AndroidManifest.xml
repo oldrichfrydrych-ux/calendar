@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only, and never the app Olda installs.
+
+  Instrumentation runs inside the app's own process, so the wake lock WakefulRunner takes for
+  the length of a test run has to be a permission this build holds — declaring it in the test
+  APK's manifest is not enough, and costs a SecurityException on the first line of the run.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+</manifest>

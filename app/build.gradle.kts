@@ -18,7 +18,7 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "0.2.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "cz.olda.doday.WakefulRunner"
     }
 
     // Release signing reads root-level `keystore.properties` (git-ignored):
@@ -138,6 +138,7 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
@@ -160,30 +161,21 @@ val adbPath: Provider<String> = providers.environmentVariable("ANDROID_HOME")
     .map { "$it/platform-tools/adb" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "" }
 
 /**
- * Wake the phone before any device test runs.
+ * Unlock the phone before any device test runs.
  *
- * A sleeping phone never resumes the activity the Compose test rule launches, so the tests
- * fail with "no compose hierarchies found" — 42 of 48 with the screen off, none with it on.
- * That cost a day of blaming the device's temperature, the test runner and our own tests, so
- * it is wired into the build rather than written down somewhere to remember.
- *
- * A phone with a PIN on the lock screen will still need unlocking by hand: `dismiss-keyguard`
- * can raise the prompt, not answer it.
+ * Staying awake through the run is `WakefulRunner`'s job; this is the half it cannot do. A
+ * phone with a PIN on the lock screen will still need unlocking by hand, since `dismiss-keyguard`
+ * can raise the prompt but not answer it.
  */
 val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
     description = "Wakes the connected device so its screen is on while the tests run."
     commandLine(
         adbPath.get(),
         "shell",
-        // Waking it once is not enough: the phone dozes again part way through a run and every
-        // test after that finds no composition. So this leaves a nudger behind - a wake every
-        // twenty seconds for four minutes, which outlives the longest run here and then stops
-        // by itself. It touches no setting of Olda's and leaves nothing to put back, unlike
-        // `screen_off_timeout`, which cannot be restored because `settings get` fails when its
-        // output is redirected to a file.
-        "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; " +
-            "nohup sh -c 'for i in 1 2 3 4 5 6 7 8 9 10 11 12; " +
-            "do input keyevent KEYCODE_WAKEUP; sleep 20; done' >/dev/null 2>&1 &",
+        // Staying awake for the length of the run is `WakefulRunner`'s job, from inside the test
+        // APK, where it covers every test by construction. This is the part a runner cannot do:
+        // a lock screen it has no permission to dismiss.
+        "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard",
     )
     // No device attached is the build's problem to report, not this task's.
     isIgnoreExitValue = true

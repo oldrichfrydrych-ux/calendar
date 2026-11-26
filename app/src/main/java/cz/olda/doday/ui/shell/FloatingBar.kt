@@ -54,15 +54,6 @@ private val AddButtonSize = 48.dp
 private val NarrowTab = 52.dp
 
 /**
- * Past this text size the labels come off altogether.
- *
- * At twice the normal size "Kalendář" no longer fits the pill and renders as "Kale...", which
- * tells the reader less than the icon does. Dropping the word is the honest answer; capping how
- * far it scales would not be, since someone who asked for text that large meant it.
- */
-private const val MaxLabelFontScale = 1.5f
-
-/**
  * The floating bar: four tabs, then the add button.
  *
  * The chosen tab is wider than the others, because equal quarters cannot hold a label beside an
@@ -80,6 +71,7 @@ fun FloatingBar(
     onAdd: () -> Unit,
     addEnabled: Boolean,
     modifier: Modifier = Modifier,
+    slim: Boolean = false,
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -104,8 +96,15 @@ fun FloatingBar(
         ) {
             BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
                 val tabs = Destination.entries
-                val labelled = LocalDensity.current.fontScale <= MaxLabelFontScale
-                val geometry = barGeometry(maxWidth, tabs.size, NarrowTab, labelled)
+                // The labels fold away rather than vanishing, so the room they take is a
+                // number between the two geometries rather than a choice between them.
+                val room by animateFloatAsState(
+                    targetValue = if (barShowsLabels(LocalDensity.current.fontScale, slim)) 1f else 0f,
+                    animationSpec = Motion.move(),
+                    label = "bar labels",
+                )
+                val geometry = barGeometry(maxWidth, tabs.size, NarrowTab, labelled = false)
+                    .towards(barGeometry(maxWidth, tabs.size, NarrowTab, labelled = true), room)
                 val narrowPx = with(LocalDensity.current) { geometry.narrow.toPx() }
 
                 SelectedPill(
@@ -118,7 +117,7 @@ fun FloatingBar(
                         Tab(
                             destination = destination,
                             selected = destination == selected,
-                            labelled = labelled,
+                            labelRoom = room,
                             geometry = geometry,
                             onClick = { onSelect(destination) },
                         )
@@ -161,7 +160,7 @@ private fun SelectedPill(width: Dp, offsetPx: () -> Int) {
 private fun Tab(
     destination: Destination,
     selected: Boolean,
-    labelled: Boolean,
+    labelRoom: Float,
     geometry: BarGeometry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -196,7 +195,10 @@ private fun Tab(
             tint = if (selected) colors.accentText else colors.textSecondary,
             modifier = Modifier.size(22.dp),
         )
-        if (labelled && labelAlpha > 0.01f) {
+        // The word fades with this tab's own selection and with the room the bar has for
+        // words at all, so it is gone before the pill it sits in has finished narrowing.
+        val shown = labelAlpha * labelRoom
+        if (shown > 0.01f) {
             Spacer(Modifier.width(6.dp))
             Text(
                 text = label,
@@ -204,7 +206,7 @@ private fun Tab(
                 color = colors.accentText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.alpha(labelAlpha),
+                modifier = Modifier.alpha(shown),
             )
         }
     }

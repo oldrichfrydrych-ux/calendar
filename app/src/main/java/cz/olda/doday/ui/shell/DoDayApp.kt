@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -56,6 +58,9 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
 
 private val BarInset = 16.dp
 
+/** How far a finger has to travel in one direction before the bar believes it. */
+private val SlimAfter = 24.dp
+
 /**
  * The whole app below the status bar: whichever top-level screen is current, with the floating
  * bar over it.
@@ -82,6 +87,10 @@ fun DoDayApp(
     // The sheet belongs to the shell, not to Agenda: it covers the floating bar too.
     var settingsOpen by remember { mutableStateOf(false) }
 
+    // The bar listens to whatever is scrolling under it and gives its labels back to the day.
+    val density = LocalDensity.current
+    val slimming = remember(density) { BarSlimming(thresholdPx = with(density) { SlimAfter.toPx() }) }
+
     // A tapped reminder opens its event. It waits for access, because the detail screen reads
     // the calendar too: without it Olda would land on an empty screen rather than on the gate.
     LaunchedEffect(openEvent, permission.granted) {
@@ -101,7 +110,7 @@ fun DoDayApp(
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
       // the app writes may sit under the clock. The bar below keeps its own inset.
-      Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+      Box(modifier = Modifier.fillMaxSize().statusBarsPadding().nestedScroll(slimming)) {
         if (!permission.granted) {
             // The bar stays below this, so the app still looks like itself while it waits.
             CalendarPermissionScreen(onRequest = permission.request)
@@ -128,6 +137,7 @@ fun DoDayApp(
                             choices = choices,
                             onOpenEvent = { navController.openEvent(it, it.firstDay) },
                             onOpenSettings = { settingsOpen = true },
+                            slim = slimming.slim,
                             // The bar floats over the list, so the last row has to clear it.
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
@@ -141,6 +151,7 @@ fun DoDayApp(
                             onOpenEvent = { navController.openEvent(it, selectedDay) },
                             selectedDay = selectedDay,
                             onDayChange = { selectedDay = it },
+                            slim = slimming.slim,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
                     }
@@ -178,6 +189,7 @@ fun DoDayApp(
 
         FloatingBar(
             selected = selected,
+            slim = slimming.slim,
             onSelect = { destination ->
                 // A second tap on the tab you are already on brings Day back to today, which
                 // matters because the shell restores whichever day was last shown.

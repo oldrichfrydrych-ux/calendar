@@ -26,7 +26,13 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.shell.Destination
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
@@ -68,6 +74,7 @@ fun AgendaScreen(
     today: LocalDate = LocalDate.now(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onOpenSettings: () -> Unit = {},
+    slim: Boolean = false,
 ) {
     val colors = LocalDoDayColors.current
 
@@ -115,10 +122,16 @@ fun AgendaScreen(
             }
         }
 
-        SettingsButton(
-            onClick = onOpenSettings,
+        // Out of the way on the way down, with the bar's labels. It floats over the list, so
+        // left where it was it would sit on top of whichever row scrolled under it.
+        AnimatedVisibility(
+            visible = !slim,
+            enter = fadeIn(Motion.quick()) + scaleIn(Motion.move(), initialScale = 0.8f),
+            exit = fadeOut(Motion.quick()) + scaleOut(Motion.move(), targetScale = 0.8f),
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 4.dp),
-        )
+        ) {
+            SettingsButton(onClick = onOpenSettings)
+        }
     }
 }
 

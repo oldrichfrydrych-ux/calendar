@@ -88,6 +88,43 @@ class BarGeometryTest {
         }
     }
 
+    /**
+     * There is one way for the bar to be narrow, not two.
+     *
+     * Slimming on scroll and dropping the labels at large text sizes both end in the same
+     * icons-only geometry, so the pill arithmetic above covers both and cannot drift apart.
+     */
+    @Test fun theBarShowsLabelsOnlyWhenItIsWideAndTheTextFits() {
+        assertTrue(barShowsLabels(fontScale = 1f, slim = false), "labels off at the normal text size")
+        assertTrue(!barShowsLabels(fontScale = 1f, slim = true), "labels still on while slim")
+        assertTrue(!barShowsLabels(fontScale = 2f, slim = false), "labels still on at double text size")
+        assertTrue(!barShowsLabels(fontScale = 2f, slim = true), "labels still on while slim at double text size")
+    }
+
+    /**
+     * The fold is where the arithmetic could quietly break, because it is the one state nobody
+     * can pause and look at.
+     */
+    @Test fun thePillLandsOnTheChosenTabPartWayThroughTheFold() {
+        for (t in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+            val folding = iconsOnly.towards(labelled, t)
+            for (chosen in 0 until tabs) {
+                val widths = (0 until tabs).map { folding.widthOf(if (it == chosen) 1f else 0f) }
+
+                assertEquals(
+                    total,
+                    widths.reduce { a, b -> a + b },
+                    "at $t of the way through the fold the tabs do not fill the bar",
+                )
+                assertEquals(
+                    widths.take(chosen).fold(0.dp) { a, b -> a + b },
+                    folding.pillLeft(chosen.toFloat()),
+                    "at $t of the way through the fold the pill misses tab $chosen",
+                )
+            }
+        }
+    }
+
     /** A bar too cramped to widen anything must still not hand out negative widths. */
     @Test fun aVeryNarrowBarDoesNotCollapse() {
         val cramped = barGeometry(total = 120.dp, tabCount = tabs, narrowTab = narrowTab, labelled = true)

@@ -1,5 +1,11 @@
 package cz.olda.doday.ui.day
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -55,6 +63,7 @@ fun DayScreen(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     selectedDay: LocalDate = today,
     onDayChange: (LocalDate) -> Unit = {},
+    slim: Boolean = false,
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
@@ -82,13 +91,22 @@ fun DayScreen(
             color = colors.text,
             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
         )
-        WeekStrip(
-            week = week,
-            selected = current,
-            today = today,
-            onSelect = { onDayChange(it) },
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        // On the way down the week tucks under the month, the same way the bar gives up its
+        // labels: the hours are what Olda is scrolling for, and the week is one tap away again
+        // as soon as he scrolls back.
+        AnimatedVisibility(
+            visible = !slim,
+            enter = expandVertically(Motion.move(IntSize.VisibilityThreshold)) + fadeIn(Motion.quick()),
+            exit = shrinkVertically(Motion.move(IntSize.VisibilityThreshold)) + fadeOut(Motion.quick()),
+        ) {
+            WeekStrip(
+                week = week,
+                selected = current,
+                today = today,
+                onSelect = { onDayChange(it) },
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             DayPage(

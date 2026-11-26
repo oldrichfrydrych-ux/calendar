@@ -5,18 +5,29 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.permission.CalendarPermissionState
+import cz.olda.doday.data.CalendarChoice
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.DeviceCalendar
+import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlin.math.abs
 
 /**
@@ -31,6 +42,32 @@ class FloatingBarLayoutTest {
 
     /** These tests are about the shell, not events: a fake store keeps them off the provider. */
     private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
+    private val calendarId = 2L
+    private val choices = CalendarChoices(listOf(CalendarChoice(calendarId, CalendarColor.WORK)))
+
+    /** Enough days with something on them that Agenda has somewhere to scroll. */
+    private val busyStore = CalendarStore(
+        FakeEventSource(
+            events = (0L..20L).map { day ->
+                val start = LocalDateTime.of(LocalDate.now().plusDays(day), LocalTime.of(9, 0))
+                EventInstance(
+                    eventId = day,
+                    calendarId = calendarId,
+                    title = "Událost $day",
+                    location = null,
+                    description = null,
+                    allDay = false,
+                    start = start,
+                    end = start.plusHours(1),
+                    color = 0,
+                    recurring = false,
+                    beginMillis = day,
+                )
+            },
+            calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+        ),
+    )
 
     @get:Rule
     val rule = createComposeRule()
@@ -73,6 +110,31 @@ class FloatingBarLayoutTest {
         val widths = tabWidths()
 
         assertTrue("tabs are not equal shares at double text size: $widths", widths.allAlike())
+    }
+
+    /**
+     * Scrolling the day hands the bar's room back to the list, and coming back up returns it.
+     *
+     * Measured on the laid-out tabs rather than on the state behind them, because what is worth
+     * protecting is that slimming ends in the same equal shares as the large-text path — not
+     * that a boolean flipped.
+     */
+    @Test fun scrollingDownSlimsTheBarAndScrollingUpRestoresIt() {
+        rule.setContent { DoDayTheme { DoDayApp(permission = granted, store = busyStore, choices = choices) } }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("screen-AGENDA").performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        assertTrue("the tabs are not equal shares after scrolling down: ${tabWidths()}", tabWidths().allAlike())
+
+        rule.onNodeWithTag("screen-AGENDA").performTouchInput { swipeDown() }
+        rule.waitForIdle()
+        val widths = tabWidths()
+        val chosenIndex = Destination.entries.indexOf(Destination.AGENDA)
+        assertTrue(
+            "the chosen tab did not get its label back: $widths",
+            widths.filterIndexed { i, _ -> i != chosenIndex }.all { widths[chosenIndex] > it },
+        )
     }
 
     /** Rounding to whole pixels can leave neighbouring tabs a hair apart. */

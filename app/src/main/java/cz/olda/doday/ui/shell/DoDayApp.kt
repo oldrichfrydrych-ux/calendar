@@ -1,10 +1,12 @@
 package cz.olda.doday.ui.shell
 
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -38,6 +40,7 @@ import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
 import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
+import cz.olda.doday.ui.motion.LocalLevelVisibilityScope
 import cz.olda.doday.ui.motion.LocalSharedTransitionScope
 import cz.olda.doday.ui.day.DayScreen
 import java.time.LocalDate
@@ -63,6 +66,7 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.holiday.rememberHolidays
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
 import cz.olda.doday.ui.time.rememberNow
+import cz.olda.doday.ui.month.MonthScreen
 import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
@@ -96,8 +100,10 @@ fun DoDayApp(
     val now by rememberNow()
     val today = now.toLocalDate()
 
-    // A window wide enough for Agenda's list and Day's pager, fetched once for both.
-    val holidays by rememberHolidaysIn(rememberHolidays(), today.minusMonths(2), today.plusMonths(14))
+    // A window wide enough for Agenda's list and Day's pager, fetched once for both. Měsíc
+    // pages a year either way, so it takes the source itself and asks per month.
+    val holidaySource = rememberHolidays()
+    val holidays by rememberHolidaysIn(holidaySource, today.minusMonths(2), today.plusMonths(14))
 
     // Day remembers where Olda left it; tapping Kalendář again brings it home.
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
@@ -183,7 +189,17 @@ fun DoDayApp(
                             },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
-                        when (level) {
+                        // The level change is its own transition, inside the one navigation
+                        // destination the three levels share: that is what lets a Měsíc cell
+                        // grow into the day it opens.
+                        AnimatedContent(
+                            targetState = level,
+                            transitionSpec = { fadeIn(move()) togetherWith fadeOut(quick()) },
+                            modifier = Modifier.fillMaxSize(),
+                            label = "level",
+                        ) { shown ->
+                          CompositionLocalProvider(LocalLevelVisibilityScope provides this) {
+                            when (shown) {
                             CalendarLevel.TYDEN -> WeekScreen(
                                 store = store,
                                 choices = choices,
@@ -197,7 +213,21 @@ fun DoDayApp(
                                 },
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             )
-                            CalendarLevel.MESIC -> Box(Modifier.fillMaxSize().testTag("screen-month"))
+                            CalendarLevel.MESIC -> MonthScreen(
+                                store = store,
+                                choices = choices,
+                                today = today,
+                                now = now,
+                                holidays = holidaySource,
+                                selectedMonth = selectedDay,
+                                onOpenDay = { day ->
+                                    selectedDay = day
+                                    zoomedFrom = CalendarLevel.MESIC
+                                    level = CalendarLevel.DEN
+                                },
+                                onOpenEvent = { event, day -> navController.openEvent(event, day) },
+                                contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            )
                             CalendarLevel.DEN ->
                         DayScreen(
                             store = store,
@@ -211,6 +241,8 @@ fun DoDayApp(
                             holidays = holidays,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
+                            }
+                          }
                         }
                       }
                     }
@@ -264,6 +296,14 @@ fun DoDayApp(
                 .navigationBarsPadding()
                 .padding(horizontal = BarInset, vertical = BarInset),
         )
+
+        // A zoom into Den is unwound by back rather than leaving the tab, as the spec asks.
+        // Only while Kalendář is the screen in front: the level is still set behind another
+        // tab, and back there has to leave the app as Phase 1 pinned it.
+        BackHandler(enabled = zoomedFrom != null && selected == Destination.CALENDAR && !settingsOpen) {
+            level = zoomedFrom ?: CalendarLevel.DEN
+            zoomedFrom = null
+        }
 
         // Last in the box, so it covers the bar as well as the list.
         SettingsSheet(

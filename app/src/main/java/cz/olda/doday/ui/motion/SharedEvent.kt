@@ -23,6 +23,18 @@ val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { nu
 val LocalAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
 /**
+ * The scope of the Den / Týden / Měsíc change, which is a different transition from the
+ * navigation one above it.
+ *
+ * The three levels are states of a single navigation destination, so switching between them
+ * does not cross a `NavHost` boundary and [LocalAnimatedVisibilityScope] is not animating. Their
+ * own `AnimatedContent` provides this one instead, and [sharedDay] reads it. Two locals rather
+ * than one because both transitions can be in flight at once: a row inside Den still has to be
+ * able to grow into the event detail, which is the navigation scope's job.
+ */
+val LocalLevelVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
+
+/**
  * Marks this as the same thing as the element with [key] on the other screen, so one grows into
  * the other instead of the new screen simply appearing.
  *
@@ -70,6 +82,32 @@ fun Modifier.fadeWithScreen(): Modifier {
         )
     }
 }
+
+/**
+ * Marks this as the same day as the element with [key] at another level, so a Měsíc cell grows
+ * into the day it opens instead of one screen replacing the other.
+ *
+ * A no-op outside the level transition — in a test, or a preview — exactly as [sharedEvent] is.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedDay(key: String): Modifier {
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val visibility = LocalLevelVisibilityScope.current ?: return this
+    return with(shared) {
+        this@sharedDay.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = visibility,
+            boundsTransform = { _, _ -> Motion.move() },
+            enter = fadeIn(Motion.quick()),
+            exit = fadeOut(Motion.quick()),
+            clipInOverlayDuringTransition = OverlayClip(DoDayShape.card),
+        )
+    }
+}
+
+/** The key for one day; the same string on its Měsíc cell and on Den's header. */
+fun dayKey(epochDay: Long): String = "day-$epochDay"
 
 /** The key for one event on one day; the same string on the row and on the detail screen. */
 fun eventKey(eventId: Long, beginMillis: Long, epochDay: Long): String =

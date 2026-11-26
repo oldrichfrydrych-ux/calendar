@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,11 +37,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.agenda.EventRow
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.collapsed
 import cz.olda.doday.ui.free.freeDaysOver
 import cz.olda.doday.ui.holiday.HolidaySource
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
+import cz.olda.doday.ui.motion.dayKey
+import cz.olda.doday.ui.motion.sharedDay
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import kotlinx.coroutines.launch
@@ -65,6 +72,8 @@ fun MonthScreen(
     today: LocalDate,
     now: LocalDateTime,
     holidays: HolidaySource,
+    onOpenDay: (LocalDate) -> Unit = {},
+    onOpenEvent: (EventInstance, LocalDate) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     selectedMonth: LocalDate = today,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -89,7 +98,7 @@ fun MonthScreen(
         )
         WeekdayRow()
 
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
             MonthPage(
                 month = monthAt(thisMonth, page),
                 store = store,
@@ -97,8 +106,85 @@ fun MonthScreen(
                 today = today,
                 holidays = holidays,
                 selected = selected,
-                onSelect = { selected = it },
+                // The first tap chooses the day and lists it; the second opens it. Two taps
+                // rather than one because the list under the grid is most of what he wants,
+                // and a single tap that left for Den would make it unreachable.
+                onSelect = { day -> if (day == selected) onOpenDay(day) else selected = day },
+            )
+        }
+
+        selected?.let { day ->
+            DayList(
+                day = day,
+                store = store,
+                choices = choices,
+                onOpenEvent = onOpenEvent,
                 contentPadding = contentPadding,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/**
+ * The chosen day's events under the grid, as Agenda draws them.
+ *
+ * The same `EventRow`, so an event looks the same wherever Olda meets it and the icons the
+ * mockup puts here come with it.
+ */
+@Composable
+private fun DayList(
+    day: LocalDate,
+    store: CalendarStore,
+    choices: CalendarChoices?,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalDoDayColors.current
+    var instances by remember(day, choices) {
+        mutableStateOf(choices?.let { store.cached(day, day.plusDays(1), it) }.orEmpty())
+    }
+    LaunchedEffect(day, choices) {
+        if (choices != null) instances = store.load(day, day.plusDays(1), choices)
+    }
+    val events = remember(instances, day) {
+        collapsed(instances.filter { it.occursOn(day) }).sortedWith(
+            compareBy({ !it.allDay }, { it.start }),
+        )
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().testTag("list-$day"),
+        contentPadding = contentPadding,
+    ) {
+        item {
+            Text(
+                text = DayFormats.dayHeader(day),
+                style = DoDayType.small,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+            )
+        }
+        if (events.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(R.string.no_events),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+                )
+            }
+        }
+        items(events, key = { it.eventId.toString() + "-" + it.beginMillis }) { event ->
+            EventRow(
+                instance = event,
+                color = store.colorFor(event, choices ?: CalendarChoices.none),
+                day = day,
+                onClick = { onOpenEvent(event, day) },
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .testTag("event-${event.eventId}-$day"),
             )
         }
     }
@@ -194,7 +280,6 @@ private fun MonthPage(
     holidays: HolidaySource,
     selected: LocalDate?,
     onSelect: (LocalDate) -> Unit,
-    contentPadding: PaddingValues,
 ) {
     val grid = remember(month) { monthGrid(month) }
     var instances by remember(month, choices) {
@@ -214,10 +299,7 @@ private fun MonthPage(
     val named by rememberHolidaysIn(holidays, grid.first(), grid.last().plusDays(1))
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(contentPadding),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         grid.chunked(7).forEach { week ->
@@ -233,7 +315,9 @@ private fun MonthPage(
                         isSelected = day == selected,
                         holiday = named.containsKey(day),
                         onSelect = onSelect,
-                        modifier = Modifier.weight(1f),
+                        // The cell and Den's header are the same day to Compose, so the one
+                        // grows into the other when the level changes.
+                        modifier = Modifier.weight(1f).sharedDay(dayKey(day.toEpochDay())),
                     )
                 }
             }

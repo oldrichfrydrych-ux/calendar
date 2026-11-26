@@ -186,9 +186,9 @@ Found by the end-of-phase review, left deliberately rather than patched into Pha
 
 Found by the check on the phone and the end-of-phase review on 26 November, left deliberately rather than widened into Phase 1.
 
-- **Czech holidays are now shown nowhere in the app.** Phase 1 decided holidays come from Do-day's own source rather than Google's four holiday calendars, and the allow-list duly hides those four — but `HolidayRepository` is still read only by the month widget, so the days themselves are unmarked in Agenda and Day. The design doc left "how a holiday is drawn in each screen" to the builder and no task picked it up. **Phase 2 owns it**, with the Month view, where a holiday has somewhere obvious to show.
+- ~~**Czech holidays are now shown nowhere in the app.**~~ **Phase 2 owns it, planned.** Phase 1 decided holidays come from Do-day's own source rather than Google's four holiday calendars, and the allow-list duly hides those four — but `HolidayRepository` is still read only by the month widget, so the days themselves are unmarked in Agenda and Day. The design doc left "how a holiday is drawn in each screen" to the builder and no task picked it up. **Phase 2 owns it**, with the Month view, where a holiday has somewhere obvious to show.
 
-- Birthdays arrive twice. Google Contacts writes each one onto both Gmail calendars, and Olda shows both, so every birthday appears as two rows. Unticking one account in the Settings sheet fixes it at the cost of that account's other events. A filter for birthdays specifically is a Phase 2 question.
+- ~~Birthdays arrive twice.~~ **Answered in the Phase 2 design: same title, same day, both all-day, different calendars collapse to one row.**
 - Editing and deleting an event are Phase 3. The detail screen is read-only until both arrive together.
 - An unticked calendar can still buzz: `ReminderNotifications` filters on the provider's own VISIBLE flag, not on Do-day's allow-list, so the one place that is meant to be the authority on which calendars Do-day shows is not consulted by reminders. Phase 3, with the editor.
 - Olda's own acceptance — a week of reading his day in Do-day instead of Google Calendar — is still running.

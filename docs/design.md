@@ -176,7 +176,7 @@ Found by the end-of-phase review, left deliberately rather than patched into Pha
 - The launcher icon is still Expressive Calendar's cyan one, under the new name. Olda picks Do-day's icon.
 - `data/Settings.kt` still holds English display strings (`reminderLabel`, the `label` on DarkMode / CalendarView / WeekStart) with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first.
 - The month widget colours itself from `android.R.color.system_*`, which is dynamic colour and against the spec. Phase 7 restyles the widget.
-- On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched, never a product fault. Re-run before believing a red device suite. Unit tests are unaffected.
+- ~~On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched. Re-run before believing a red device suite.~~ **Solved in Phase 1, and it was never a race.** A sleeping phone never resumes the activity the Compose test rule launches, so nothing composes: measured at 42 failures out of 48 with the screen off and 0 with it on. The build now wakes the phone before any device test (`wakeTheDevice` in `app/build.gradle.kts`), so a red device suite means a real failure. A phone with a PIN on the lock screen still needs unlocking by hand.
 
 ## Open questions
 

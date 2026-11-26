@@ -143,3 +143,37 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
 }
+
+/**
+ * Wake the phone before any device test runs.
+ *
+ * A sleeping phone never resumes the activity the Compose test rule launches, so the tests
+ * fail with "no compose hierarchies found" — 42 of 48 with the screen off, none with it on.
+ * That cost a day of blaming the device's temperature, the test runner and our own tests, so
+ * it is wired into the build rather than written down somewhere to remember.
+ *
+ * A phone with a PIN on the lock screen will still need unlocking by hand: `dismiss-keyguard`
+ * can raise the prompt, not answer it.
+ */
+val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
+    description = "Wakes the connected device so its screen is on while the tests run."
+    val sdk = providers.environmentVariable("ANDROID_HOME")
+        .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+        .orElse(
+            providers.provider {
+                val local = rootProject.file("local.properties")
+                if (!local.exists()) null
+                else local.readLines().firstOrNull { it.startsWith("sdk.dir=") }
+                    // local.properties is a Java properties file: backslashes and colons in
+                    // the Windows path arrive escaped.
+                    ?.removePrefix("sdk.dir=")?.replace("\\\\", "\\")?.replace("\\:", ":")
+            },
+        )
+    val adb = sdk.map { "$it/platform-tools/adb" + if (System.getProperty("os.name").startsWith("Windows")) ".exe" else "" }
+    commandLine(adb.get(), "shell", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    // No device attached is the build's problem to report, not this task's.
+    isIgnoreExitValue = true
+}
+
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
+    .configureEach { dependsOn(wakeTheDevice) }

@@ -33,6 +33,7 @@ import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
 
@@ -52,10 +53,10 @@ private val GutterWidth = 52.dp
 @Composable
 fun HourGrid(
     events: List<PositionedEvent>,
-    day: java.time.LocalDate,
+    day: LocalDate,
     colorOf: (EventInstance) -> CalendarColor,
     now: LocalTime?,
-    onOpenEvent: (EventInstance) -> Unit,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDoDayColors.current
@@ -114,7 +115,7 @@ fun HourGrid(
                             )
                             .clip(DoDayShape.capsule(HourHeight * (minutes / 60f)))
                             .background(color.capsule(dark))
-                            .clickable { onOpenEvent(placed.instance) }
+                            .clickable { onOpenEvent(placed.instance, day) }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
                         Column {
@@ -189,8 +190,9 @@ private fun NowLine(now: LocalTime, hourPx: Float, gutter: androidx.compose.ui.u
 @Composable
 fun AllDayStrip(
     events: List<EventInstance>,
+    day: LocalDate,
     colorOf: (EventInstance) -> CalendarColor,
-    onOpenEvent: (EventInstance) -> Unit,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dark = LocalDoDayDarkTheme.current
@@ -201,9 +203,12 @@ fun AllDayStrip(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("allday-${event.eventId}")
+                    // It grows into the detail like any other capsule; without this an all-day
+                    // event opened with the header simply appearing.
+                    .sharedEvent(eventKey(event.eventId, event.beginMillis, day.toEpochDay()))
                     .clip(DoDayShape.capsule(32.dp))
                     .background(color.capsule(dark))
-                    .clickable { onOpenEvent(event) }
+                    .clickable { onOpenEvent(event, day) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(

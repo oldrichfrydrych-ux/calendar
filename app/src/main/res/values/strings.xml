@@ -25,9 +25,13 @@
     <string name="permission_title">Do-day potřebuje přístup ke kalendáři</string>
     <string name="permission_body">Aby tu byl vidět váš den, musí Do-day číst kalendáře v telefonu.</string>
     <string name="permission_button">Povolit</string>
+    <!-- Shown instead once Android has stopped offering the dialog. -->
+    <string name="permission_body_settings">Android se už nebude ptát. Přístup ke kalendáři zapnete v nastavení aplikace.</string>
+    <string name="permission_button_settings">Otevřít nastavení</string>
 
     <!-- Event detail. -->
     <string name="event_missing">Událost už neexistuje</string>
+    <string name="detail_calendar">Kalendář</string>
     <string name="detail_place">Místo</string>
     <string name="detail_notes">Poznámky</string>
     <string name="detail_repeats">Opakování</string>

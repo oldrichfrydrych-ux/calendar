@@ -14,4 +14,7 @@ interface SettingsSource {
     val settings: Flow<CalendarSettings>
 
     suspend fun save(s: CalendarSettings)
+
+    /** Change the stored settings from whatever is stored now, as one atomic step. */
+    suspend fun update(transform: (CalendarSettings) -> CalendarSettings)
 }

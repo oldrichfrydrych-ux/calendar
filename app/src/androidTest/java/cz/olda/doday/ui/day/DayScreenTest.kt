@@ -54,7 +54,7 @@ class DayScreenTest {
         beginMillis = id,
     )
 
-    private fun day(events: List<EventInstance>, onOpen: (EventInstance) -> Unit = {}) =
+    private fun day(events: List<EventInstance>, onOpen: (EventInstance, LocalDate) -> Unit = { _, _ -> }) =
         rule.setContent {
             DoDayTheme {
                 DayScreen(
@@ -127,7 +127,7 @@ class DayScreenTest {
 
     @Test fun tappingACapsuleOpensIt() {
         var opened: Long? = null
-        day(listOf(event(1, today, 12, "Porada")), onOpen = { opened = it.eventId })
+        day(listOf(event(1, today, 12, "Porada")), onOpen = { e, _ -> opened = e.eventId })
 
         rule.onNodeWithTag("capsule-1").performClick()
 

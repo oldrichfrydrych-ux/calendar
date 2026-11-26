@@ -38,6 +38,9 @@ class CalendarStore(private val source: EventSource) {
         override fun removeEldestEntry(eldest: Map.Entry<Window, List<EventInstance>>) = size > 8
     }
 
+    /** The phone's calendars by id, as last read. */
+    private var names: Map<Long, String> = emptyMap()
+
     /** Fires whenever something edits a calendar; screens reload rather than poll. */
     fun changes(): Flow<Unit> = source.changes()
 
@@ -50,6 +53,24 @@ class CalendarStore(private val source: EventSource) {
         source.instances(from, toExclusive)
             .filter { choices.shows(it.calendarId) }
             .also { recent[Window(from, toExclusive, choices)] = it }
+
+    /**
+     * What the calendar an event belongs to is called, once the sheet or the seeding has read
+     * the phone's list; null before that or for a calendar that has gone.
+     *
+     * The detail screen shows it because the colour alone does not say it: Google Contacts
+     * writes every birthday onto both of Olda's accounts, so two identical rows sit together
+     * and the calendar name is the only thing that tells them apart.
+     */
+    suspend fun calendarName(calendarId: Long): String? {
+        // Fetched on demand: a reminder tapped at a cold start opens the detail before any
+        // screen has had a reason to read the phone's calendar list.
+        if (names.isEmpty()) {
+            names = runCatching { source.calendars() }.getOrDefault(emptyList())
+                .associate { it.id to it.name }
+        }
+        return names[calendarId]
+    }
 
     /** What [load] last returned for exactly this window, or null if it has not been asked. */
     fun cached(
@@ -72,6 +93,7 @@ class CalendarStore(private val source: EventSource) {
         configured: Boolean,
     ): Pair<List<DeviceCalendar>, CalendarChoices> {
         val calendars = source.calendars()
+        names = calendars.associate { it.id to it.name }
         // `configured` separates "never set up" from "set up as nothing". Without it an empty
         // allow-list would look like a first run, and unticking every calendar would quietly
         // undo itself on the next launch.

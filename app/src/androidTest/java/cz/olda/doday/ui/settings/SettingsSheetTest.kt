@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import cz.olda.doday.data.CalendarChoice
+import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarSettings
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EventInstance
@@ -189,6 +191,40 @@ class SettingsSheetTest {
         // The capsule fills the right-hand three quarters of the row; its middle is flat colour.
         val painted = row[row.width * 3 / 4, row.height / 2]
         assertEquals(CalendarColor.STUDY.capsule(dark = false), painted)
+    }
+
+    /**
+     * After a phone restore the stored ids match nothing, and the sheet must show the same
+     * re-seeded ticks the day behind it shows — not every row unticked, whose first tap would
+     * write the dead ids back and collapse the day to one calendar.
+     */
+    @Test fun staleStoredIdsShowAsTheReseededTicks() {
+        val stale = FakeSettings(
+            CalendarSettings(
+                calendarChoices = CalendarChoices(listOf(CalendarChoice(999, CalendarColor.STUDY))),
+                calendarsConfigured = true,
+            ),
+        )
+        rule.setContent {
+            DoDayTheme(darkTheme = false) {
+                DoDayApp(
+                    permission = CalendarPermissionState(granted = true, request = {}),
+                    store = CalendarStore(FakeEventSource(emptyList(), phone)),
+                    settings = stale,
+                    notifications = NotificationPermissionState(granted = true, request = {}),
+                )
+            }
+        }
+        rule.onNodeWithTag("agenda-settings").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("calendar-$mine").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        // It was shown ticked, so one tap turns it off — and the dead id is gone either way.
+        assertEquals(false, stale.current.calendarChoices.shows(mine))
+        assertEquals(true, stale.current.calendarChoices.shows(work))
+        assertEquals(false, stale.current.calendarChoices.shows(999))
     }
 
     @Test fun theRemindersSwitchIsRemembered() {

@@ -69,9 +69,6 @@ android {
         buildConfig = true
     }
 
-    // Device animations make the test runner race the activity it just launched: with four
-    // test classes each starting their own, the suite began failing at random with "no compose
-    // hierarchies found". The runner turns them off for the run and restores them afterwards.
     // One copy of the test fakes for both the JVM tests and the device tests. Without this
     // FakeEventSource would have to be duplicated, or live in the app that ships.
     sourceSets {
@@ -79,6 +76,9 @@ android {
         getByName("androidTest").kotlin.srcDir("src/sharedTest/java")
     }
 
+    // Animations off for the run, so a test never waits on one. The runner is meant to put
+    // them back and does not when a run fails, which is what `restoreDeviceAnimations` below
+    // is for — this phone was left with "Remove animations" quietly on for a day.
     testOptions {
         animationsDisabled = true
     }
@@ -179,6 +179,11 @@ val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
 
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
     .configureEach { dependsOn(wakeTheDevice) }
+
+// Last thing before the tests, not merely somewhere before them: `dependsOn` alone let Gradle
+// wake the phone and then spend the installs' worth of minutes not touching it, which was long
+// enough for it to doze off again.
+wakeTheDevice.configure { mustRunAfter(tasks.matching { it.name.startsWith("install") }) }
 
 /**
  * Put the phone's animations back after a device-test run.

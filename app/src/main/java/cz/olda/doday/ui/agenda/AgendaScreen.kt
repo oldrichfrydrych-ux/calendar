@@ -62,14 +62,14 @@ private const val DAYS_FORWARD = 180L
  * Home: today, tomorrow and onward in one continuous list.
  *
  * Anchored at today, but it reaches backwards too — looking up what happened on Monday is an
- * ordinary thing to want from a calendar. The window grows at whichever end Olda scrolls to,
- * rather than loading a year of events nobody will read.
+ * ordinary thing to want from a calendar. The window is fixed rather than growing as he
+ * scrolls: see the constants below.
  */
 @Composable
 fun AgendaScreen(
     store: CalendarStore,
-    choices: CalendarChoices,
-    onOpenEvent: (EventInstance) -> Unit,
+    choices: CalendarChoices?,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -83,15 +83,16 @@ fun AgendaScreen(
     // Seeded from whatever the store already fetched, so Agenda rebuilt after a trip to the
     // event detail has its rows in the first frame and the detail has something to shrink into.
     var instances by remember(from, toExclusive, choices) {
-        mutableStateOf(store.cached(from, toExclusive, choices).orEmpty())
+        mutableStateOf(choices?.let { store.cached(from, toExclusive, it) }.orEmpty())
     }
 
     // Reload when the range changes, when Olda re-ticks a calendar, and when anything on the
     // phone edits one — the provider tells us rather than us asking again and again.
     LaunchedEffect(from, toExclusive, choices) {
-        instances = store.load(from, toExclusive, choices)
+        if (choices != null) instances = store.load(from, toExclusive, choices)
     }
     LaunchedEffect(choices) {
+        if (choices == null) return@LaunchedEffect
         store.changes().collect { instances = store.load(from, toExclusive, choices) }
     }
 
@@ -104,14 +105,16 @@ fun AgendaScreen(
     }
 
     Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.AGENDA.name}")) {
-        if (choices.shown.isEmpty()) {
+        // Nothing at all until the answer is in: an empty screen for a moment is honest, and
+        // "no calendars are on" when we do not yet know is not.
+        if (choices != null && choices.shown.isEmpty()) {
             Text(
                 text = stringResource(R.string.no_calendars),
                 style = DoDayType.bodySoft,
                 color = colors.textSecondary,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
             )
-        } else {
+        } else if (choices != null) {
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,
@@ -167,7 +170,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
     today: LocalDate,
     store: CalendarStore,
     choices: CalendarChoices,
-    onOpenEvent: (EventInstance) -> Unit,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
 ) {
     for (day in days) {
         item(key = "day-${day.date}") {
@@ -181,7 +184,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
                             instance = event,
                             color = store.colorFor(event, choices),
                             day = day.date,
-                            onClick = { onOpenEvent(event) },
+                            // The day this row is drawn under, not the event's first day: it is
+                            // half of the shared element's key, and a multi-day event has a row
+                            // under every day it covers.
+                            onClick = { onOpenEvent(event, day.date) },
                             modifier = Modifier.testTag("event-${event.eventId}-${day.date}"),
                         )
                     }

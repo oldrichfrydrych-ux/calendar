@@ -55,6 +55,7 @@ import cz.olda.doday.ui.permission.NotificationPermissionState
 import cz.olda.doday.ui.permission.rememberCalendarPermission
 import cz.olda.doday.ui.permission.rememberNotificationPermission
 import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.time.rememberNow
 
 private val BarInset = 16.dp
 
@@ -75,12 +76,17 @@ fun DoDayApp(
     permission: CalendarPermissionState = rememberCalendarPermission(),
     store: CalendarStore = rememberCalendarStore(),
     settings: SettingsSource = rememberSettings(),
-    choices: CalendarChoices = rememberCalendarChoices(store, permission.granted, settings).value,
+    choices: CalendarChoices? = rememberCalendarChoices(store, permission.granted, settings).value,
     notifications: NotificationPermissionState = rememberNotificationPermission(),
     openEvent: ReminderEvent? = null,
     onEventOpened: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
+
+    // One clock for the whole shell, so the now line moves and "Dnes" is still today after
+    // midnight on a phone that was left running.
+    val now by rememberNow()
+    val today = now.toLocalDate()
 
     // Day remembers where Olda left it; tapping Kalendář again brings it home.
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
@@ -113,7 +119,10 @@ fun DoDayApp(
       Box(modifier = Modifier.fillMaxSize().statusBarsPadding().nestedScroll(slimming)) {
         if (!permission.granted) {
             // The bar stays below this, so the app still looks like itself while it waits.
-            CalendarPermissionScreen(onRequest = permission.request)
+            CalendarPermissionScreen(
+                onRequest = permission.request,
+                throughSettings = permission.throughSettings,
+            )
         } else {
             // The outer layout a shared element needs: a row tapped in Agenda and the detail
             // screen it opens are the same thing to Compose, so one grows into the other.
@@ -135,7 +144,8 @@ fun DoDayApp(
                         AgendaScreen(
                             store = store,
                             choices = choices,
-                            onOpenEvent = { navController.openEvent(it, it.firstDay) },
+                            today = today,
+                            onOpenEvent = { event, day -> navController.openEvent(event, day) },
                             onOpenSettings = { settingsOpen = true },
                             slim = slimming.slim,
                             // The bar floats over the list, so the last row has to clear it.
@@ -148,7 +158,9 @@ fun DoDayApp(
                         DayScreen(
                             store = store,
                             choices = choices,
-                            onOpenEvent = { navController.openEvent(it, selectedDay) },
+                            today = today,
+                            now = now.toLocalTime(),
+                            onOpenEvent = { event, day -> navController.openEvent(event, day) },
                             selectedDay = selectedDay,
                             onDayChange = { selectedDay = it },
                             slim = slimming.slim,

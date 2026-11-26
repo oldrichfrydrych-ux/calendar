@@ -35,7 +35,8 @@ data class PositionedEvent(
  */
 fun layoutDay(instances: List<EventInstance>, day: LocalDate): List<PositionedEvent> {
     val spans = instances
-        .filter { !it.allDay && it.occursOn(day) }
+        // Whatever the strip above takes, the grid does not also draw.
+        .filter { it.occursOn(day) && !it.allDay && !it.coversWholeOf(day) }
         .map { it to minutesOn(it, day) }
         .map { (instance, span) -> instance to readable(span) }
         .sortedWith(compareBy({ it.second.first }, { it.second.second }))
@@ -80,9 +81,21 @@ fun layoutDay(instances: List<EventInstance>, day: LocalDate): List<PositionedEv
     return placed
 }
 
-/** The all-day and multi-day events for a day; they sit above the grid, not on it. */
+/**
+ * The all-day and multi-day events for a day; they sit above the grid, not on it.
+ *
+ * "Multi-day" means covering the whole of this day, not merely touching it. A trip that runs
+ * from Monday morning to Wednesday afternoon owns the whole of Tuesday, and drawn on the grid
+ * it would be a midnight-to-midnight capsule that pushes every real Tuesday appointment into a
+ * half-width column beside it. On its own Monday and Wednesday it starts and ends at a time,
+ * so there it stays on the grid — which is also what Agenda does, calling it "Celý den" only
+ * on the days it covers whole.
+ */
 fun allDayOf(instances: List<EventInstance>, day: LocalDate): List<EventInstance> =
-    instances.filter { it.allDay && it.occursOn(day) }
+    instances.filter { it.occursOn(day) && (it.allDay || it.coversWholeOf(day)) }
+
+private fun EventInstance.coversWholeOf(day: LocalDate): Boolean =
+    firstDay < day && lastDay > day
 
 /** Where an event sits on [day]'s grid, clipped to it at both ends. */
 private fun minutesOn(instance: EventInstance, day: LocalDate): Pair<Int, Int> {

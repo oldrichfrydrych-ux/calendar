@@ -1,7 +1,10 @@
 package cz.olda.doday.ui.permission
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +36,17 @@ import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 
-/** Whether Do-day may read the phone's calendars, and how to ask. */
-data class CalendarPermissionState(val granted: Boolean, val request: () -> Unit)
+/**
+ * Whether Do-day may read the phone's calendars, and how to ask.
+ *
+ * [throughSettings] is true once Android has stopped showing the dialog, so the screen can say
+ * that the way back in is Android's own settings rather than a button that does nothing.
+ */
+data class CalendarPermissionState(
+    val granted: Boolean,
+    val request: () -> Unit,
+    val throughSettings: Boolean = false,
+)
 
 /**
  * Tracks calendar access, re-reading it whenever Do-day comes back to the foreground.
@@ -64,15 +76,38 @@ fun rememberCalendarPermission(): CalendarPermissionState {
         onDispose { lifecycle.removeObserver(observer) }
     }
 
+    // Android stops showing the dialog after two refusals, and the launcher then returns
+    // without ever calling back. The button would simply do nothing and the whole app would be
+    // unreachable, so once asking has stopped working the screen offers the settings instead.
+    var asked by remember { mutableStateOf(false) }
+    val exhausted = asked && !granted
+
     return CalendarPermissionState(
         granted = granted,
-        request = { launcher.launch(Manifest.permission.READ_CALENDAR) },
+        request = {
+            if (exhausted) {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", context.packageName, null),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            } else {
+                asked = true
+                launcher.launch(Manifest.permission.READ_CALENDAR)
+            }
+        },
+        throughSettings = exhausted,
     )
 }
 
 /** Shown in place of the day until Do-day may read the calendars. */
 @Composable
-fun CalendarPermissionScreen(onRequest: () -> Unit, modifier: Modifier = Modifier) {
+fun CalendarPermissionScreen(
+    onRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    throughSettings: Boolean = false,
+) {
     val colors = LocalDoDayColors.current
     Column(
         modifier = modifier
@@ -89,7 +124,9 @@ fun CalendarPermissionScreen(onRequest: () -> Unit, modifier: Modifier = Modifie
             textAlign = TextAlign.Center,
         )
         Text(
-            text = stringResource(R.string.permission_body),
+            text = stringResource(
+                if (throughSettings) R.string.permission_body_settings else R.string.permission_body,
+            ),
             style = DoDayType.bodySoft,
             color = colors.textSecondary,
             textAlign = TextAlign.Center,
@@ -103,7 +140,13 @@ fun CalendarPermissionScreen(onRequest: () -> Unit, modifier: Modifier = Modifie
             ),
             modifier = Modifier.testTag("permission-button"),
         ) {
-            Text(stringResource(R.string.permission_button), style = DoDayType.body)
+            Text(
+                stringResource(
+                    if (throughSettings) R.string.permission_button_settings
+                    else R.string.permission_button,
+                ),
+                style = DoDayType.body,
+            )
         }
     }
 }

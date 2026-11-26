@@ -41,10 +41,24 @@ import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 /** How far the pager reaches either way from today. */
-private const val DAYS_EITHER_WAY = 365
+const val DAYS_EITHER_WAY = 365
+
+/**
+ * Which page of the pager shows [date].
+ *
+ * Days between, not `today.until(date).days`: that returns a `Period`, whose `days` is the
+ * day-of-month part. A month out it reads 0, so the pager pulled itself back to today while the
+ * week strip still said otherwise — the view showing one day under another day's name.
+ */
+fun pageOf(today: LocalDate, date: LocalDate): Int =
+    (DAYS_EITHER_WAY + ChronoUnit.DAYS.between(today, date)).coerceIn(0L, DAYS_EITHER_WAY * 2L).toInt()
+
+/** The date a page shows; the inverse of [pageOf] inside the pager's reach. */
+fun dateOf(today: LocalDate, page: Int): LocalDate = today.plusDays((page - DAYS_EITHER_WAY).toLong())
 
 /**
  * One day on an hour grid, with the week above it and a swipe to the next.
@@ -55,8 +69,8 @@ private const val DAYS_EITHER_WAY = 365
 @Composable
 fun DayScreen(
     store: CalendarStore,
-    choices: CalendarChoices,
-    onOpenEvent: (EventInstance) -> Unit,
+    choices: CalendarChoices?,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
     now: LocalTime = LocalTime.now(),
@@ -67,15 +81,14 @@ fun DayScreen(
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
-        initialPage = DAYS_EITHER_WAY + today.until(selectedDay).days,
+        initialPage = pageOf(today, selectedDay),
         pageCount = { DAYS_EITHER_WAY * 2 + 1 },
     )
-    fun dateOf(page: Int): LocalDate = today.plusDays((page - DAYS_EITHER_WAY).toLong())
-    val current = dateOf(pagerState.currentPage)
+    val current = dateOf(today, pagerState.currentPage)
 
     LaunchedEffect(current) { onDayChange(current) }
     LaunchedEffect(selectedDay) {
-        val target = DAYS_EITHER_WAY + today.until(selectedDay).days
+        val target = pageOf(today, selectedDay)
         if (target != pagerState.currentPage) pagerState.animateScrollToPage(target)
     }
 
@@ -110,10 +123,10 @@ fun DayScreen(
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             DayPage(
-                day = dateOf(page),
+                day = dateOf(today, page),
                 store = store,
                 choices = choices,
-                now = if (dateOf(page) == today) now else null,
+                now = if (dateOf(today, page) == today) now else null,
                 onOpenEvent = onOpenEvent,
                 contentPadding = contentPadding,
             )
@@ -125,21 +138,22 @@ fun DayScreen(
 private fun DayPage(
     day: LocalDate,
     store: CalendarStore,
-    choices: CalendarChoices,
+    choices: CalendarChoices?,
     now: LocalTime?,
-    onOpenEvent: (EventInstance) -> Unit,
+    onOpenEvent: (EventInstance, LocalDate) -> Unit,
     contentPadding: PaddingValues,
 ) {
     val colors = LocalDoDayColors.current
     // As in Agenda: what the store already has, so a page swiped back to is drawn at once.
     var instances by remember(day, choices) {
-        mutableStateOf(store.cached(day.minusDays(1), day.plusDays(2), choices).orEmpty())
+        mutableStateOf(choices?.let { store.cached(day.minusDays(1), day.plusDays(2), it) }.orEmpty())
     }
 
     LaunchedEffect(day, choices) {
-        instances = store.load(day.minusDays(1), day.plusDays(2), choices)
+        if (choices != null) instances = store.load(day.minusDays(1), day.plusDays(2), choices)
     }
     LaunchedEffect(day, choices) {
+        if (choices == null) return@LaunchedEffect
         store.changes().collect {
             instances = store.load(day.minusDays(1), day.plusDays(2), choices)
         }
@@ -164,12 +178,14 @@ private fun DayPage(
         if (allDay.isNotEmpty()) {
             AllDayStrip(
                 events = allDay,
-                colorOf = { store.colorFor(it, choices) },
+                day = day,
+                colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
                 onOpenEvent = onOpenEvent,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        if (placed.isEmpty() && allDay.isEmpty()) {
+        // Only once we know what he has ticked: "nothing planned" before that is a guess.
+        if (choices != null && placed.isEmpty() && allDay.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                 Text(
                     text = stringResource(R.string.no_events),
@@ -181,7 +197,7 @@ private fun DayPage(
         HourGrid(
             events = placed,
             day = day,
-            colorOf = { store.colorFor(it, choices) },
+            colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
             now = now,
             onOpenEvent = onOpenEvent,
             modifier = Modifier.padding(end = 16.dp),

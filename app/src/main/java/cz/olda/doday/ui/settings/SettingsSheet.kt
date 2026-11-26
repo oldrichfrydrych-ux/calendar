@@ -44,9 +44,11 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.CalendarSettings
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.nearestColor
+import cz.olda.doday.data.reseedIfStale
 import cz.olda.doday.data.seedChoices
 import cz.olda.doday.notify.ReminderNotifications
 import cz.olda.doday.ui.calendar.CalendarStore
@@ -108,16 +110,27 @@ fun SettingsSheet(
     }
 
     val current = stored
+    // Resolved exactly as the day behind the sheet resolves it, re-seeding included. Reading
+    // the stored list raw meant that after a phone restore the day showed the re-seeded six
+    // while this sheet showed every row unticked, and the first tick wrote the dead ids back.
     val choices = remember(current, calendars) {
         val c = current ?: return@remember CalendarChoices.none
-        if (c.calendarsConfigured) c.calendarChoices else seedChoices(calendars)
+        resolve(c, calendars)
     }
 
-    /** Every save writes the whole tree back, so nothing else in it is lost. */
-    fun saveChoices(next: CalendarChoices) {
-        val now = current ?: return
+    /**
+     * Change the ticks from whatever is stored at the moment of writing, not from the copy this
+     * composition happens to hold: two quick taps used to compute from the same stale list and
+     * the first one was lost.
+     */
+    fun changeChoices(change: (CalendarChoices) -> CalendarChoices) {
         scope.launch {
-            settings.save(now.copy(calendarChoices = next, calendarsConfigured = true))
+            settings.update { stored ->
+                stored.copy(
+                    calendarChoices = change(resolve(stored, calendars)),
+                    calendarsConfigured = true,
+                )
+            }
         }
     }
 
@@ -173,12 +186,12 @@ fun SettingsSheet(
                         color = choices.colorFor(calendar.id),
                         expanded = expanded == calendar.id,
                         onToggle = {
-                            saveChoices(choices.toggling(calendar))
+                            changeChoices { it.toggling(calendar) }
                             expanded = null
                         },
                         onExpand = { expanded = if (expanded == calendar.id) null else calendar.id },
                         onPickColor = { picked ->
-                            saveChoices(choices.painting(calendar.id, picked))
+                            changeChoices { it.painting(calendar.id, picked) }
                             expanded = null
                         },
                     )
@@ -237,3 +250,15 @@ private fun CalendarChoices.toggling(calendar: DeviceCalendar): CalendarChoices 
 /** Repaint a calendar, turning it on if it was off — picking a colour means wanting to see it. */
 private fun CalendarChoices.painting(calendarId: Long, color: CalendarColor): CalendarChoices =
     CalendarChoices(shown.filterNot { it.calendarId == calendarId } + CalendarChoice(calendarId, color))
+
+/**
+ * The ticks to show and to change from: the stored ones, or Do-day's guess on a phone it has
+ * not been set up on, or a fresh guess when the stored ids match nothing on the phone any more.
+ *
+ * The same rule as `CalendarStore.calendarsWithChoices`, which is what the day behind the sheet
+ * uses. Two different answers to "which calendars are on" is how the sheet and the day came to
+ * disagree.
+ */
+private fun resolve(stored: CalendarSettings, calendars: List<DeviceCalendar>): CalendarChoices =
+    if (!stored.calendarsConfigured) seedChoices(calendars)
+    else reseedIfStale(stored.calendarChoices, calendars)

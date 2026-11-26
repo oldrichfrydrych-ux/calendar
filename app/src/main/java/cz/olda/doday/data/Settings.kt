@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -95,8 +96,11 @@ class SettingsStore(private val context: Context) : SettingsSource {
         val notifications = booleanPreferencesKey("event_notifications")
     }
 
-    override val settings: Flow<CalendarSettings> = context.store.data.map { p ->
-        CalendarSettings(
+    override val settings: Flow<CalendarSettings> = context.store.data.map { it.toSettings() }
+
+    private fun Preferences.toSettings(): CalendarSettings {
+        val p = this
+        return CalendarSettings(
             theme = ThemeSettings(
                 dynamicColor = p[K.dynamic] ?: true,
                 darkMode = p[K.dark].enumOr(DarkMode.SYSTEM),
@@ -115,7 +119,25 @@ class SettingsStore(private val context: Context) : SettingsSource {
     }
 
     override suspend fun save(s: CalendarSettings) {
-        context.store.edit { p ->
+        context.store.edit { it.write(s) }
+    }
+
+    /**
+     * Read, change and write inside one edit, so two changes in quick succession cannot lose
+     * one of them.
+     *
+     * `save(current.copy(...))` reads from the last value the flow happened to emit, and a
+     * second tick before the flow catches up computes from the state before the first. Ticking
+     * a run of calendars in the Settings sheet is exactly that, and these are the only
+     * preferences Olda has authored.
+     */
+    override suspend fun update(transform: (CalendarSettings) -> CalendarSettings) {
+        context.store.edit { it.write(transform(it.toSettings())) }
+    }
+
+    private fun MutablePreferences.write(s: CalendarSettings) {
+        val p = this
+        run {
             p[K.dynamic] = s.theme.dynamicColor
             p[K.dark] = s.theme.darkMode.name
             p[K.amoled] = s.theme.amoledBlack

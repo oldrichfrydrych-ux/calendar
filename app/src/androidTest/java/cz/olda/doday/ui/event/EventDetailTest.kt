@@ -97,6 +97,16 @@ class EventDetailTest {
         rule.onNodeWithText("09:00 – 10:00", substring = true).assertIsDisplayed()
     }
 
+    /** The calendar an event is on, because the colour alone does not name it. */
+    @Test fun theDetailNamesTheCalendar() {
+        shell()
+
+        rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Work").assertIsDisplayed()
+    }
+
     @Test fun backReturnsToTheList() {
         shell()
 

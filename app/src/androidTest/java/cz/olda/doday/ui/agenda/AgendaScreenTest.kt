@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,6 +40,9 @@ class AgendaScreenTest {
 
     private val choices = CalendarChoices(listOf(CalendarChoice(calendarId, CalendarColor.WORK)))
 
+    /** For the tests that are about what the screen says, not about events. */
+    private val emptyStore = CalendarStore(FakeEventSource(emptyList(), emptyList()))
+
     private fun event(id: Long, day: LocalDate, hour: Int, title: String) = EventInstance(
         eventId = id,
         calendarId = calendarId,
@@ -56,7 +60,7 @@ class AgendaScreenTest {
     private fun agenda(
         events: List<EventInstance>,
         shown: CalendarChoices = choices,
-        onOpen: (EventInstance) -> Unit = {},
+        onOpen: (EventInstance, LocalDate) -> Unit = { _, _ -> },
     ) = rule.setContent {
         DoDayTheme {
             AgendaScreen(
@@ -114,11 +118,60 @@ class AgendaScreenTest {
 
     @Test fun tappingAnEventOpensIt() {
         var opened: Long? = null
-        agenda(listOf(event(1, today, 9, "Porada")), onOpen = { opened = it.eventId })
+        agenda(listOf(event(1, today, 9, "Porada")), onOpen = { e, _ -> opened = e.eventId })
 
         rule.onNodeWithTag("event-1-$today").performClick()
 
         assertEquals(1L, opened)
+    }
+
+    /**
+     * Nothing is claimed before anything is known.
+     *
+     * The choices arrive from DataStore and then from the calendar provider, so for the first
+     * frames of every launch there is no answer yet. Treating that as "he has ticked nothing"
+     * opened the app by telling him his calendars were off.
+     */
+    @Test fun itSaysNothingAboutCalendarsBeforeItKnows() {
+        rule.setContent {
+            DoDayTheme {
+                AgendaScreen(store = emptyStore, choices = null, onOpenEvent = { _, _ -> }, today = today)
+            }
+        }
+
+        rule.onNodeWithText(context.getString(R.string.no_calendars)).assertDoesNotExist()
+    }
+
+    @Test fun itSaysSoOnceItKnowsNothingIsTicked() {
+        rule.setContent {
+            DoDayTheme {
+                AgendaScreen(
+                    store = emptyStore,
+                    choices = CalendarChoices.none,
+                    onOpenEvent = { _, _ -> },
+                    today = today,
+                )
+            }
+        }
+
+        rule.onNodeWithText(context.getString(R.string.no_calendars)).assertIsDisplayed()
+    }
+
+    /**
+     * The day a row is drawn under is the day that travels, not the event's first day.
+     *
+     * A trip has a row under every day it covers, and the day is half of the shared element's
+     * key: handing on the first day meant tapping Wednesday's row tried to grow the detail out
+     * of Monday's row, which is usually not even on screen.
+     */
+    @Test fun tappingAMiddleDayOfATripReportsThatDay() {
+        var openedOn: LocalDate? = null
+        val trip = event(1, today, 9, "Výlet").copy(end = LocalDateTime.of(today.plusDays(2), LocalTime.of(16, 0)))
+        agenda(listOf(trip), onOpen = { _, day -> openedOn = day })
+
+        rule.onNodeWithTag("event-1-${today.plusDays(1)}").performScrollTo().performClick()
+
+        assertEquals(today.plusDays(1), openedOn)
     }
 
     /**
@@ -148,7 +201,7 @@ class AgendaScreenTest {
 
         rule.setContent {
             DoDayTheme {
-                AgendaScreen(store = store, choices = choices, onOpenEvent = {}, today = today)
+                AgendaScreen(store = store, choices = choices, onOpenEvent = { _, _ -> }, today = today)
             }
         }
 

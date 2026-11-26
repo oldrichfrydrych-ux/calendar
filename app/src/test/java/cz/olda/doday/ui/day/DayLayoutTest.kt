@@ -152,6 +152,45 @@ class DayLayoutTest {
         assertEquals(MINUTES_IN_DAY - SHORTEST_READABLE_MINUTES, placed.startMinute)
     }
 
+    /**
+     * A trip that covers the whole of today belongs above the grid, not down it.
+     *
+     * Drawn on the grid it is a full-height capsule from midnight to midnight, and every other
+     * event that day is pushed into a half-width column beside it. Agenda already calls this
+     * "Celý den" on the middle days, so the two views would also disagree.
+     */
+    @Test fun aTimedEventCoveringTheWholeDayGoesInTheStrip() {
+        val trip = at(1, LocalTime.of(10, 0), LocalTime.of(16, 0), onDay = day.minusDays(1), endDay = day.plusDays(1))
+
+        assertEquals(listOf(1L), allDayOf(listOf(trip), day).map { it.eventId })
+        assertEquals(emptyList(), layoutDay(listOf(trip), day).map { it.instance.eventId })
+    }
+
+    /** Its own first and last days are different: there it starts or ends at a real time. */
+    @Test fun theTripIsOnTheGridOnTheDaysItStartsAndEnds() {
+        val trip = at(1, LocalTime.of(10, 0), LocalTime.of(16, 0), onDay = day, endDay = day.plusDays(2))
+
+        val onItsFirstDay = layoutDay(listOf(trip), day).single()
+
+        assertEquals(600, onItsFirstDay.startMinute)
+        assertEquals(MINUTES_IN_DAY, onItsFirstDay.endMinute)
+        assertEquals(emptyList(), allDayOf(listOf(trip), day).map { it.eventId })
+
+        val last = day.plusDays(2)
+        val onItsLastDay = layoutDay(listOf(trip), last).single()
+
+        assertEquals(0, onItsLastDay.startMinute)
+        assertEquals(960, onItsLastDay.endMinute)
+    }
+
+    /** A night out that ends tomorrow morning covers neither day whole; it stays on the grid. */
+    @Test fun anOvernightEventStaysOnTheGrid() {
+        val night = at(1, LocalTime.of(22, 0), LocalTime.of(2, 0), onDay = day.minusDays(1), endDay = day)
+
+        assertEquals(emptyList(), allDayOf(listOf(night), day).map { it.eventId })
+        assertEquals(1, layoutDay(listOf(night), day).size)
+    }
+
     /** Czechia moves the clock on the last Sunday of March; the grid still reads 0:00 to 24:00. */
     @Test fun aDaylightSavingDayPlacesEventsByTheClock() {
         val springForward = LocalDate.of(2027, 3, 28)

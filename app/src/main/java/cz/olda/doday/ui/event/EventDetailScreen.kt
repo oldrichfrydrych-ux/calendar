@@ -59,7 +59,7 @@ fun EventDetailScreen(
     beginMillis: Long,
     day: LocalDate,
     store: CalendarStore,
-    choices: CalendarChoices,
+    choices: CalendarChoices?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -68,10 +68,13 @@ fun EventDetailScreen(
 
     var instance by remember(eventId, beginMillis) { mutableStateOf<EventInstance?>(null) }
     var loaded by remember(eventId, beginMillis) { mutableStateOf(false) }
+    var calendarName by remember(eventId, beginMillis) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(eventId, beginMillis, day) {
-        instance = store.instance(eventId, beginMillis, day)
+        val found = store.instance(eventId, beginMillis, day)
+        instance = found
         loaded = true
+        if (found != null) calendarName = store.calendarName(found.calendarId)
     }
 
     Box(modifier = modifier.fillMaxSize().testTag("screen-detail")) {
@@ -89,7 +92,7 @@ fun EventDetailScreen(
                 modifier = Modifier.align(Alignment.Center).padding(32.dp),
             )
             else -> {
-                val color = store.colorFor(event, choices)
+                val color = store.colorFor(event, choices ?: CalendarChoices.none)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -127,6 +130,9 @@ fun EventDetailScreen(
                         modifier = Modifier.fadeWithScreen().padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        calendarName?.let {
+                            Field(stringResource(R.string.detail_calendar), it)
+                        }
                         event.location?.takeIf { it.isNotBlank() }?.let {
                             Field(stringResource(R.string.detail_place), it)
                         }

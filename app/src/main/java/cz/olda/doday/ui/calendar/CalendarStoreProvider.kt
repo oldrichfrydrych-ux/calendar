@@ -47,9 +47,12 @@ fun rememberCalendarChoices(
     store: CalendarStore,
     granted: Boolean,
     settings: SettingsSource = rememberSettings(),
-): State<CalendarChoices> {
+): State<CalendarChoices?> {
     val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
-    return produceState(CalendarChoices.none, stored, granted, store) {
+    // Null until both the stored choices and the phone's calendars have answered. An empty
+    // allow-list means "he has ticked nothing", and the screens say so out loud; starting there
+    // had every launch open by telling him his calendars were off.
+    return produceState<CalendarChoices?>(null, stored, granted, store) {
         val current = stored ?: return@produceState
         value = when {
             !granted -> current.calendarChoices

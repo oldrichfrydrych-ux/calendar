@@ -194,6 +194,10 @@ fun SettingsSheet(
                             changeChoices { it.painting(calendar.id, picked) }
                             expanded = null
                         },
+                        routine = choices.isRoutineCalendar(calendar.id),
+                        onToggleRoutine = {
+                            changeChoices { it.settingRoutine(calendar.id, !it.isRoutineCalendar(calendar.id)) }
+                        },
                     )
                 }
 

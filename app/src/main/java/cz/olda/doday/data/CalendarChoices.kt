@@ -5,8 +5,17 @@ import cz.olda.doday.ui.theme.CalendarColor
 import kotlin.math.abs
 import kotlin.math.min
 
-/** One calendar Do-day shows, and the colour it wears. */
-data class CalendarChoice(val calendarId: Long, val color: CalendarColor)
+/**
+ * One calendar Do-day shows, the colour it wears, and whether it carries Olda's routine.
+ *
+ * A routine calendar is not drawn differently; it is what the free-day count ignores. A day
+ * whose events are all routine is a day that is his, and that is the thing Měsíc exists to show.
+ */
+data class CalendarChoice(
+    val calendarId: Long,
+    val color: CalendarColor,
+    val routine: Boolean = false,
+)
 
 /**
  * The calendars Do-day shows, as an allow-list.
@@ -22,6 +31,15 @@ data class CalendarChoices(val shown: List<CalendarChoice>) {
     fun shows(calendarId: Long): Boolean = calendarId in byId
 
     fun colorFor(calendarId: Long): CalendarColor? = byId[calendarId]
+
+    /** Whether this calendar is one Olda has marked as carrying his routine. */
+    fun isRoutineCalendar(calendarId: Long): Boolean =
+        shown.any { it.calendarId == calendarId && it.routine }
+
+    /** The same choices with one calendar's routine tick set. A calendar not shown is unchanged. */
+    fun settingRoutine(calendarId: Long, routine: Boolean): CalendarChoices = CalendarChoices(
+        shown.map { if (it.calendarId == calendarId) it.copy(routine = routine) else it },
+    )
 
     companion object {
         val none = CalendarChoices(emptyList())
@@ -120,8 +138,18 @@ private fun hsl(r: Float, g: Float, b: Float): Triple<Float, Float, Float> {
 }
 
 /** `id:COLOUR` pairs separated by `;`, which is all this needs to be. */
+/**
+ * `id:COLOUR` per calendar, with `:R` appended for a routine one.
+ *
+ * The third field is written only when it is true, so every string Phase 1 wrote — and there
+ * are some on Olda's phone right now — is still exactly what this produces.
+ */
 internal fun serializeChoices(choices: CalendarChoices): String =
-    choices.shown.joinToString(";") { "${it.calendarId}:${it.color.name}" }
+    choices.shown.joinToString(";") {
+        "${it.calendarId}:${it.color.name}" + if (it.routine) ":$ROUTINE_MARK" else ""
+    }
+
+private const val ROUTINE_MARK = "R"
 
 /**
  * Reads back what [serializeChoices] wrote, dropping anything it cannot parse.
@@ -132,9 +160,10 @@ internal fun serializeChoices(choices: CalendarChoices): String =
  */
 internal fun parseChoices(stored: String): CalendarChoices = CalendarChoices(
     stored.split(';').mapNotNull { entry ->
-        val id = entry.substringBefore(':', "").toLongOrNull() ?: return@mapNotNull null
-        val color = CalendarColor.entries.firstOrNull { it.name == entry.substringAfter(':', "") }
+        val fields = entry.split(':')
+        val id = fields.getOrNull(0)?.toLongOrNull() ?: return@mapNotNull null
+        val color = CalendarColor.entries.firstOrNull { it.name == fields.getOrNull(1) }
             ?: return@mapNotNull null
-        CalendarChoice(id, color)
+        CalendarChoice(id, color, routine = fields.getOrNull(2) == ROUTINE_MARK)
     },
 )

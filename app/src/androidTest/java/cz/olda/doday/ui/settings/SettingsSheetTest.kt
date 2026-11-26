@@ -227,6 +227,17 @@ class SettingsSheetTest {
         assertEquals(false, stale.current.calendarChoices.shows(999))
     }
 
+    /** Which calendars carry his routine is what the free-day count reads. */
+    @Test fun tickingRoutineIsRemembered() {
+        openSheet()
+
+        rule.onNodeWithTag("calendar-routine-$mine").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        assertEquals(true, settings.current.calendarChoices.isRoutineCalendar(mine))
+        assertEquals(false, settings.current.calendarChoices.isRoutineCalendar(work))
+    }
+
     @Test fun theRemindersSwitchIsRemembered() {
         openSheet()
 

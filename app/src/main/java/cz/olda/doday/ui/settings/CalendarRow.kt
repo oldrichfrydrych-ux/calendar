@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -56,6 +57,8 @@ fun CalendarRow(
     onToggle: () -> Unit,
     onExpand: () -> Unit,
     onPickColor: (CalendarColor) -> Unit,
+    routine: Boolean,
+    onToggleRoutine: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDoDayColors.current
@@ -91,6 +94,11 @@ fun CalendarRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+
+            // Only for a calendar that is on: marking a hidden one as routine decides nothing.
+            if (shown) {
+                RoutineChip(on = routine, onClick = onToggleRoutine, calendarId = calendar.id)
             }
 
             Swatch(
@@ -167,4 +175,27 @@ private fun Tick(on: Boolean) {
             )
         }
     }
+}
+
+/**
+ * "Rutina" — whether this calendar's events are the ones a free day is allowed to contain.
+ *
+ * A word rather than another tick, because what it does is not obvious from a shape, and it is
+ * the one control in the sheet that changes a number on another screen.
+ */
+@Composable
+private fun RoutineChip(on: Boolean, onClick: () -> Unit, calendarId: Long) {
+    val colors = LocalDoDayColors.current
+    Text(
+        text = stringResource(R.string.settings_routine),
+        style = DoDayType.small,
+        color = if (on) colors.accentText else colors.textSecondary,
+        modifier = Modifier
+            .testTag("calendar-routine-$calendarId")
+            .clip(DoDayShape.chip)
+            .background(if (on) colors.accentSoft else Color.Transparent)
+            .border(if (on) 0.dp else 1.dp, colors.hairline, DoDayShape.chip)
+            .clickable(role = Role.Checkbox, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }

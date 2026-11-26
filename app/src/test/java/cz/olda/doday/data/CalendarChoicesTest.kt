@@ -127,4 +127,34 @@ class CalendarChoicesTest {
     @Test fun anEmptyStringIsNoCalendarsRatherThanAnError() {
         assertEquals(CalendarChoices(emptyList()), parseChoices(""))
     }
+
+    /** Which calendars are routine is what decides whether a day counts as free. */
+    @Test fun aRoutineTickSurvivesStorage() {
+        val choices = CalendarChoices(
+            listOf(
+                CalendarChoice(36, CalendarColor.TASKS, routine = true),
+                CalendarChoice(15, CalendarColor.PERSONAL),
+            ),
+        )
+
+        assertEquals(choices, parseChoices(serializeChoices(choices)))
+    }
+
+    /**
+     * The exact shape on Olda's phone today. Phase 1 wrote `id:COLOUR` and those strings are
+     * stored now; reading them must not fail, and must not quietly make anything routine.
+     */
+    @Test fun settingsWrittenBeforeTheTickExistedStillRead() {
+        val parsed = parseChoices("15:PERSONAL;6:WORK")
+
+        assertEquals(listOf(15L, 6L), parsed.shown.map { it.calendarId })
+        assertEquals(false, parsed.isRoutineCalendar(15))
+        assertEquals(false, parsed.isRoutineCalendar(6))
+    }
+
+    @Test fun anUntickedCalendarIsNotRoutine() {
+        val choices = CalendarChoices(listOf(CalendarChoice(36, CalendarColor.TASKS, routine = true)))
+
+        assertEquals(false, choices.isRoutineCalendar(99))
+    }
 }

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,7 +42,11 @@ import cz.olda.doday.ui.motion.LocalSharedTransitionScope
 import cz.olda.doday.ui.day.DayScreen
 import java.time.LocalDate
 import cz.olda.doday.data.CalendarChoices
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
+import cz.olda.doday.ui.calendar.CalendarLevel
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.calendar.LevelSwitch
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.ui.calendar.rememberCalendarChoices
 import cz.olda.doday.ui.calendar.rememberSettings
@@ -97,6 +102,13 @@ fun DoDayApp(
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     // The sheet belongs to the shell, not to Agenda: it covers the floating bar too.
     var settingsOpen by remember { mutableStateOf(false) }
+
+    // Which of Den, Týden and Měsíc the Kalendář tab is showing. Saveable, so it survives a
+    // rotation and a trip to another tab, as `docs/design.md` asks.
+    var level by rememberSaveable { mutableStateOf(CalendarLevel.DEN) }
+    // Set when a Měsíc cell or a Týden band opens a day, so back can unwind to where it came
+    // from rather than leaving the tab.
+    var zoomedFrom by rememberSaveable { mutableStateOf<CalendarLevel?>(null) }
 
     // The bar listens to whatever is scrolling under it and gives its labels back to the day.
     val density = LocalDensity.current
@@ -161,6 +173,19 @@ fun DoDayApp(
                 }
                 composable(Destination.CALENDAR.route) {
                     CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                      Column(modifier = Modifier.fillMaxSize()) {
+                        LevelSwitch(
+                            level = level,
+                            onPick = { picked ->
+                                level = picked
+                                zoomedFrom = null
+                            },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        when (level) {
+                            CalendarLevel.TYDEN -> Box(Modifier.fillMaxSize().testTag("screen-week"))
+                            CalendarLevel.MESIC -> Box(Modifier.fillMaxSize().testTag("screen-month"))
+                            CalendarLevel.DEN ->
                         DayScreen(
                             store = store,
                             choices = choices,
@@ -173,6 +198,8 @@ fun DoDayApp(
                             holidays = holidays,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )
+                        }
+                      }
                     }
                 }
                 composable(

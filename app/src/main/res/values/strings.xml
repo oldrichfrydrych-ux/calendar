@@ -5,6 +5,11 @@
     <!-- The four tabs of the bottom bar. Each doubles as the icon's content description. -->
     <string name="tab_agenda">Agenda</string>
     <string name="tab_calendar">Kalendář</string>
+
+    <!-- The three levels of the Kalendář tab. -->
+    <string name="level_day">Den</string>
+    <string name="level_week">Týden</string>
+    <string name="level_month">Měsíc</string>
     <string name="tab_plan">Plán</string>
     <string name="tab_inbox">Inbox</string>
 

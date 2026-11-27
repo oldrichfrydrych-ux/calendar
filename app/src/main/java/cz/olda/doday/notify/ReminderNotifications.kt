@@ -21,7 +21,11 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import cz.olda.doday.MainActivity
 import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoices
+import cz.olda.doday.data.CalendarRepository
 import cz.olda.doday.data.SettingsStore
+import cz.olda.doday.data.reseedIfStale
+import cz.olda.doday.data.seedChoices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +42,7 @@ private data class Alert(
     val title: String,
     val location: String?,
     val color: Int,
+    val calendarId: Long = 0,
 ) {
     val notificationId: Int get() = (eventId * 31 + begin).hashCode()
 }
@@ -116,7 +121,17 @@ object ReminderNotifications {
     fun enabled(context: Context, setting: Boolean?): Boolean = setting ?: (otherReminderApp(context) == null)
 
     /** Posts every reminder that is due now and not yet shown, then marks it fired. */
-    internal fun postDue(context: Context) {
+    /**
+     * Posts whatever reminders are due, for the calendars Olda has ticked.
+     *
+     * [choices] is the authority on which calendars Do-day shows, and until this phase the one
+     * place that could interrupt him did not consult it: the query filtered on the provider's
+     * own VISIBLE flag, so a calendar he had unticked in the Settings sheet could still buzz.
+     *
+     * Returns the events it posted for, which is what a test can check without depending on
+     * channels, Do Not Disturb, or whether the phone felt like drawing anything.
+     */
+    internal fun postDue(context: Context, choices: CalendarChoices): List<Long> {
         val now = System.currentTimeMillis()
         val alerts = mutableListOf<Alert>()
         context.contentResolver.query(
@@ -124,7 +139,7 @@ object ReminderNotifications {
             arrayOf(
                 CalendarAlerts._ID, CalendarAlerts.EVENT_ID, CalendarAlerts.BEGIN, CalendarAlerts.END,
                 CalendarAlerts.ALL_DAY, CalendarAlerts.TITLE, CalendarAlerts.EVENT_LOCATION,
-                CalendarAlerts.DISPLAY_COLOR,
+                CalendarAlerts.DISPLAY_COLOR, CalendarAlerts.CALENDAR_ID,
             ),
             "${CalendarAlerts.STATE} = ? AND ${CalendarAlerts.ALARM_TIME} <= ? AND " +
                 "${CalendarAlerts.ALARM_TIME} > ? AND ${CalendarAlerts.END} > ? AND ${CalendarAlerts.VISIBLE} = 1",
@@ -144,12 +159,17 @@ object ReminderNotifications {
                     title = c.getString(5).orEmpty(),
                     location = c.getString(6)?.ifBlank { null },
                     color = c.getInt(7),
+                    calendarId = c.getLong(8),
                 )
             }
         }
+        val mine = alerts.filter { choices.shows(it.calendarId) }
         // Several reminders on one occurrence collapse into a single notification.
-        alerts.distinctBy { it.notificationId }.forEach { post(context, it) }
+        mine.distinctBy { it.notificationId }.forEach { post(context, it) }
+        // Every due alert is marked fired, shown or not: one Do-day decided not to show must
+        // not come round again on the next broadcast.
         alerts.forEach { setState(context, it.alertId, CalendarAlerts.STATE_FIRED) }
+        return mine.distinctBy { it.notificationId }.map { it.eventId }
     }
 
     private fun post(context: Context, a: Alert) {
@@ -273,8 +293,17 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         receiverScope.launch {
             try {
-                val setting = SettingsStore(app).settings.first().eventNotifications
-                if (ReminderNotifications.enabled(app, setting)) ReminderNotifications.postDue(app)
+                val stored = SettingsStore(app).settings.first()
+                if (ReminderNotifications.enabled(app, stored.eventNotifications)) {
+                    // The ticks as the Settings sheet resolves them, so a calendar Olda
+                    // unticked cannot interrupt him — and one added since he last looked is
+                    // reseeded rather than treated as unticked.
+                    val calendars = runCatching { CalendarRepository(app).calendars() }
+                        .getOrDefault(emptyList())
+                    val choices = if (!stored.calendarsConfigured) seedChoices(calendars)
+                    else reseedIfStale(stored.calendarChoices, calendars)
+                    ReminderNotifications.postDue(app, choices)
+                }
             } catch (t: Throwable) {
                 android.util.Log.e("ExpressiveCalendar", "reminder failed", t)
             } finally {

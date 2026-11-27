@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -35,15 +37,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.EventWriter
+import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.theme.DoDayShape
@@ -76,7 +82,8 @@ fun EditorSheet(
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
     val state = rememberEditorState(prefill, now)
-    var pickingCalendar by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    var picking by remember { mutableStateOf<Picking?>(null) }
     var failed by remember { mutableStateOf(false) }
     // Only calendars that can be written to: a read-only one would fail at the provider, and
     // Settings already marks those "jen pro čtení".
@@ -135,6 +142,11 @@ fun EditorSheet(
                     onValueChange = { state.retype(it) },
                     placeholder = { Text(stringResource(R.string.editor_line_hint)) },
                     singleLine = true,
+                    // Done puts the keyboard away, which is what the line is for: one sentence
+                    // and then the fields. Without it the keyboard sits over half the sheet,
+                    // including the pickers.
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
                     modifier = Modifier.fillMaxWidth().testTag("editor-line"),
                 )
 
@@ -178,45 +190,54 @@ fun EditorSheet(
                     )
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("editor-calendar")
-                        .clip(DoDayShape.row)
-                        .clickable(role = Role.Button) { pickingCalendar = !pickingCalendar }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Picked(
+                    label = stringResource(R.string.editor_repeat),
+                    value = stringResource(state.repeat.labelRes),
+                    tag = "editor-repeat",
+                    open = picking == Picking.REPEAT,
+                    onOpen = { picking = if (picking == Picking.REPEAT) null else Picking.REPEAT },
                 ) {
-                    Text(
-                        text = stringResource(R.string.editor_calendar),
-                        style = DoDayType.bodySoft,
-                        color = colors.textSecondary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = writable.firstOrNull { it.id == state.calendarId }?.name
-                            ?: stringResource(R.string.editor_calendar_none),
-                        style = DoDayType.body,
-                        color = colors.text,
-                    )
+                    Repeat.entries.forEach { repeat ->
+                        Choice(
+                            text = stringResource(repeat.labelRes),
+                            tag = "repeat-choice-${repeat.name}",
+                        ) {
+                            state.repeat = repeat
+                            picking = null
+                        }
+                    }
                 }
-                if (pickingCalendar) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        writable.forEach { calendar ->
-                            Text(
-                                text = calendar.name,
-                                style = DoDayType.bodySoft,
-                                color = colors.text,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("calendar-choice-${calendar.id}")
-                                    .clip(DoDayShape.row)
-                                    .clickable(role = Role.Button) {
-                                        state.calendarId = calendar.id
-                                        pickingCalendar = false
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            )
+
+                Picked(
+                    label = stringResource(R.string.editor_reminder),
+                    value = reminderWording(state.reminderMinutes).say(),
+                    tag = "editor-reminder",
+                    open = picking == Picking.REMINDER,
+                    onOpen = { picking = if (picking == Picking.REMINDER) null else Picking.REMINDER },
+                ) {
+                    reminderOffsets().forEach { minutes ->
+                        Choice(
+                            text = reminderWording(minutes).say(),
+                            tag = "reminder-choice-$minutes",
+                        ) {
+                            state.reminderMinutes = minutes
+                            picking = null
+                        }
+                    }
+                }
+
+                Picked(
+                    label = stringResource(R.string.editor_calendar),
+                    value = writable.firstOrNull { it.id == state.calendarId }?.name
+                        ?: stringResource(R.string.editor_calendar_none),
+                    tag = "editor-calendar",
+                    open = picking == Picking.CALENDAR,
+                    onOpen = { picking = if (picking == Picking.CALENDAR) null else Picking.CALENDAR },
+                ) {
+                    writable.forEach { calendar ->
+                        Choice(text = calendar.name, tag = "calendar-choice-${calendar.id}") {
+                            state.calendarId = calendar.id
+                            picking = null
                         }
                     }
                 }
@@ -263,6 +284,66 @@ fun EditorSheet(
         }
     }
 }
+
+/** Which of the three pickers is open; one at a time, so the sheet never grows two lists. */
+private enum class Picking { REPEAT, REMINDER, CALENDAR }
+
+/** A field whose value is chosen from a short list that unfolds under it. */
+@Composable
+private fun Picked(
+    label: String,
+    value: String,
+    tag: String,
+    open: Boolean,
+    onOpen: () -> Unit,
+    choices: @Composable () -> Unit,
+) {
+    val colors = LocalDoDayColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .clip(DoDayShape.row)
+            .clickable(role = Role.Button, onClick = onOpen)
+            // Merged on purpose: the row is the thing a finger hits and the thing a test asks
+            // what it says, and a row that does not merge gives up its children's words.
+            .semantics(mergeDescendants = true) {}
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = DoDayType.bodySoft,
+            color = colors.textSecondary,
+            modifier = Modifier.weight(1f),
+        )
+        Text(text = value, style = DoDayType.body, color = colors.text)
+    }
+    if (open) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { choices() }
+    }
+}
+
+@Composable
+private fun Choice(text: String, tag: String, onPick: () -> Unit) {
+    val colors = LocalDoDayColors.current
+    Text(
+        text = text,
+        style = DoDayType.bodySoft,
+        color = colors.text,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(tag)
+            .clip(DoDayShape.row)
+            .clickable(role = Role.Button, onClick = onPick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    )
+}
+
+/** A reminder's words, with its number in them when it has one. */
+@Composable
+private fun Wording.say(): String =
+    if (arg == null) stringResource(res) else stringResource(res, arg)
 
 /** One thing the line gave up: the words, and a tap to take them back. */
 @Composable

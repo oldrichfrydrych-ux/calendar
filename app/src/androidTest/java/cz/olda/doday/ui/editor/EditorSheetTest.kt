@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -18,6 +19,7 @@ import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.FakeEventWriter
+import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
@@ -72,6 +74,9 @@ class EditorSheetTest {
 
     private fun type(line: String) {
         rule.onNodeWithTag("editor-line").performTextInput(line)
+        // Done, so the keyboard stops covering the lower half of the sheet — where the
+        // pickers and the save button are. A tap that lands on the keyboard reports nothing.
+        rule.onNodeWithTag("editor-line").performImeAction()
         rule.waitForIdle()
     }
 
@@ -166,6 +171,44 @@ class EditorSheetTest {
         sheet(at = LocalDateTime.of(2026, 12, 17, 11, 0))
 
         rule.onNodeWithTag("editor-start").assertTextContains("17", substring = true)
+    }
+
+    /** Do-day is not his only calendar app: a reminder here is a choice, not a default. */
+    @Test fun aNewEventHasNoReminder() {
+        sheet()
+
+        rule.onNodeWithTag("editor-reminder")
+            .assertTextContains(context.getString(R.string.reminder_none))
+    }
+
+    @Test fun theRepeatFieldOffersEveryChoiceInCzech() {
+        sheet()
+
+        rule.onNodeWithTag("editor-repeat").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        for (repeat in Repeat.entries) {
+            rule.onNodeWithTag("repeat-choice-${repeat.name}")
+                .assertTextContains(context.getString(repeat.labelRes))
+        }
+    }
+
+    @Test fun savingKeepsTheRepeatAndTheReminder() {
+        val writer = sheet()
+        type("gym v pondělí 18-19:30")
+
+        rule.onNodeWithTag("editor-repeat").performScrollTo().performClick()
+        rule.onNodeWithTag("repeat-choice-WEEKLY").performClick()
+        rule.onNodeWithTag("editor-reminder").performScrollTo().performClick()
+        rule.onNodeWithTag("reminder-choice-30").performClick()
+        rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
+        rule.onNodeWithTag("calendar-choice-2").performClick()
+        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        val saved = writer.saved.single().draft
+        assertEquals(Repeat.WEEKLY, saved.repeat)
+        assertEquals(30, saved.reminderMinutes)
     }
 
     @Test fun thereIsNothingToSaveWithoutATitle() {

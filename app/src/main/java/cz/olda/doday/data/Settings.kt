@@ -63,19 +63,6 @@ enum class WeekStart(val label: String, val day: DayOfWeek?) {
     }
 }
 
-val REMINDER_CHOICES: List<Int> = listOf(-1, 0, 5, 10, 15, 30, 60, 120, 1440, 10080)
-
-fun reminderLabel(minutes: Int): String = when {
-    minutes < 0 -> "No reminder"
-    minutes == 0 -> "At start time"
-    minutes < 60 -> "$minutes minutes before"
-    minutes == 60 -> "1 hour before"
-    minutes < 1440 -> "${minutes / 60} hours before"
-    minutes == 1440 -> "1 day before"
-    minutes == 10080 -> "1 week before"
-    else -> "${minutes / 1440} days before"
-}
-
 private val Context.store: DataStore<Preferences> by preferencesDataStore("calendar_settings")
 
 class SettingsStore(private val context: Context) : SettingsSource {

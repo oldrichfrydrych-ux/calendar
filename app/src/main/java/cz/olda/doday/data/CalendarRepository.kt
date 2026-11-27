@@ -3,6 +3,8 @@ package cz.olda.doday.data
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import androidx.annotation.StringRes
+import cz.olda.doday.R
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
@@ -60,12 +62,23 @@ data class EventInstance(
     fun occursOn(day: LocalDate) = !day.isBefore(firstDay) && !day.isAfter(lastDay)
 }
 
-enum class Repeat(val label: String, val rrule: String?) {
-    NONE("Does not repeat", null),
-    DAILY("Every day", "FREQ=DAILY"),
-    WEEKLY("Every week", "FREQ=WEEKLY"),
-    MONTHLY("Every month", "FREQ=MONTHLY"),
-    YEARLY("Every year", "FREQ=YEARLY");
+/**
+ * How often an event comes round, as far as the editor can say it.
+ *
+ * Five choices, which is what the sheet offers: anything more intricate — every other Tuesday,
+ * ten times and stop — keeps whatever rule it already has and is edited in Google Calendar, as
+ * Phase 3's design decided. [fromRrule] answers with the frequency alone, so a complicated rule
+ * reads as its plain form here; that is exactly why a series split carries [EventDraft.rawRrule]
+ * across rather than rebuilding it from this.
+ *
+ * The labels are string resources because they are words Olda reads, and this app speaks Czech.
+ */
+enum class Repeat(@param:StringRes val labelRes: Int, val rrule: String?) {
+    NONE(R.string.repeat_none, null),
+    DAILY(R.string.repeat_daily, "FREQ=DAILY"),
+    WEEKLY(R.string.repeat_weekly, "FREQ=WEEKLY"),
+    MONTHLY(R.string.repeat_monthly, "FREQ=MONTHLY"),
+    YEARLY(R.string.repeat_yearly, "FREQ=YEARLY");
 
     companion object {
         fun fromRrule(r: String?): Repeat {

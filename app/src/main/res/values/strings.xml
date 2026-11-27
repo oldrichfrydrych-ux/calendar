@@ -25,6 +25,21 @@
     <string name="month_next">Další měsíc</string>
 
     <!-- The editor sheet. -->
+    <string name="repeat_none">Neopakuje se</string>
+    <string name="repeat_daily">Každý den</string>
+    <string name="repeat_weekly">Každý týden</string>
+    <string name="repeat_monthly">Každý měsíc</string>
+    <string name="repeat_yearly">Každý rok</string>
+    <string name="reminder_none">Bez připomenutí</string>
+    <string name="reminder_at_time">V čase události</string>
+    <string name="reminder_minutes">%1$d min předem</string>
+    <string name="reminder_hour">Hodinu předem</string>
+    <string name="reminder_hours">%1$d h předem</string>
+    <string name="reminder_day">Den předem</string>
+    <string name="reminder_days_few">%1$d dny předem</string>
+    <string name="reminder_days_many">%1$d dní předem</string>
+    <string name="editor_repeat">Opakování</string>
+    <string name="editor_reminder">Připomenutí</string>
     <string name="editor_title_new">Nová událost</string>
     <string name="editor_line_hint">zítra v 15 porada</string>
     <string name="editor_name">Název</string>

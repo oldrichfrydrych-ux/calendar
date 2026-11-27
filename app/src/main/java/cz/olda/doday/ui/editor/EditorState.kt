@@ -6,14 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import cz.olda.doday.data.EventDraft
+import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.quickadd.QuickAddSpan
 import cz.olda.doday.ui.quickadd.parseQuickAdd
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-
-/** No reminder, as `EventDraft` spells it. A new event gets one only if Olda asks. */
-private const val NO_REMINDER = -1
 
 /**
  * What the editor sheet is holding at the moment.
@@ -35,6 +33,11 @@ class EditorState(private val prefill: LocalDateTime, private val now: LocalDate
     var end by mutableStateOf(prefill.plusHours(1))
 
     var allDay by mutableStateOf(false)
+
+    var repeat by mutableStateOf(Repeat.NONE)
+
+    /** No reminder until Olda asks for one: Do-day is not his only calendar app. */
+    var reminderMinutes by mutableStateOf(NO_REMINDER)
 
     /** Null until Olda picks one, every time. An empty one is what sends a line to the Inbox. */
     var calendarId by mutableStateOf<Long?>(null)
@@ -73,7 +76,8 @@ class EditorState(private val prefill: LocalDateTime, private val now: LocalDate
         allDay = allDay,
         start = start,
         end = end,
-        reminderMinutes = NO_REMINDER,
+        repeat = repeat,
+        reminderMinutes = reminderMinutes,
     )
 
     private fun reread() {

@@ -50,7 +50,6 @@ import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val BarHeight = 64.dp
@@ -247,9 +246,7 @@ private fun TabIcon(destination: Destination, fill: Float, progress: Float) {
     val colors = LocalDoDayColors.current
     val transform = flourishAt(destination.flourish, progress)
     val lift = with(LocalDensity.current) { transform.liftDp.dp.toPx() }
-    // 1 → 1.12 → 1 across the movement, strongest in the middle, and only on the icon being
-    // chosen: an unchosen tab has nothing to celebrate.
-    val pop = 1f + 0.12f * fill * (1f - abs(1f - progress).coerceAtMost(1f))
+    val pop = popAt(progress = progress, fill = fill)
 
     Box(
         modifier = Modifier

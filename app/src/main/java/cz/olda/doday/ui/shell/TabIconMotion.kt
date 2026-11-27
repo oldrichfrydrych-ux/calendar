@@ -1,5 +1,7 @@
 package cz.olda.doday.ui.shell
 
+import kotlin.math.abs
+
 /**
  * Which movement an icon makes when its tab is tapped.
  *
@@ -60,6 +62,21 @@ fun flourishAt(kind: TabFlourish, progress: Float): IconTransform = when (kind) 
     )
     TabFlourish.SWEEP -> IconTransform(rotationZ = between(-360f, progress))
     TabFlourish.LIFT -> IconTransform(liftDp = between(-8f, progress))
+}
+
+/**
+ * How much the icon swells as it arrives: 1 at the start, 1.12 in the middle, 1 again at rest.
+ *
+ * [fill] is how chosen the icon is, so only the tab being taken up swells; the other three keep
+ * their size. A triangle rather than a curve because the spring it rides is already the curve —
+ * this only says where in the movement the swell belongs.
+ *
+ * Past rest the spring is settling rather than arriving, so there is nothing more to celebrate
+ * and the swell stays at 1.
+ */
+fun popAt(progress: Float, fill: Float): Float {
+    val through = progress.coerceIn(0f, 1f)
+    return 1f + 0.12f * fill * (1f - abs(1f - 2f * through))
 }
 
 /**

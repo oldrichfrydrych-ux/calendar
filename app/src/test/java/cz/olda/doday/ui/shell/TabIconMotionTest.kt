@@ -65,6 +65,28 @@ class TabIconMotionTest {
     }
 
     /**
+     * The chosen icon swells once on the way in and comes back to its own size.
+     *
+     * The first spelling of this was `1 - abs(1 - progress)`, which is 1 at rest: the chosen
+     * icon ended up permanently 12 % bigger than the other three. It reads as emphasis rather
+     * than as a fault, which is exactly why it needs pinning here.
+     */
+    @Test fun thePopSwellsAndComesBack() {
+        assertEquals(1f, popAt(progress = 0f, fill = 1f), "it started already swollen")
+        assertEquals(1.12f, popAt(progress = 0.5f, fill = 1f))
+        assertEquals(1f, popAt(progress = 1f, fill = 1f), "it stayed swollen at rest")
+    }
+
+    @Test fun anUnchosenIconNeverPops() {
+        assertEquals(1f, popAt(progress = 0.5f, fill = 0f))
+    }
+
+    /** Past rest the spring is settling, not arriving: nothing swells a second time. */
+    @Test fun theOvershootDoesNotPopAgain() {
+        assertEquals(1f, popAt(progress = 1.1f, fill = 1f))
+    }
+
+    /**
      * Playful goes past its target once before settling, and that is the point: the tray drops
      * below where it rests, the clock's hand carries on round, the page flicks past flat.
      */

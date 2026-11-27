@@ -201,6 +201,11 @@ Checked on the phone in a release build on 27 November: all three levels, the zo
 - The free-time window is not settable. 06:00–22:00 is written into `ui/free/FreeTime.kt`; if a Settings row is ever wanted, that constant is the one place to read it from.
 - Dots in a Měsíc cell stop at three, and all-day events earn none, so a cell cannot say how much is on a crowded day — only that it is not free. The day list below is where that is read.
 - No per-band free-hours figure in Týden, and no minimum usable gap anywhere: a twenty-minute hole counts as twenty minutes. Phase 4's suggestions will need a threshold; inventing one here would have changed a rule two phases are built on.
+- **An all-day commitment is marked but still counted free.** A non-routine all-day event — leave, a conference — now draws a bar in its Měsíc cell, but `isFreeDay` ignores all-day events, as the free-time rule says it must. So a week away reads as marked *and* free. Whether leave should cost a free day is Olda's call, and it changes a rule Phases 4 and 5 are built on.
+- **One calendar query per thing on screen.** Měsíc's header, its grid, its day list and Den's two each ask the provider for their own window, and `CalendarStore`'s cache keys on the exact window, so none of them share. A day-keyed index — left to the builder in this phase's design and not done — would collapse all five.
+- **Holidays are read and parsed on the main thread.** `DeviceHolidays.named` runs inside `produceState`, and `HolidayRepository` only puts the *network* leg on IO; the cache file's read and JSON parse are on the frame budget, a few milliseconds at launch and on the first swipe into a new year.
+- **Two icon keywords are too eager:** "let " matches "balet ", and "audit" sends a solo "Týdenní audit" to the meeting glyph. The table is one file, by design.
+- The device suite's old "no compose hierarchies found" race is **back under some conditions** — the activity-launch half of it, not the sleeping-phone half that `WakefulRunner` closed. On 27 November it cost two to six tests a run while the phone was on wireless debugging and in use, and the same was measured on the commit before that day's fixes, so it is the environment and not the code. Each class passes; run the suite in a couple of class-filtered batches when a full run keeps coming back red.
 
 ## Open questions
 

@@ -179,7 +179,7 @@ Found by the end-of-phase review, left deliberately rather than patched into Pha
 
 - ~~**Nothing can ask for calendar access any more.** Until Phase 1 adds a runtime request, `READ_CALENDAR` is denied: the month widget draws its grid and holidays but can never show an event, and a reminder can never post.~~ **Closed in Phase 1.** The permission screen is back (`ui/permission/CalendarPermission.kt`) and re-reads access whenever Do-day returns to the foreground, so granting it in Android's own settings and coming back shows the day. The widget reads events again, and reminders post again — and a tapped reminder now opens the event it is about rather than the front door.
 - The launcher icon is still Expressive Calendar's cyan one, under the new name. Olda picks Do-day's icon.
-- `data/Settings.kt` still holds English display strings (`reminderLabel`, the `label` on DarkMode / CalendarView / WeekStart) with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first.
+- `data/Settings.kt` still holds English display strings — the `label` on DarkMode / CalendarView / WeekStart — with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first. (`reminderLabel` and `Repeat`'s labels were the two the editor made visible, and Phase 3 moved both into `strings.xml`.)
 - The month widget colours itself from `android.R.color.system_*`, which is dynamic colour and against the spec. Phase 7 restyles the widget.
 - ~~On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched. Re-run before believing a red device suite.~~ **Solved in Phase 1, and it was never a race.** A sleeping phone never resumes the activity the Compose test rule launches, so nothing composes: measured at 42 failures out of 48 with the screen off and 0 with it on. Waking it before the run was not enough either — it dozes again part way through. `WakefulRunner` holds a screen-bright wake lock for the whole instrumentation (test code and a debug-only WAKE_LOCK; neither ships), and `wakeTheDevice` dismisses the keyguard. Four consecutive runs from a sleeping phone, all green, so a red device suite now means a real failure. A phone with a PIN on the lock screen still needs unlocking by hand.
 
@@ -190,8 +190,8 @@ Found by the check on the phone and the end-of-phase review on 26 November, left
 - ~~**Czech holidays are now shown nowhere in the app.**~~ **Closed in Phase 2.** `HolidaySource` reads `HolidayRepository` for the app itself: the name sits in the day header in Agenda and Den, and the date turns red in the Měsíc grid.
 
 - ~~Birthdays arrive twice.~~ **Closed in Phase 2** — `ui/free/Collapse.kt` folds a title that appears twice on one day as an all-day event from two calendars into one row.
-- Editing and deleting an event are Phase 3. The detail screen is read-only until both arrive together.
-- An unticked calendar can still buzz: `ReminderNotifications` filters on the provider's own VISIBLE flag, not on Do-day's allow-list, so the one place that is meant to be the authority on which calendars Do-day shows is not consulted by reminders. Phase 3, with the editor.
+- ~~Editing and deleting an event are Phase 3.~~ **Closed in Phase 3.** Upravit and Smazat sit together on the detail screen, a repeating event is asked about before either happens, and a delete waits five seconds behind an Undo.
+- ~~An unticked calendar can still buzz.~~ **Closed in Phase 3.** `postDue` takes Olda's ticks and drops alerts from calendars Do-day does not show, while still marking them fired so they do not come round again.
 - Olda's own acceptance — a week of reading his day in Do-day instead of Google Calendar — is still running.
 
 ## Carried out of Phase 2
@@ -207,6 +207,46 @@ Checked on the phone in a release build on 27 November: all three levels, the zo
 - **Holidays are read and parsed on the main thread.** `DeviceHolidays.named` runs inside `produceState`, and `HolidayRepository` only puts the *network* leg on IO; the cache file's read and JSON parse are on the frame budget, a few milliseconds at launch and on the first swipe into a new year.
 - **Two icon keywords are too eager:** "let " matches "balet ", and "audit" sends a solo "Týdenní audit" to the meeting glyph. The table is one file, by design.
 - The device suite's old "no compose hierarchies found" race is **back under some conditions** — the activity-launch half of it, not the sleeping-phone half that `WakefulRunner` closed. On 27 November it cost two to six tests a run while the phone was on wireless debugging and in use, and the same was measured on the commit before that day's fixes, so it is the environment and not the code. Each class passes; run the suite in a couple of class-filtered batches when a full run keeps coming back red.
+
+## Carried out of Phase 3
+
+- **The editor has no date or time pickers.** The quick-add line sets the start and the end, and
+  the sheet shows them as text: an awkward time is corrected by retyping the line. The spec left
+  pickers to the builder and no task owned them, so adding them would have been the one part of
+  the sheet with no test behind it. The first thing to add if the line turns out not to be enough.
+- **The quick-add line is not coloured.** `docs/design.md` → Motion promises recognised words a
+  colour with a small pop; what Phase 3 built is the chips under the line, which is the "what it
+  understood" the Screens table asks for and which carries the tap that gives a word back. The
+  colouring inside the field is still to do.
+- **The Inbox is a stand-in**: `InboxSource` with a local JSON store and a plain list. Phase 4
+  builds the real one — goals, free time as bars, suggestions in the gaps — on a store that will
+  already hold Olda's captures, and Phase 6 hands it to the task app.
+- **Left out on purpose**, all named in the Phase 3 design: dragging an event to another time or
+  day (Phase 5's gesture), recurrences more complicated than the five frequencies, guests, and
+  more than one reminder per event.
+- **Leave is marked but still counted free** — carried on from Phase 2, since an all-day event
+  consumes no hours. Phase 3 gave Olda a way to notice it; whether it should cost a free day is
+  still his call.
+
+**Running the tests after Phase 3.** Most of the suite is `gradlew.bat testDebugUnitTest` and
+`gradlew.bat connectedDebugAndroidTest --rerun` as before, but ten tests write to the real
+calendar provider — the eight recurring writes and the two reminder ones — and those skip under
+a normal run, because the debug build is a package of its own that Gradle reinstalls (and this
+phone wipes its permissions when it does). To run them:
+
+```
+gradlew.bat assembleDebug assembleDebugAndroidTest
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class cz.olda.doday.data.RecurringWriteTest cz.olda.doday.debug.test/cz.olda.doday.WakefulRunner
+```
+
+`-g` grants the runtime permissions at install time, which this phone allows although it refuses
+`pm grant`. Two warnings worth keeping: a skipped assumption prints **"OK (2 tests)"** under `am
+instrument`, with no dots and no mention of skipping, so a green line there can mean nothing ran;
+and **a test that ends with a dialog still open takes the next test's activity launch with it** —
+four or five "no compose hierarchies found" failures a run, on a phone that was awake the whole
+time. Close dialogs before a test ends.
 
 ## Open questions
 

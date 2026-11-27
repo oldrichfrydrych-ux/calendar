@@ -11,6 +11,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -55,6 +56,27 @@ class MonthGridTest {
         recurring = recurring,
         beginMillis = id,
     )
+
+    /**
+     * An all-day commitment is a mark, not a dot, and not nothing.
+     *
+     * Nothing was what it was: a week of leave or a conference drew a cell as bare as an empty
+     * Tuesday, on the one screen built so that a day never reads free when it is not.
+     */
+    @Test fun anAllDayEventIsAMark() {
+        assertTrue(allDayOn(day, listOf(event(1, allDay = true)), choices))
+        assertFalse(allDayOn(day, listOf(event(1)), choices))
+    }
+
+    @Test fun aRoutineAllDayEventIsNoMark() {
+        val routine = event(1, calendarId = routineCalendar, allDay = true)
+
+        assertFalse(allDayOn(day, listOf(routine), choices))
+    }
+
+    @Test fun anotherDaysAllDayEventIsNoMark() {
+        assertFalse(allDayOn(day.plusDays(1), listOf(event(1, allDay = true)), choices))
+    }
 
     @Test fun theGridIsSixWeeksFromAMonday() {
         val grid = monthGrid(YearMonth.of(2026, 12))

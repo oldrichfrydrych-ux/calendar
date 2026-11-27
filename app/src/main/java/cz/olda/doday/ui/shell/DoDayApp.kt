@@ -210,6 +210,8 @@ fun DoDayApp(
                                     selectedDay = day
                                     zoomedFrom = CalendarLevel.TYDEN
                                     level = CalendarLevel.DEN
+                                    // Den is arriving, not being scrolled: it keeps its header.
+                                    slimming.reset()
                                 },
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             )
@@ -224,6 +226,7 @@ fun DoDayApp(
                                     selectedDay = day
                                     zoomedFrom = CalendarLevel.MESIC
                                     level = CalendarLevel.DEN
+                                    slimming.reset()
                                 },
                                 onOpenEvent = { event, day -> navController.openEvent(event, day) },
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),

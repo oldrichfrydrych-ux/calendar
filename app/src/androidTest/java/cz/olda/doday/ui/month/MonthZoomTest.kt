@@ -4,7 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +18,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.CalendarColor
@@ -125,6 +129,38 @@ class MonthZoomTest {
         pressBack()
 
         rule.onNodeWithTag("screen-month").assertIsDisplayed()
+    }
+
+    /**
+     * A zoom lands on Den's header — the thing the cell grows into.
+     *
+     * The header tucks away with the week strip when Olda scrolls, and that state belongs to the
+     * shell, so it outlived the level change: after scrolling anything at all, zooming into a
+     * day arrived at a Den with no header, and the cell had nothing to grow into.
+     */
+    @Test fun aZoomArrivesOnTheDaysHeader() {
+        rule.setContent {
+            navigation = rememberNavController()
+            DoDayTheme {
+                DoDayApp(
+                    navController = navigation,
+                    permission = granted,
+                    store = store,
+                    choices = choices,
+                )
+            }
+        }
+        rule.onNodeWithTag("screen-AGENDA").performTouchInput { swipeUp() }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("tab-CALENDAR").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("level-MESIC").performClick()
+        rule.waitForIdle()
+        tapToday()
+        tapToday()
+
+        rule.onNodeWithText(DayFormats.dayTitle(today)).assertIsDisplayed()
     }
 
     /** Unwinding the zoom is one press; the next one still leaves the tab, as Phase 1 pinned. */

@@ -10,8 +10,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarSettings
@@ -48,6 +51,8 @@ class SettingsSheetTest {
 
     @get:Rule
     val rule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     /**
      * Let the sheet finish moving before the rule tears the activity down.
@@ -225,6 +230,20 @@ class SettingsSheetTest {
         assertEquals(false, stale.current.calendarChoices.shows(mine))
         assertEquals(true, stale.current.calendarChoices.shows(work))
         assertEquals(false, stale.current.calendarChoices.shows(999))
+    }
+
+    /**
+     * The tick says what it does, where it is.
+     *
+     * "Rutina" on its own is a word that silently changes a number on two other screens, and it
+     * is the one control the design expects Olda to use when the free-day count reads wrong.
+     */
+    @Test fun theRoutineTickSaysWhatItDoes() {
+        openSheet()
+
+        rule.onNodeWithText(context.getString(R.string.settings_routine_hint))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     /** Which calendars carry his routine is what the free-day count reads. */

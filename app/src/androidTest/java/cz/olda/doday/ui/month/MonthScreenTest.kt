@@ -1,5 +1,8 @@
 package cz.olda.doday.ui.month
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -7,6 +10,10 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
@@ -21,6 +28,7 @@ import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -57,27 +65,44 @@ class MonthScreenTest {
         beginMillis = id,
     )
 
+    private fun allDay(id: Long, day: LocalDate, title: String = "Dovolená") = EventInstance(
+        eventId = id,
+        calendarId = calendarId,
+        title = title,
+        location = null,
+        description = null,
+        allDay = true,
+        start = LocalDateTime.of(day, LocalTime.MIDNIGHT),
+        end = LocalDateTime.of(day.plusDays(1), LocalTime.MIDNIGHT),
+        color = 0,
+        recurring = false,
+        beginMillis = id,
+    )
+
     private fun month(
         events: List<EventInstance> = emptyList(),
         at: LocalDateTime = now,
         holidays: HolidaySource = FakeHolidays(emptyMap()),
+        fontScale: Float = 1f,
+        source: FakeEventSource = FakeEventSource(
+            events = events,
+            calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+        ),
     ) = rule.setContent {
+        val density = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, fontScale),
+        ) {
         DoDayTheme {
             MonthScreen(
-                store = CalendarStore(
-                    FakeEventSource(
-                        events = events,
-                        calendars = listOf(
-                            DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true),
-                        ),
-                    ),
-                ),
+                store = CalendarStore(source),
                 choices = choices,
                 today = at.toLocalDate(),
                 now = at,
                 holidays = holidays,
                 selectedMonth = december,
             )
+        }
         }
     }
 
@@ -122,6 +147,94 @@ class MonthScreenTest {
             rule.onAllNodesWithTag("holiday-$holiday", useUnmergedTree = true)
                 .fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    /**
+     * A week of leave must not read as a week of free days.
+     *
+     * It takes no hours, so it earns no dot — but drawn as nothing at all it made the one screen
+     * built to stop a day reading free when it is not do exactly that.
+     */
+    @Test fun anAllDayEventIsAMarkNotADot() {
+        val away = LocalDate.of(2026, 12, 14)
+        month(listOf(allDay(1, away)))
+
+        rule.onNodeWithTag("mark-$away", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("dot-$away-0", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("mark-${away.plusDays(1)}", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /**
+     * The header counts forward from now, so the grid has to look spent where the header does.
+     *
+     * A past day whose events were all routine drew a bare cell — identical to a free one —
+     * while the header had already stopped counting it. The number Olda is asked to trust was
+     * the one disagreeing with what he was looking at.
+     */
+    @Test fun aDayAlreadyGoneIsNotDrawnAsFree() {
+        val today = LocalDate.of(2026, 12, 10)
+        month(at = LocalDateTime.of(today, LocalTime.of(9, 0)))
+
+        rule.onNodeWithTag("spent-${today.minusDays(1)}", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("spent-$today", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("spent-${today.plusDays(1)}", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /**
+     * The count in the header and the dots under it answer to the same calendar.
+     *
+     * The header held its own copy of the month's events and loaded it once, so an event added
+     * in Google Calendar while Měsíc was open appeared as a dot in the grid while the header
+     * went on counting the day as free — the count and the grid disagreeing, in the direction
+     * that shows a booked day as his.
+     */
+    @Test fun theHeaderCountsAgainWhenTheCalendarChanges() {
+        val source = FakeEventSource(
+            events = emptyList(),
+            calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+        )
+        month(source = source)
+        rule.onNodeWithText("31 volných dnů", substring = true).assertIsDisplayed()
+
+        source.events = listOf(event(1, LocalDate.of(2026, 12, 10)))
+        runBlocking { source.emitChange() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("30 volných dnů", substring = true).assertIsDisplayed()
+    }
+
+    /** Czech counts in three: one day, two to four days, and five or more. */
+    @Test fun theFreeDayCountIsCzech() {
+        month(at = LocalDateTime.of(LocalDate.of(2026, 12, 30), LocalTime.of(9, 0)))
+
+        rule.onNodeWithText("2 volné dny", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun oneFreeDayIsSingular() {
+        month(at = LocalDateTime.of(LocalDate.of(2026, 12, 31), LocalTime.of(9, 0)))
+
+        rule.onNodeWithText("1 volný den", substring = true).assertIsDisplayed()
+    }
+
+    /** A day list is about the day it was tapped on, so it cannot outlive its month. */
+    @Test fun pagingToAnotherMonthDropsTheSelection() {
+        val day = LocalDate.of(2026, 12, 17)
+        month()
+        rule.onNodeWithTag("cell-$day").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("list-$day").assertExists()
+
+        rule.onNodeWithTag("screen-month").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("list-$day").assertDoesNotExist()
+    }
+
+    /** Olda's largest font: the date number must not be sliced through the middle. */
+    @Test fun theCellGrowsWithTheFont() {
+        month(fontScale = 2f)
+
+        rule.onNodeWithTag("cell-${LocalDate.of(2026, 12, 17)}").assertHeightIsAtLeast(72.dp)
     }
 
     @Test fun tappingACellSelectsIt() {

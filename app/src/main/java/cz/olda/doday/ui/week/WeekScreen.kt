@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.free.freeMinutesOver
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -66,7 +68,6 @@ fun WeekScreen(
     selectedWeek: LocalDate = today,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
     val thisWeek = remember(today) { weekOf(today).first() }
     val pagerState = rememberPagerState(
@@ -114,6 +115,12 @@ private fun WeekHeader(
     }
     LaunchedEffect(monday, choices) {
         if (choices != null) instances = store.load(monday, monday.plusDays(7), choices)
+    }
+    // The same watch the page below keeps. Without it the figure went on describing the week as
+    // it was when the screen opened, while the bands under it moved.
+    LaunchedEffect(monday, choices) {
+        if (choices == null) return@LaunchedEffect
+        store.changes().collect { instances = store.load(monday, monday.plusDays(7), choices) }
     }
 
     val freeHours = remember(instances, days, now) {
@@ -171,7 +178,6 @@ private fun WeekPage(
     onOpenDay: (LocalDate) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    val colors = LocalDoDayColors.current
     val days = remember(monday) { weekOf(monday) }
     var instances by remember(monday, choices) {
         mutableStateOf(choices?.let { store.cached(monday, monday.plusDays(7), it) }.orEmpty())
@@ -206,8 +212,11 @@ private fun WeekPage(
 @Composable
 private fun HourAxis() {
     val colors = LocalDoDayColors.current
+    // Measured from the band's own label and mark widths, not from a number that happens to
+    // match them today — the label column grows with the font and the axis has to follow it.
+    val trackStart = scaledWidth(LabelWidth, LocalDensity.current.fontScale) + MarksWidth
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 44.dp, top = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = trackStart, top = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         listOf(6, 10, 14, 18, 22).forEach { hour ->

@@ -50,8 +50,8 @@ class EventIconTest {
 
     /** Deterministic, so the same event never changes its icon between screens. */
     @Test fun theFirstMatchWins() {
-        val both = iconFor("Trénink a koncert")
-
-        assertEquals(iconFor("Trénink"), both)
+        assertEquals(EventIcon.SPORT, iconFor("Trénink a koncert"))
+        assertEquals(EventIcon.SPORT, iconFor("Trénink"))
+        assertEquals(EventIcon.MUSIC, iconFor("Koncert"))
     }
 }

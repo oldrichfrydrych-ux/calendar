@@ -32,6 +32,21 @@ fun monthGrid(month: YearMonth): List<LocalDate> {
  *
  * All-day events earn no dot either — a birthday is not a commitment, and his arrive in pairs.
  */
+/**
+ * Whether [day] carries something all-day that is not routine: leave, a conference, a trip.
+ *
+ * Drawn as a mark rather than a dot, as the design asks, because it takes no hours and so earns
+ * no place among the things that do. It has to be drawn as *something*, though — a week of leave
+ * with nothing under its cells read exactly like a week of free days, which is the one thing
+ * this screen exists not to do.
+ *
+ * A birthday is not a commitment, but it is still marked: it is one glyph in the corner of a
+ * cell, and a Měsíc that quietly knew about Olda's mother's birthday and said nothing would be
+ * worse than one that mentions it.
+ */
+fun allDayOn(day: LocalDate, instances: List<EventInstance>, choices: CalendarChoices): Boolean =
+    instances.any { it.occursOn(day) && it.allDay && !isRoutine(it, choices) }
+
 fun dotsFor(
     day: LocalDate,
     instances: List<EventInstance>,

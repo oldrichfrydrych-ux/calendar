@@ -54,8 +54,14 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
-/** How far the pager reaches either way from today. */
-const val DAYS_EITHER_WAY = 365
+/**
+ * How far the pager reaches either way from today.
+ *
+ * Wider than the year either way the Day screen needs on its own: Měsíc pages twelve months,
+ * and the last of those grids runs on into the month after it, about 380 days out. A day the
+ * other levels can open and this one cannot is a tap that silently lands on another date.
+ */
+const val DAYS_EITHER_WAY = 400
 
 /**
  * Which page of the pager shows [date].

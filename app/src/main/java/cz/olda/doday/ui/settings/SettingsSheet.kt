@@ -201,6 +201,16 @@ fun SettingsSheet(
                     )
                 }
 
+                // Once, under the list rather than on every row: "Rutina" is a word that
+                // changes a number on two other screens, and it is the control Olda is meant
+                // to reach for when the free-day count reads wrong.
+                Text(
+                    text = stringResource(R.string.settings_routine_hint),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                )
+
                 SectionLabel(stringResource(R.string.settings_reminders))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),

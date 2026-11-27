@@ -29,6 +29,18 @@ class BarSlimming(private val thresholdPx: Float) : NestedScrollConnection {
     /** How far the finger has travelled since the last time it changed its mind. */
     private var travel = 0f
 
+    /**
+     * Give the labels and the headers back, for a screen arriving rather than scrolling.
+     *
+     * A zoom from Měsíc or Týden into Den lands on a screen Olda has not scrolled, and the two
+     * mockup lines it lands on are also what the cell grows into: slim left over from the last
+     * thing he scrolled meant zooming into a day with no header at all.
+     */
+    fun reset() {
+        slim = false
+        travel = 0f
+    }
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val dy = available.y
         if (dy == 0f) return Offset.Zero

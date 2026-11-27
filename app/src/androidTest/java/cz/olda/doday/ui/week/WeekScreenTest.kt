@@ -1,5 +1,7 @@
 package cz.olda.doday.ui.week
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -8,7 +10,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.Density
+import kotlinx.coroutines.runBlocking
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
@@ -58,25 +63,42 @@ class WeekScreenTest {
         beginMillis = id,
     )
 
+    private fun allDay(id: Long, day: LocalDate) = EventInstance(
+        eventId = id,
+        calendarId = calendarId,
+        title = "Narozeniny",
+        location = null,
+        description = null,
+        allDay = true,
+        start = LocalDateTime.of(day, LocalTime.MIDNIGHT),
+        end = LocalDateTime.of(day.plusDays(1), LocalTime.MIDNIGHT),
+        color = 0,
+        recurring = false,
+        beginMillis = id,
+    )
+
     private fun week(
         events: List<EventInstance> = emptyList(),
         at: LocalDateTime = now,
         onOpenDay: (LocalDate) -> Unit = {},
+        fontScale: Float = 1f,
+        source: FakeEventSource = FakeEventSource(
+            events = events,
+            calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+        ),
     ) = rule.setContent {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
         DoDayTheme {
             WeekScreen(
-                store = CalendarStore(
-                    FakeEventSource(
-                        events = events,
-                        calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
-                    ),
-                ),
+                store = CalendarStore(source),
                 choices = choices,
                 today = at.toLocalDate(),
                 now = at,
                 selectedWeek = monday,
                 onOpenDay = onOpenDay,
             )
+        }
         }
     }
 
@@ -124,6 +146,58 @@ class WeekScreenTest {
         rule.onNodeWithTag("band-${monday.plusDays(2)}").performClick()
 
         assertEquals(monday.plusDays(2), opened)
+    }
+
+    /**
+     * Seven bands are only readable if the same time is at the same place on all seven.
+     *
+     * The all-day marks used to sit beside the time track and push it right, so the one day
+     * with a birthday on it drew its evening half an hour late — and most weeks have a birthday,
+     * since Google Contacts writes them onto both of Olda's accounts.
+     */
+    @Test fun aMarkDoesNotShiftTheBand() {
+        week(
+            listOf(
+                event(1, monday, 16, 2),
+                event(2, monday.plusDays(1), 16, 2),
+                allDay(3, monday),
+            ),
+        )
+
+        val withMark = rule.onNodeWithTag("block-1", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().left
+        val without = rule.onNodeWithTag("block-2", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().left
+
+        assertEquals(without.value, withMark.value, 0.5f)
+    }
+
+    /** Olda's largest font: two lines of label in a fixed band were sliced through. */
+    @Test fun theBandGrowsWithTheFont() {
+        week(fontScale = 2f)
+
+        rule.onNodeWithTag("band-$monday").assertHeightIsAtLeast(60.dp)
+    }
+
+    /**
+     * The hours in the header answer to the same calendar as the blocks under them.
+     *
+     * The header loaded the week once and kept its own copy, so an event added elsewhere moved
+     * a block and left the figure alone.
+     */
+    @Test fun theHeaderCountsAgainWhenTheCalendarChanges() {
+        val source = FakeEventSource(
+            events = emptyList(),
+            calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
+        )
+        week(source = source)
+        rule.onNodeWithText("112 h volna", substring = true).assertIsDisplayed()
+
+        source.events = listOf(event(1, monday, 16, 2))
+        runBlocking { source.emitChange() }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("110 h volna", substring = true).assertIsDisplayed()
     }
 
     @Test fun swipingPagesToTheNextWeek() {

@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +41,9 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.agenda.EventRow
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.format.czechCount
 import cz.olda.doday.ui.free.collapsed
 import cz.olda.doday.ui.free.freeDaysOver
 import cz.olda.doday.ui.holiday.HolidaySource
@@ -85,7 +88,12 @@ fun MonthScreen(
         pageCount = { MONTHS_EITHER_WAY * 2 + 1 },
     )
     val month = monthAt(thisMonth, pagerState.currentPage)
-    var selected by remember { mutableStateOf<LocalDate?>(null) }
+    // Saveable, so a rotation does not take the day list away. The day list says which day it
+    // is about, and that day belongs to the month it was tapped in: paged away from, it goes.
+    var selected by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    LaunchedEffect(month) {
+        if (selected?.let { YearMonth.from(it) } != month) selected = null
+    }
 
     Column(modifier = modifier.fillMaxSize().testTag("screen-month")) {
         MonthHeader(
@@ -96,7 +104,7 @@ fun MonthScreen(
             onBack = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
             onForward = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
         )
-        WeekdayRow()
+        WeekdayRow(month)
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
             MonthPage(
@@ -210,6 +218,15 @@ private fun MonthHeader(
     LaunchedEffect(month, choices) {
         if (choices != null) instances = store.load(grid.first(), grid.last().plusDays(1), choices)
     }
+    // The same watch the grid below keeps. Without it a day booked elsewhere grew a dot in the
+    // grid while the header went on counting it free — the count disagreeing with the cells,
+    // in the direction that gives away a day he no longer has.
+    LaunchedEffect(month, choices) {
+        if (choices == null) return@LaunchedEffect
+        store.changes().collect {
+            instances = store.load(grid.first(), grid.last().plusDays(1), choices)
+        }
+    }
 
     // Over the month's own days, never over the forty-two cells: December 2026 leads with two
     // days of November, and counting those would answer a question nobody asked.
@@ -228,7 +245,7 @@ private fun MonthHeader(
                 color = colors.text,
             )
             Text(
-                text = stringResource(R.string.month_free_days, freeDays),
+                text = stringResource(freeDaysWording(freeDays), freeDays),
                 style = DoDayType.small,
                 color = colors.textSecondary,
             )
@@ -255,9 +272,10 @@ private fun Arrow(icon: ImageVector, description: Int, onClick: () -> Unit) {
 
 /** The weekday letters over the columns, so a cell's place reads as a weekday. */
 @Composable
-private fun WeekdayRow() {
+private fun WeekdayRow(month: YearMonth) {
     val colors = LocalDoDayColors.current
-    val week = remember { monthGrid(YearMonth.of(2026, 12)).take(7) }
+    // The grid's own first week, whatever `DayFormats.weekStart` says it starts on.
+    val week = remember(month) { monthGrid(month).take(7) }
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         week.forEach { day ->
             Text(
@@ -305,24 +323,51 @@ private fun MonthPage(
         grid.chunked(7).forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 week.forEach { day ->
+                    val inMonth = YearMonth.from(day) == month
                     MonthCell(
                         day = day,
                         dots = remember(instances, day, choices) {
                             dotsFor(day, instances, choices ?: CalendarChoices.none)
                         },
-                        inMonth = YearMonth.from(day) == month,
+                        mark = remember(instances, day, choices) {
+                            allDayOn(day, instances, choices ?: CalendarChoices.none)
+                        },
+                        inMonth = inMonth,
                         isToday = day == today,
                         isSelected = day == selected,
+                        // The header counts from now, so the grid stops looking free where the
+                        // header stops counting.
+                        spent = day < today,
                         holiday = named.containsKey(day),
                         onSelect = onSelect,
                         // The cell and Den's header are the same day to Compose, so the one
-                        // grows into the other when the level changes.
-                        modifier = Modifier.weight(1f).sharedDay(dayKey(day.toEpochDay())),
+                        // grows into the other when the level changes. Only the month's own
+                        // days carry the key: mid-swipe both pages are composed, and 31
+                        // December exists in two grids at once.
+                        modifier = Modifier
+                            .weight(1f)
+                            .then(
+                                if (inMonth) Modifier.sharedDay(dayKey(day.toEpochDay()))
+                                else Modifier,
+                            ),
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * Which of the three Czech forms the free-day count takes.
+ *
+ * Chosen here rather than by a `<plurals>` resource: Android reads the plural rules of the
+ * device's locale, and Olda's phone is set to en-CZ, whose two forms would print "2 volných
+ * dnů".
+ */
+private fun freeDaysWording(days: Int): Int = when (czechCount(days)) {
+    CzechCount.ONE -> R.string.month_free_days_one
+    CzechCount.FEW -> R.string.month_free_days_few
+    CzechCount.MANY -> R.string.month_free_days_many
 }
 
 /** Which page shows [month], clamped to the pager's reach. */

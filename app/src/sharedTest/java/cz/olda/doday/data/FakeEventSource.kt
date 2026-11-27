@@ -13,7 +13,8 @@ import java.time.LocalDate
  * requests the days it means to.
  */
 class FakeEventSource(
-    private val events: List<EventInstance>,
+    /** Mutable, so a test can let another app change a calendar and then emit the change. */
+    var events: List<EventInstance>,
     private val calendars: List<DeviceCalendar>,
     /**
      * How many times it will answer [instances] before it stops answering at all.

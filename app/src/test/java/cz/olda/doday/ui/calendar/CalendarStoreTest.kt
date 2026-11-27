@@ -150,6 +150,55 @@ class CalendarStoreTest {
         assertNull(store.cached(day, day.plusDays(1), CalendarChoices.none))
     }
 
+    /**
+     * A delete waits five seconds so Undo has something to undo, and the event has to be gone
+     * from the screen in the meantime — tapping Smazat and watching it sit there is worse than
+     * no undo at all. Hiding it here means every screen stops showing it, since they all read
+     * through this one place.
+     */
+    @Test fun aHeldDeleteHidesWhatItIsAbout() = runBlocking {
+        val events = listOf(event(1, shownCalendar, 9), event(2, shownCalendar, 11))
+        val store = CalendarStore(FakeEventSource(events, emptyList()))
+
+        store.hide(eventId = 1, from = null)
+
+        assertEquals(listOf(2L), store.load(day, day.plusDays(1), choices).map { it.eventId })
+        assertEquals(listOf(2L), store.cached(day, day.plusDays(1), choices)?.map { it.eventId })
+    }
+
+    @Test fun takingTheDeleteBackShowsItAgain() = runBlocking {
+        val store = CalendarStore(FakeEventSource(listOf(event(1, shownCalendar, 9)), emptyList()))
+        store.hide(eventId = 1, from = null)
+        store.load(day, day.plusDays(1), choices)
+
+        store.unhide()
+
+        assertEquals(listOf(1L), store.load(day, day.plusDays(1), choices).map { it.eventId })
+    }
+
+    /** One occurrence of a series goes; the others stay. `beginMillis` is which one. */
+    @Test fun oneOccurrenceCanBeHiddenOnItsOwn() = runBlocking {
+        // Same event id, three occurrences, told apart by when they begin.
+        val series = listOf(1, 2, 3).map { event(1, shownCalendar, 9).copy(beginMillis = it.toLong()) }
+        val store = CalendarStore(FakeEventSource(series, emptyList()))
+
+        store.hide(eventId = 1, from = 2)
+
+        assertEquals(
+            listOf(1L, 3L),
+            store.load(day, day.plusDays(1), choices).map { it.beginMillis },
+        )
+    }
+
+    @Test fun anOccurrenceAndEverythingAfterItCanGoTogether() = runBlocking {
+        val series = listOf(1, 2, 3).map { event(1, shownCalendar, 9).copy(beginMillis = it.toLong()) }
+        val store = CalendarStore(FakeEventSource(series, emptyList()))
+
+        store.hide(eventId = 1, from = 2, andLater = true)
+
+        assertEquals(listOf(1L), store.load(day, day.plusDays(1), choices).map { it.beginMillis })
+    }
+
     @Test fun severalDaysStayRememberedAtOnce() = runBlocking {
         // Day keeps three pages alive at a time, and a swipe back revisits the one before. A
         // memory of a single window would be thrown away by whichever page loaded next.

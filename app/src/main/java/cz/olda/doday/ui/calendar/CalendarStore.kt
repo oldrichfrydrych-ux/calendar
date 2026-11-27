@@ -10,6 +10,8 @@ import cz.olda.doday.data.seedChoices
 import cz.olda.doday.ui.free.collapsed
 import cz.olda.doday.ui.theme.CalendarColor
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.merge
 import java.time.LocalDate
 
 /**
@@ -42,8 +44,55 @@ class CalendarStore(private val source: EventSource) {
     /** The phone's calendars by id, as last read. */
     private var names: Map<Long, String> = emptyMap()
 
-    /** Fires whenever something edits a calendar; screens reload rather than poll. */
-    fun changes(): Flow<Unit> = source.changes()
+    /**
+     * What a held delete is hiding, until it is written or taken back.
+     *
+     * A delete waits five seconds so Undo has something to undo, and nothing would feel more
+     * broken than tapping Smazat and watching the event sit there. So the store stops handing
+     * it out at once, and every screen inherits that for free, because they all read here.
+     *
+     * [from] is how much: null hides the whole event, otherwise it hides the occurrence at that
+     * instant and — for "this and all following" — everything later.
+     */
+    private data class Hidden(val eventId: Long, val from: Long?, val andLater: Boolean)
+
+    private var hidden: Hidden? = null
+
+    /**
+     * Changes this store makes itself, as opposed to the ones the provider reports.
+     *
+     * Hiding and showing again are invisible to the provider — nothing has been written yet —
+     * so the screens have to be told some other way, and [changes] is the way they already
+     * listen. Without it, Undo puts the event back and nobody reloads.
+     */
+    private val ours = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Hide one occurrence, an occurrence and everything after it, or a whole event. */
+    fun hide(eventId: Long, from: Long?, andLater: Boolean = false) {
+        hidden = Hidden(eventId, from, andLater)
+        ours.tryEmit(Unit)
+    }
+
+    /** Show it again, because the delete was taken back or has now actually happened. */
+    fun unhide() {
+        hidden = null
+        ours.tryEmit(Unit)
+    }
+
+    private fun List<EventInstance>.withoutHidden(): List<EventInstance> {
+        val gone = hidden ?: return this
+        return filterNot { instance ->
+            instance.eventId == gone.eventId && when {
+                gone.from == null -> true
+                gone.andLater -> instance.beginMillis >= gone.from
+                else -> instance.beginMillis == gone.from
+            }
+        }
+    }
+
+    /** Fires whenever something edits a calendar, or this store hides something; screens
+     * reload rather than poll. */
+    fun changes(): Flow<Unit> = merge(source.changes(), ours)
 
     /** The events to draw between two dates, already filtered to the calendars that show. */
     suspend fun load(
@@ -53,6 +102,9 @@ class CalendarStore(private val source: EventSource) {
     ): List<EventInstance> =
         collapsed(source.instances(from, toExclusive).filter { choices.shows(it.calendarId) })
             .also { recent[Window(from, toExclusive, choices)] = it }
+            // Filtered after caching, not before: what is hidden is a passing state of this
+            // minute, and the cache is what the next screen draws from.
+            .withoutHidden()
 
     /**
      * What the calendar an event belongs to is called, once the sheet or the seeding has read
@@ -77,7 +129,7 @@ class CalendarStore(private val source: EventSource) {
         from: LocalDate,
         toExclusive: LocalDate,
         choices: CalendarChoices,
-    ): List<EventInstance>? = recent[Window(from, toExclusive, choices)]
+    ): List<EventInstance>? = recent[Window(from, toExclusive, choices)]?.withoutHidden()
 
     /** One occurrence, for a detail screen opened from a notification with no list behind it. */
     suspend fun instance(eventId: Long, beginMillis: Long, around: LocalDate): EventInstance? =

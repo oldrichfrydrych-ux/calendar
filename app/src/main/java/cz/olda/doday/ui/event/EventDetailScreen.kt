@@ -63,6 +63,8 @@ fun EventDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
+    /** True when the event repeats, so the shell knows to ask which occurrences. */
+    onDelete: (Boolean) -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -144,18 +146,32 @@ fun EventDetailScreen(
                             Field(stringResource(R.string.detail_repeats), stringResource(R.string.detail_recurring))
                         }
 
-                        // The sheet grows out of this button, the way it grows out of +.
-                        Text(
-                            text = stringResource(R.string.detail_edit),
-                            style = DoDayType.body,
-                            color = colors.accentText,
-                            modifier = Modifier
-                                .testTag("detail-edit")
-                                .clip(DoDayShape.chip)
-                                .background(colors.accentSoft)
-                                .clickable(role = Role.Button) { onEdit() }
-                                .padding(horizontal = 20.dp, vertical = 10.dp),
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // The sheet grows out of this button, the way it grows out of +.
+                            Text(
+                                text = stringResource(R.string.detail_edit),
+                                style = DoDayType.body,
+                                color = colors.accentText,
+                                modifier = Modifier
+                                    .testTag("detail-edit")
+                                    .clip(DoDayShape.chip)
+                                    .background(colors.accentSoft)
+                                    .clickable(role = Role.Button) { onEdit() }
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                            )
+                            // Beside the edit, never on its own: a delete with no edit next to
+                            // it is a trap, which is why both waited for this phase.
+                            Text(
+                                text = stringResource(R.string.detail_delete),
+                                style = DoDayType.body,
+                                color = colors.textSecondary,
+                                modifier = Modifier
+                                    .testTag("detail-delete")
+                                    .clip(DoDayShape.chip)
+                                    .clickable(role = Role.Button) { onDelete(event.recurring) }
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                            )
+                        }
                     }
                 }
             }

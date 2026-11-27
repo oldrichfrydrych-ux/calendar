@@ -33,6 +33,9 @@
     <string name="scope_cancel">Zrušit</string>
     <string name="scope_title_delete">Co se má smazat?</string>
     <string name="detail_edit">Upravit</string>
+    <string name="detail_delete">Smazat</string>
+    <string name="delete_undo">Vrátit</string>
+    <string name="delete_done">Událost smazána</string>
 
     <!-- The editor sheet. -->
     <string name="repeat_none">Neopakuje se</string>

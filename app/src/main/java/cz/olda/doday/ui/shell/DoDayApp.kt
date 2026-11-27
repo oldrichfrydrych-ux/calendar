@@ -40,7 +40,23 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.EventWriter
 import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.ui.calendar.rememberCalendarWriter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.ui.theme.DoDayType
+import kotlinx.coroutines.launch
+import cz.olda.doday.R
+import cz.olda.doday.data.EditScope
+import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
+import cz.olda.doday.ui.editor.HeldDelete
+import cz.olda.doday.ui.editor.ScopeDialog
 import cz.olda.doday.ui.editor.onOccurrence
 import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
@@ -126,6 +142,31 @@ fun DoDayApp(
     var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
     LaunchedEffect(editorOpen) {
         if (editorOpen) calendars = runCatching { store.calendars() }.getOrDefault(calendars)
+    }
+
+    // Deleting: held for five seconds so Undo has something to undo, with the event hidden
+    // from every screen in the meantime. `deleting` is a series waiting to be asked about.
+    val heldDelete = remember { HeldDelete() }
+    var deleting by remember { mutableStateOf<DeleteRequest?>(null) }
+    val deleteScope = rememberCoroutineScope()
+
+    fun startDelete(request: DeleteRequest) {
+        deleting = null
+        store.hide(
+            eventId = request.eventId,
+            from = request.occurrenceStart.takeIf { request.scope != EditScope.ALL },
+            andLater = request.scope == EditScope.THIS_AND_FOLLOWING,
+        )
+        heldDelete.hold(request)
+        navController.popBackStack()
+        deleteScope.launch {
+            heldDelete.run { held ->
+                runCatching { writer.delete(held.eventId, held.scope, held.occurrenceStart) }
+                // Either way the hiding has done its job: written, the provider agrees; failed,
+                // the next read brings the event back, which is the honest outcome.
+                store.unhide()
+            }
+        }
     }
 
     // Editing: which occurrence was asked for, and the series moved onto it. `loadDraft`
@@ -313,6 +354,16 @@ fun DoDayApp(
                                     beginMillis = entry.arguments?.getString("beginMillis")?.toLongOrNull() ?: 0L,
                                 )
                             },
+                            onDelete = { repeating ->
+                                val request = DeleteRequest(
+                                    eventId = entry.arguments?.getString("eventId")?.toLongOrNull() ?: -1L,
+                                    scope = EditScope.ALL,
+                                    occurrenceStart = entry.arguments?.getString("beginMillis")?.toLongOrNull(),
+                                )
+                                // A series asks which occurrences; a one-off event has only
+                                // the one, so there is nothing to ask and it goes at once.
+                                if (repeating) deleting = request else startDelete(request)
+                            },
                         )
                     }
                 }
@@ -375,6 +426,29 @@ fun DoDayApp(
             editing = null
         }
 
+        // Which occurrences of a repeating event a delete takes, asked before anything goes.
+        ScopeDialog(
+            visible = deleting != null,
+            onPick = { scope -> deleting?.let { startDelete(it.copy(scope = scope)) } },
+            onDismiss = { deleting = null },
+            title = stringResource(R.string.scope_title_delete),
+        )
+
+        // The five seconds in which it has not happened yet. Above the bar, so it is not hidden
+        // behind it, and gone the moment the write lands.
+        heldDelete.held?.let {
+            UndoBar(
+                onUndo = {
+                    heldDelete.undo()
+                    store.unhide()
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
+            )
+        }
+
         // Last in the box, so it covers the bar as well as the list.
         SettingsSheet(
             visible = settingsOpen,
@@ -428,3 +502,36 @@ private data class Editing(
     val beginMillis: Long,
     val draft: cz.olda.doday.data.EventDraft? = null,
 )
+
+/**
+ * The bar that says an event has gone and offers it back.
+ *
+ * Tapping anywhere on it undoes, rather than hunting a small word: the whole bar is the button,
+ * because the five seconds are short and the mistake it covers is not.
+ */
+@Composable
+private fun UndoBar(onUndo: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDoDayColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("undo-bar")
+            .clip(DoDayShape.card)
+            .background(colors.surface)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onUndo)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.delete_done),
+            style = DoDayType.bodySoft,
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = stringResource(R.string.delete_undo),
+            style = DoDayType.body,
+            color = colors.accentText,
+        )
+    }
+}

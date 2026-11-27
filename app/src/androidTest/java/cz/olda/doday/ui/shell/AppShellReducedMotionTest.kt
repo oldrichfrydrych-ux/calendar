@@ -39,6 +39,27 @@ class AppShellReducedMotionTest {
     @get:Rule
     val rule = createComposeRule(effectContext = animationsRemoved)
 
+    /**
+     * The icons say which tab is live even when nothing is allowed to move.
+     *
+     * The fill morph is an animation, so with the setting on it has to land on its end state on
+     * the next frame rather than sitting half way or not starting: selection is the one thing
+     * in the bar that must never depend on motion.
+     */
+    @Test fun selectionStillReadsWithAnimationsRemoved() {
+        rule.setContent { DoDayTheme { DoDayApp(permission = granted, store = emptyStore) } }
+
+        for (destination in Destination.entries) {
+            rule.onNodeWithTag("tab-${destination.name}").performClick()
+            rule.waitForIdle()
+
+            rule.onNodeWithTag("icon-${destination.name}-filled", useUnmergedTree = true)
+                .assertExists()
+            rule.onNodeWithTag("icon-${destination.name}-outlined", useUnmergedTree = true)
+                .assertDoesNotExist()
+        }
+    }
+
     @Test fun everyTabStillSwitchesWithAnimationsRemoved() {
         rule.setContent { DoDayTheme { DoDayApp(permission = granted, store = emptyStore) } }
 

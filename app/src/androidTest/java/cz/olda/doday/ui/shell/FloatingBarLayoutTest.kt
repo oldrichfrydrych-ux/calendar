@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -135,6 +136,43 @@ class FloatingBarLayoutTest {
             "the chosen tab did not get its label back: $widths",
             widths.filterIndexed { i, _ -> i != chosenIndex }.all { widths[chosenIndex] > it },
         )
+    }
+
+    /**
+     * The chosen tab's icon is the filled one, which is Material's own way of saying "here".
+     *
+     * Until now selection lived entirely in the pill behind the icon: take the pill away — at
+     * large text, mid-slide, in a screenshot — and the four icons were identical.
+     */
+    @Test fun theChosenTabWearsTheFilledIcon() {
+        shellAtTextScale(1f)
+
+        rule.onNodeWithTag("tab-CALENDAR").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("icon-CALENDAR-filled", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("icon-CALENDAR-outlined", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun anUnchosenTabWearsTheOutlinedIcon() {
+        shellAtTextScale(1f)
+
+        rule.onNodeWithTag("icon-PLAN-outlined", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("icon-PLAN-filled", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /**
+     * Two vectors per tab, and still one thing to a screen reader.
+     *
+     * The tab clears its children's semantics and sets the Czech label on itself, so neither
+     * icon may appear as a node of its own in the merged tree — otherwise TalkBack would read
+     * the icons and then the label.
+     */
+    @Test fun theIconsAreInvisibleToTalkBack() {
+        shellAtTextScale(1f)
+
+        rule.onNodeWithTag("icon-AGENDA-filled").assertDoesNotExist()
+        rule.onNodeWithTag("icon-AGENDA-filled", useUnmergedTree = true).assertExists()
     }
 
     /** Rounding to whole pixels can leave neighbouring tabs a hair apart. */

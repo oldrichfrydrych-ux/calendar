@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.shell
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -24,10 +26,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,6 +49,8 @@ import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val BarHeight = 64.dp
@@ -170,6 +177,12 @@ private fun Tab(
     val chosen = if (selected) 1f else 0f
     val widthShare by animateFloatAsState(chosen, Motion.move(), label = "tab width")
     val labelAlpha by animateFloatAsState(chosen, Motion.quick(), label = "tab label")
+    // The fill morph is a state change, so Quick; the icon's own movement is something
+    // arriving under a finger, so Playful. Progress 1 is the icon at rest, which is where it
+    // starts life and where every tap returns it to.
+    val fill by animateFloatAsState(chosen, Motion.quick(), label = "tab fill")
+    val flourish = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
 
     Row(
         modifier = modifier
@@ -182,19 +195,24 @@ private fun Tab(
             // remains is still a full touch target.
             .padding(vertical = PillInset)
             .clip(DoDayShape.capsule(BarHeight - PillInset * 2))
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab) {
+                // The screen changes first and the icon moves after, in its own coroutine, so
+                // nothing in the tap path waits for an animation. A second tap restarts the
+                // movement from wherever this one has got to rather than queueing behind it,
+                // which is what `snapTo` + `animateTo` on a kept `Animatable` gives.
+                onClick()
+                scope.launch {
+                    flourish.snapTo(0f)
+                    flourish.animateTo(1f, Motion.playful())
+                }
+            }
             // One node for the whole tab, so a screen reader says the label, the role and the
             // state together rather than reading the icon and the label one after the other.
             .clearAndSetSemantics { contentDescription = label },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = destination.icon,
-            contentDescription = null,
-            tint = if (selected) colors.accentText else colors.textSecondary,
-            modifier = Modifier.size(22.dp),
-        )
+        TabIcon(destination = destination, fill = fill, progress = flourish.value)
         // The word fades with this tab's own selection and with the room the bar has for
         // words at all, so it is gone before the pill it sits in has finished narrowing.
         val shown = labelAlpha * labelRoom
@@ -207,6 +225,64 @@ private fun Tab(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alpha(shown),
+            )
+        }
+    }
+}
+
+/**
+ * The tab's icon: outlined at rest, filled when chosen, and moving in its own way when tapped.
+ *
+ * Two drawings of the same glyph, stacked and crossfading, because Material says a navigation
+ * icon fills when it is the live one and `material-icons-extended` ships both variants. Each is
+ * left out of the tree entirely once its share is spent, exactly as the label beside it is:
+ * that keeps the semantics clean and lets a test ask which drawing is on screen.
+ *
+ * One `graphicsLayer` carries whatever [flourishAt] says, so the four icons share this
+ * composable and differ only in arithmetic. The pop on the chosen icon rides the same spring,
+ * which is why the glyph swells as it arrives rather than afterwards.
+ */
+@Composable
+private fun TabIcon(destination: Destination, fill: Float, progress: Float) {
+    val colors = LocalDoDayColors.current
+    val transform = flourishAt(destination.flourish, progress)
+    val lift = with(LocalDensity.current) { transform.liftDp.dp.toPx() }
+    // 1 → 1.12 → 1 across the movement, strongest in the middle, and only on the icon being
+    // chosen: an unchosen tab has nothing to celebrate.
+    val pop = 1f + 0.12f * fill * (1f - abs(1f - progress).coerceAtMost(1f))
+
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .graphicsLayer {
+                rotationX = transform.rotationX
+                rotationZ = transform.rotationZ
+                scaleX = transform.scaleX * pop
+                scaleY = transform.scaleY * pop
+                translationY = lift
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (fill < 0.99f) {
+            Icon(
+                imageVector = destination.icon,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("icon-${destination.name}-outlined")
+                    .alpha(1f - fill),
+            )
+        }
+        if (fill > 0.01f) {
+            Icon(
+                imageVector = destination.iconSelected,
+                contentDescription = null,
+                tint = colors.accentText,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("icon-${destination.name}-filled")
+                    .alpha(fill),
             )
         }
     }

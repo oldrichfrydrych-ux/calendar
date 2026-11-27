@@ -77,6 +77,27 @@ class BarSlimmingTest {
         assertFalse(bar.slim, "it took more than one flick upwards to undo a long scroll down")
     }
 
+    /**
+     * A screen that arrives rather than scrolls gets its headers back.
+     *
+     * A zoom from Měsíc into Den lands on a screen nobody scrolled, and the two header lines it
+     * lands on are what the tapped cell grows into; slim left over from the last thing Olda
+     * scrolled meant arriving at a Den with no header at all. The banked travel has to go with
+     * it, or the next small drag would slim the bar straight back.
+     */
+    @Test fun resetGivesTheLabelsBack() {
+        val bar = slimming()
+        bar.drag(-(threshold + 1f))
+        // Carry on a little without crossing again, so there is travel banked to lose.
+        bar.drag(-(threshold / 2f))
+
+        bar.reset()
+
+        assertFalse(bar.slim)
+        bar.drag(-(threshold / 2f))
+        assertFalse(bar.slim, "the banked travel survived the reset")
+    }
+
     @Test fun itNeverEatsTheScroll() {
         val bar = slimming()
 

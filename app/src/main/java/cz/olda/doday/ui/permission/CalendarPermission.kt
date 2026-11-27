@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,34 @@ import cz.olda.doday.R
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
+
+/**
+ * The two permissions Do-day needs: reading to show a day, writing to change one.
+ *
+ * Both are asked for together. `WRITE_CALENDAR` has been declared since Phase 0 and never
+ * requested, because until Phase 3 the app only read — and since Android 8 holding one
+ * permission of a group does not imply the others, only that asking for them is silent. So this
+ * second request costs Olda no dialog, and without it the first save throws.
+ */
+val CALENDAR_PERMISSIONS = arrayOf(
+    Manifest.permission.READ_CALENDAR,
+    Manifest.permission.WRITE_CALENDAR,
+)
+
+/** Whether every permission in [CALENDAR_PERMISSIONS] is held, as [check] reports them. */
+fun calendarAccessGranted(check: (String) -> Boolean): Boolean = CALENDAR_PERMISSIONS.all(check)
+
+/**
+ * Whether to ask for the missing permission straight away rather than showing the gate.
+ *
+ * True only when reading is already granted and something else is not: that is the phone of
+ * someone who has been using Do-day since before it could write, and Android grants the rest of
+ * the group without a dialog. A fresh install holds nothing, and that one gets the screen which
+ * explains itself first — asking out of nowhere on first launch is what Phase 1's permission
+ * screen exists to avoid.
+ */
+fun shouldAskSilently(check: (String) -> Boolean): Boolean =
+    !calendarAccessGranted(check) && check(Manifest.permission.READ_CALENDAR)
 
 /**
  * Whether Do-day may read the phone's calendars, and how to ask.
@@ -58,14 +87,28 @@ data class CalendarPermissionState(
 @Composable
 fun rememberCalendarPermission(): CalendarPermissionState {
     val context = LocalContext.current
-    fun check() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
-        PackageManager.PERMISSION_GRANTED
+    fun check() = calendarAccessGranted { permission ->
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    }
 
     var granted by remember { mutableStateOf(check()) }
 
     val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted = it }
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted = check() }
+
+    // The upgrade case: reading was granted before this phase existed, writing was not, and the
+    // one it is missing comes without a dialog. Asked once, so a refusal is not asked again.
+    var askedSilently by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val silent = shouldAskSilently { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
+        if (silent && !askedSilently) {
+            askedSilently = true
+            launcher.launch(CALENDAR_PERMISSIONS)
+        }
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -94,7 +137,7 @@ fun rememberCalendarPermission(): CalendarPermissionState {
                 )
             } else {
                 asked = true
-                launcher.launch(Manifest.permission.READ_CALENDAR)
+                launcher.launch(CALENDAR_PERMISSIONS)
             }
         },
         throughSettings = exhausted,

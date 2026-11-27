@@ -92,7 +92,7 @@ data class EventDraft(
     val reminderMinutes: Int = 10,
 )
 
-class CalendarRepository(private val context: Context) : EventSource {
+class CalendarRepository(private val context: Context) : EventSource, EventWriter {
     private val resolver get() = context.contentResolver
 
     /** Emits Unit whenever anything in the calendar provider changes (sync, other apps, us). */
@@ -187,7 +187,7 @@ class CalendarRepository(private val context: Context) : EventSource {
         }
 
     /** Loads the whole series for editing (not just one occurrence). */
-    suspend fun loadDraft(eventId: Long): EventDraft? = withContext(Dispatchers.IO) {
+    override suspend fun loadDraft(eventId: Long): EventDraft? = withContext(Dispatchers.IO) {
         val zone = ZoneId.systemDefault()
         val draft = resolver.query(
             ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
@@ -223,6 +223,27 @@ class CalendarRepository(private val context: Context) : EventSource {
             "${Reminders.MINUTES} ASC",
         )?.use { c -> if (c.moveToFirst()) c.getInt(0) else -1 } ?: -1
         draft.copy(reminderMinutes = reminder)
+    }
+
+    /**
+     * The [EventWriter] face of this repository.
+     *
+     * [EditScope.ALL] is what `save` has always done. The other two are Task 5's, and they fail
+     * loudly until then rather than falling back to the series: a stub that wrote all of Olda's
+     * Tuesdays when it was asked to write one is the exact fault this phase exists to prevent,
+     * and it would not show up in a screen test.
+     */
+    override suspend fun save(draft: EventDraft, scope: EditScope, occurrenceStart: Long?): Long =
+        when (scope) {
+            EditScope.ALL -> save(draft)
+            else -> throw NotImplementedError("$scope arrives with the recurring writes")
+        }
+
+    override suspend fun delete(eventId: Long, scope: EditScope, occurrenceStart: Long?) {
+        when (scope) {
+            EditScope.ALL -> delete(eventId)
+            else -> throw NotImplementedError("$scope arrives with the recurring writes")
+        }
     }
 
     suspend fun save(d: EventDraft): Long = withContext(Dispatchers.IO) {

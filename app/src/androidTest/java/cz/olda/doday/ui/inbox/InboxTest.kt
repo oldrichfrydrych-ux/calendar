@@ -118,6 +118,55 @@ class InboxTest {
         rule.onNodeWithTag("editor-title").assertTextContains("Zubař")
     }
 
+    /**
+     * Looking at a captured line and backing out must not lose it.
+     *
+     * Olda's: an item he had opened and left disappeared from the Inbox a while later. The sheet
+     * remembers which item it was opened for, so that a save can take it out of the list — and
+     * the back button closed the sheet without forgetting it, so the *next* event he saved
+     * anywhere took the untouched item with it.
+     */
+    @Test fun lookingAtAnItemAndBackingOutKeepsIt() {
+        val inbox = FakeInbox(listOf(InboxItem(id = "a", title = "Zubař", lengthMinutes = 60)))
+        val writer = FakeEventWriter()
+        shell(inbox, writer)
+        rule.onNodeWithTag("tab-INBOX").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("inbox-a").performClick()
+        rule.waitForIdle()
+
+        pressBack()
+
+        // Something else entirely, saved into a calendar.
+        rule.onNodeWithContentDescription(context.getString(R.string.add)).performClick()
+        rule.waitForIdle()
+        // A blank sheet with its line, not the item he just looked at.
+        rule.onNodeWithTag("editor-line").assertExists()
+        rule.onNodeWithTag("editor-line").performTextInput("porada zítra v 15")
+        rule.onNodeWithTag("editor-line").performImeAction()
+        rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
+        rule.onNodeWithTag("calendar-choice-2").performClick()
+        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        assertEquals("the event was not written", 1, writer.saved.size)
+        assertEquals(
+            "the captured line was taken away with it",
+            1,
+            runBlocking { inbox.items.first() }.size,
+        )
+    }
+
+    private fun pressBack() {
+        val activity = rule.runOnIdle {
+            androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                .first() as androidx.activity.ComponentActivity
+        }
+        rule.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
     @Test fun anItemCanBeDeleted() {
         val inbox = FakeInbox(listOf(InboxItem(id = "a", title = "Zubař", lengthMinutes = 60)))
         shell(inbox)

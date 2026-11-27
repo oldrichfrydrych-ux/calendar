@@ -198,6 +198,20 @@ fun DoDayApp(
     // answers with the series, whose start may be months back, so the shift is what makes the
     // sheet show the Tuesday that was tapped.
     var editing by remember { mutableStateOf<Editing?>(null) }
+
+    /**
+     * Shuts the editor and forgets everything it was opened for.
+     *
+     * One place, because forgetting is the part that matters and there are two ways out —
+     * dismissing it and pressing back. Back used to leave `capturedItem` behind: the next event
+     * saved anywhere then took that untouched Inbox line with it, and + reopened it instead of
+     * a blank sheet. Olda lost a capture to exactly that.
+     */
+    fun closeEditor() {
+        editorOpen = false
+        editing = null
+        capturedItem = null
+    }
     LaunchedEffect(editing?.eventId, editing?.beginMillis) {
         val wanted = editing ?: return@LaunchedEffect
         if (wanted.draft != null) return@LaunchedEffect
@@ -461,11 +475,7 @@ fun DoDayApp(
             prefill = editing?.draft?.start
                 ?: capturedItem?.wishedFor
                 ?: prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
-            onDismiss = {
-                editorOpen = false
-                editing = null
-                capturedItem = null
-            },
+            onDismiss = { closeEditor() },
             now = now,
             // A captured line opens as a draft with no id, so saving it writes a new event —
             // and its row leaves the Inbox once that has happened.
@@ -478,10 +488,7 @@ fun DoDayApp(
                 capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
             },
         )
-        BackHandler(enabled = editorOpen) {
-            editorOpen = false
-            editing = null
-        }
+        BackHandler(enabled = editorOpen) { closeEditor() }
 
         // Which occurrences a dragged edge changes, asked once the finger has lifted rather
         // than in the middle of the gesture.

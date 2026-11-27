@@ -58,7 +58,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | --- | --- | --- |
 | Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps | scroll ahead, tick tasks, accept a suggestion with +, open an event |
 | Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, accept or dismiss ghosts |
-| Week | Seven bands, 8:00–20:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
+| Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
 | Plán | The day's timeline on the left, the Inbox as a strip on the right | long-press an Inbox item and drag it into a free slot |
 | Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit, accept a suggested time, "Najít čas" to place everything at once |
@@ -128,7 +128,7 @@ Events stay in the phone's calendar storage, tasks and the Inbox stay in the tas
 **Rules (proposed)**
 
 - A planned Inbox item becomes a real event in a calendar Olda picks (for example a "Plán" calendar in Google), so it shows on every device.
-- Free time = working hours from Settings (for example 8:00–20:00) minus events and tasks that have a length.
+- Free time = the day's window minus events and tasks that have a length. Phase 2 pinned the window at 06:00–22:00 every day (`ui/free/FreeTime.kt`), not the 8:00–20:00 this doc first proposed: forty of Olda's hundred-odd monthly events start in the six o'clock hour, and at 8–20 his busiest hour would not have appeared on the Week screen at all. Time that has gone is not free, so today counts from the clock and a day already over has nothing left. Events on a calendar ticked as *Rutina*, and events that repeat, do not count against a free day.
 - Goal progress ("1 ze 2 tento týden") counts the linked events in the current week or month.
 - Holidays come from Expressive Calendar's holiday source (needs internet); Czech by default.
 - Ready for Windows: Android-only parts (calendar storage, notifications, the widget) sit behind small interfaces, as in the task app.
@@ -186,15 +186,24 @@ Found by the end-of-phase review, left deliberately rather than patched into Pha
 
 Found by the check on the phone and the end-of-phase review on 26 November, left deliberately rather than widened into Phase 1.
 
-- ~~**Czech holidays are now shown nowhere in the app.**~~ **Phase 2 owns it, planned.** Phase 1 decided holidays come from Do-day's own source rather than Google's four holiday calendars, and the allow-list duly hides those four — but `HolidayRepository` is still read only by the month widget, so the days themselves are unmarked in Agenda and Day. The design doc left "how a holiday is drawn in each screen" to the builder and no task picked it up. **Phase 2 owns it**, with the Month view, where a holiday has somewhere obvious to show.
+- ~~**Czech holidays are now shown nowhere in the app.**~~ **Closed in Phase 2.** `HolidaySource` reads `HolidayRepository` for the app itself: the name sits in the day header in Agenda and Den, and the date turns red in the Měsíc grid.
 
-- ~~Birthdays arrive twice.~~ **Answered in the Phase 2 design: same title, same day, both all-day, different calendars collapse to one row.**
+- ~~Birthdays arrive twice.~~ **Closed in Phase 2** — `ui/free/Collapse.kt` folds a title that appears twice on one day as an all-day event from two calendars into one row.
 - Editing and deleting an event are Phase 3. The detail screen is read-only until both arrive together.
 - An unticked calendar can still buzz: `ReminderNotifications` filters on the provider's own VISIBLE flag, not on Do-day's allow-list, so the one place that is meant to be the authority on which calendars Do-day shows is not consulted by reminders. Phase 3, with the editor.
 - Olda's own acceptance — a week of reading his day in Do-day instead of Google Calendar — is still running.
 
+## Carried out of Phase 2
+
+Checked on the phone in a release build on 27 November: all three levels, the zoom, the free counts and the new Den header read right to Olda.
+
+- Icons are drawn in Agenda, Den's capsules and Měsíc's day list, and deliberately nowhere else: a glyph does not fit a Týden block, and in a Month cell it would crowd out the dots, which are that screen's whole signal.
+- The free-time window is not settable. 06:00–22:00 is written into `ui/free/FreeTime.kt`; if a Settings row is ever wanted, that constant is the one place to read it from.
+- Dots in a Měsíc cell stop at three, and all-day events earn none, so a cell cannot say how much is on a crowded day — only that it is not free. The day list below is where that is read.
+- No per-band free-hours figure in Týden, and no minimum usable gap anywhere: a twenty-minute hole counts as twenty minutes. Phase 4's suggestions will need a threshold; inventing one here would have changed a rule two phases are built on.
+
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
-- [ ] Working hours for free time: 8:00–20:00 every day, or different on weekends.
+- [x] Working hours for free time: decided in Phase 2, 26 November — 06:00–22:00 every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. If the window itself ever needs changing it becomes a Settings row; nothing in Phase 2 needed one.
 - [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.

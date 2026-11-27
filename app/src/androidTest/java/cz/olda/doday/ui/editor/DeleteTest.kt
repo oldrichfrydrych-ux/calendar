@@ -94,6 +94,11 @@ class DeleteTest {
 
         rule.onNodeWithTag("scope-dialog").assertIsDisplayed()
         assertEquals("it deleted before asking", 0, writer.deleted.size)
+
+        // Closed before the test ends: a dialog window still up when the activity is torn
+        // down takes the next test.s launch with it.
+        rule.onNodeWithTag("scope-cancel").performClick()
+        rule.waitForIdle()
     }
 
     @Test fun undoBringsTheRowBackAndWritesNothing() {

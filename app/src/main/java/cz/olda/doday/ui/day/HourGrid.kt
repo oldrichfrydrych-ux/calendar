@@ -14,12 +14,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -48,6 +54,9 @@ val HourHeight = 64.dp
 /** The gutter down the left where the hour labels sit. */
 private val GutterWidth = 52.dp
 
+/** How much of a capsule.s bottom edge answers to a dragging finger. */
+private val HandleHeight = 14.dp
+
 /**
  * The day itself: hour lines down the left, event capsules placed against them, and the now
  * line where the clock is.
@@ -63,7 +72,11 @@ fun HourGrid(
     now: LocalTime?,
     onOpenEvent: (EventInstance, LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    /** Reports the new end in minutes from midnight once the finger lifts. */
+    onResize: (EventInstance, Int) -> Unit = { _, _ -> },
 ) {
+    // Which event is being dragged and where its end is now; null when nobody is dragging.
+    var dragging by remember { mutableStateOf<Pair<Long, Int>?>(null) }
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
     val density = LocalDensity.current
@@ -152,6 +165,39 @@ fun HourGrid(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+
+                        // The handle: the bottom strip of the capsule, which is the edge a
+                        // finger reaches for. All-day and multi-day events have none, because
+                        // dragging either would mean something this gesture cannot say.
+                        if (canResize(placed.instance)) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(HandleHeight)
+                                    .testTag("resize-${placed.instance.eventId}")
+                                    .pointerInput(placed.instance.eventId, placed.startMinute) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = {
+                                                dragging = placed.instance.eventId to placed.endMinute
+                                            },
+                                            onDragCancel = { dragging = null },
+                                            onVerticalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                val now = dragging ?: return@detectVerticalDragGestures
+                                                val minutes = now.second + (dragAmount / hourPx * 60f)
+                                                dragging = now.first to minutes.roundToInt()
+                                            },
+                                            onDragEnd = {
+                                                val ended = dragging ?: return@detectVerticalDragGestures
+                                                val end = resizedEnd(placed.startMinute, ended.second)
+                                                dragging = placed.instance.eventId to end
+                                                onResize(placed.instance, end)
+                                            },
+                                        )
+                                    },
+                            )
+                        }
                     }
                 }
             },
@@ -165,7 +211,13 @@ fun HourGrid(
                 val placed = events[index]
                 val slot = width / placed.columnCount
                 val top = (placed.startMinute / 60f * hourPx).roundToInt()
-                val bottom = (placed.endMinute / 60f * hourPx).roundToInt()
+                // While a finger is on the handle the capsule follows it, so the drag shows
+                // what it is doing before anything is written.
+                val endMinute = dragging
+                    ?.takeIf { it.first == placed.instance.eventId }
+                    ?.second
+                    ?: placed.endMinute
+                val bottom = (endMinute / 60f * hourPx).roundToInt()
                 measurable.measure(
                     constraints.copy(
                         minWidth = 0,

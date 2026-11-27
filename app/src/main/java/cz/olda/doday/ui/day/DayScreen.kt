@@ -95,6 +95,8 @@ fun DayScreen(
     onDayChange: (LocalDate) -> Unit = {},
     slim: Boolean = false,
     holidays: Map<LocalDate, String> = emptyMap(),
+    /** A dragged edge, reported as the event's new end on the day it was dragged. */
+    onResize: (EventInstance, LocalDateTime) -> Unit = { _, _ -> },
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
@@ -151,6 +153,7 @@ fun DayScreen(
                 now = if (dateOf(today, page) == today) now else null,
                 onOpenEvent = onOpenEvent,
                 contentPadding = contentPadding,
+                onResize = onResize,
             )
         }
     }
@@ -232,6 +235,7 @@ private fun DayPage(
     now: LocalTime?,
     onOpenEvent: (EventInstance, LocalDate) -> Unit,
     contentPadding: PaddingValues,
+    onResize: (EventInstance, LocalDateTime) -> Unit,
 ) {
     val colors = LocalDoDayColors.current
     // As in Agenda: what the store already has, so a page swiped back to is drawn at once.
@@ -291,6 +295,13 @@ private fun DayPage(
             now = now,
             onOpenEvent = onOpenEvent,
             modifier = Modifier.padding(end = 16.dp),
+            // Minutes from midnight on this page's own day, which is the day that was dragged.
+            onResize = { instance, endMinute ->
+                onResize(
+                    instance,
+                    LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(endMinute.toLong()),
+                )
+            },
         )
     }
 }

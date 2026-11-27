@@ -169,6 +169,21 @@ fun DoDayApp(
         }
     }
 
+    // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
+    var resizing by remember { mutableStateOf<Resizing?>(null) }
+
+    fun writeResize(request: Resizing, editScope: EditScope) {
+        resizing = null
+        deleteScope.launch {
+            val series = runCatching { writer.loadDraft(request.instance.eventId) }.getOrNull()
+                ?: return@launch
+            val moved = series.onOccurrence(request.instance.start).copy(end = request.end)
+            runCatching {
+                writer.save(moved, editScope, request.instance.beginMillis)
+            }
+        }
+    }
+
     // Editing: which occurrence was asked for, and the series moved onto it. `loadDraft`
     // answers with the series, whose start may be months back, so the shift is what makes the
     // sheet show the Tuesday that was tapped.
@@ -322,6 +337,13 @@ fun DoDayApp(
                             slim = slimming.slim,
                             holidays = holidays,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            onResize = { instance, end ->
+                                val request = Resizing(instance, end)
+                                // A series asks which occurrences, after the finger has
+                                // lifted; a one-off event just takes its new length.
+                                if (instance.recurring) resizing = request
+                                else writeResize(request, EditScope.ALL)
+                            },
                         )
                             }
                           }
@@ -425,6 +447,14 @@ fun DoDayApp(
             editorOpen = false
             editing = null
         }
+
+        // Which occurrences a dragged edge changes, asked once the finger has lifted rather
+        // than in the middle of the gesture.
+        ScopeDialog(
+            visible = resizing != null,
+            onPick = { scope -> resizing?.let { writeResize(it, scope) } },
+            onDismiss = { resizing = null },
+        )
 
         // Which occurrences of a repeating event a delete takes, asked before anything goes.
         ScopeDialog(
@@ -535,3 +565,9 @@ private fun UndoBar(onUndo: () -> Unit, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** An edge dragged in Den: which occurrence it was, and where the finger left its end. */
+private data class Resizing(
+    val instance: cz.olda.doday.data.EventInstance,
+    val end: java.time.LocalDateTime,
+)

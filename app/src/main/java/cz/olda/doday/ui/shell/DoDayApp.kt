@@ -41,6 +41,7 @@ import cz.olda.doday.data.EventWriter
 import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.ui.calendar.rememberCalendarWriter
 import cz.olda.doday.ui.editor.EditorSheet
+import cz.olda.doday.ui.editor.onOccurrence
 import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
@@ -48,7 +49,10 @@ import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
 import cz.olda.doday.ui.motion.LocalLevelVisibilityScope
 import cz.olda.doday.ui.motion.LocalSharedTransitionScope
 import cz.olda.doday.ui.day.DayScreen
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import cz.olda.doday.data.CalendarChoices
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.testTag
@@ -122,6 +126,26 @@ fun DoDayApp(
     var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
     LaunchedEffect(editorOpen) {
         if (editorOpen) calendars = runCatching { store.calendars() }.getOrDefault(calendars)
+    }
+
+    // Editing: which occurrence was asked for, and the series moved onto it. `loadDraft`
+    // answers with the series, whose start may be months back, so the shift is what makes the
+    // sheet show the Tuesday that was tapped.
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    LaunchedEffect(editing?.eventId, editing?.beginMillis) {
+        val wanted = editing ?: return@LaunchedEffect
+        if (wanted.draft != null) return@LaunchedEffect
+        val series = runCatching { writer.loadDraft(wanted.eventId) }.getOrNull()
+        if (series == null) {
+            editing = null
+            return@LaunchedEffect
+        }
+        val at = LocalDateTime.ofInstant(
+            Instant.ofEpochMilli(wanted.beginMillis),
+            ZoneId.systemDefault(),
+        )
+        editing = wanted.copy(draft = series.onOccurrence(at))
+        editorOpen = true
     }
 
     // Which of Den, Týden and Měsíc the Kalendář tab is showing. Saveable, so it survives a
@@ -283,6 +307,12 @@ fun DoDayApp(
                             store = store,
                             choices = choices,
                             onBack = { navController.popBackStack() },
+                            onEdit = {
+                                editing = Editing(
+                                    eventId = entry.arguments?.getString("eventId")?.toLongOrNull() ?: -1L,
+                                    beginMillis = entry.arguments?.getString("beginMillis")?.toLongOrNull() ?: 0L,
+                                )
+                            },
                         )
                     }
                 }
@@ -330,11 +360,20 @@ fun DoDayApp(
             writer = writer,
             calendars = calendars,
             // The day Olda was looking at, or today when he was in Agenda.
-            prefill = prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
-            onDismiss = { editorOpen = false },
+            prefill = editing?.draft?.start
+                ?: prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
+            onDismiss = {
+                editorOpen = false
+                editing = null
+            },
             now = now,
+            editing = editing?.draft,
+            occurrenceStart = editing?.beginMillis,
         )
-        BackHandler(enabled = editorOpen) { editorOpen = false }
+        BackHandler(enabled = editorOpen) {
+            editorOpen = false
+            editing = null
+        }
 
         // Last in the box, so it covers the bar as well as the list.
         SettingsSheet(
@@ -377,3 +416,15 @@ internal fun eventRoute(eventId: Long, beginMillis: Long, day: LocalDate): Strin
 private fun NavHostController.openEvent(instance: EventInstance, day: LocalDate) {
     navigate(eventRoute(instance.eventId, instance.beginMillis, day))
 }
+
+/**
+ * An event the editor has been asked to open, and the occurrence it was asked about.
+ *
+ * [draft] is filled in once the series has been read and moved onto that occurrence; until then
+ * the sheet has nothing to show, which is why it opens only when the draft arrives.
+ */
+private data class Editing(
+    val eventId: Long,
+    val beginMillis: Long,
+    val draft: cz.olda.doday.data.EventDraft? = null,
+)

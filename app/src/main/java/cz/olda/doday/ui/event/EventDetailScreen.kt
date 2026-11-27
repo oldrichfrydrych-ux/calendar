@@ -47,8 +47,8 @@ import java.time.LocalDate
 /**
  * One event, full screen, grown out of the row or capsule that was tapped.
  *
- * Read-only in this phase. Editing and deleting arrive in Phase 3, together: a delete with no
- * undo and no edit beside it is a trap.
+ * Editing opens the same sheet the + button does, grown out of the Upravit button. Deleting
+ * arrives with it in this phase: a delete with no undo and no edit beside it is a trap.
  *
  * It loads its own occurrence from the id, the start time and the day, so a notification can
  * open it directly with no list behind it.
@@ -62,6 +62,7 @@ fun EventDetailScreen(
     choices: CalendarChoices?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -142,6 +143,19 @@ fun EventDetailScreen(
                         if (event.recurring) {
                             Field(stringResource(R.string.detail_repeats), stringResource(R.string.detail_recurring))
                         }
+
+                        // The sheet grows out of this button, the way it grows out of +.
+                        Text(
+                            text = stringResource(R.string.detail_edit),
+                            style = DoDayType.body,
+                            color = colors.accentText,
+                            modifier = Modifier
+                                .testTag("detail-edit")
+                                .clip(DoDayShape.chip)
+                                .background(colors.accentSoft)
+                                .clickable(role = Role.Button) { onEdit() }
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                        )
                     }
                 }
             }

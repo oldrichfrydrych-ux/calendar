@@ -97,6 +97,7 @@ Every animation has one job: show where something came from and where it went. M
 | Next or previous day, week, month | The page follows the finger, then springs to the next one; the title's date rolls the same way | `HorizontalPager`, `AnimatedContent` for the title |
 | Open an event | The capsule or row grows into the full-screen detail; a back swipe shrinks it back as you swipe | shared element + predictive back in Navigation Compose |
 | Add | The editor sheet grows out of the + button; keyboard and sheet move together | `sharedBounds` from button to sheet, `imePadding` |
+| Edit | The same sheet, grown out of the detail screen's Upravit button, with the event already in it and no quick-add line. For a repeating event, saving raises the three-way question — just this one, this and all following, all of them — with the first chosen; nothing is written until it is answered | the editor sheet, `ScopeDialog` |
 | Typing a quick-add | Recognised words get a colour with a small pop (to 106 % and back); tapping one fades it back to plain text | `animateColorAsState`, Playful spring |
 | Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction, `AnimatedContent` for the number |
 | Drag from the Inbox (Plán) | Long-press lifts the chip (bigger, deeper shadow, vibration); free slots light up; neighbours make room; drop snaps in with Playful + a tick; letting go outside flies it home | long-press drag, `graphicsLayer`, haptic feedback |

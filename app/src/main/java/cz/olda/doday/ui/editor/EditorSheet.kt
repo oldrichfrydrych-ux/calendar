@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EditScope
+import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventWriter
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.format.DayFormats
@@ -78,13 +79,34 @@ fun EditorSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     now: LocalDateTime = LocalDateTime.now(),
+    /** The event being changed, already moved onto the occurrence tapped; null when making one. */
+    editing: EventDraft? = null,
+    /** Which occurrence that was, for the two scopes that need to know. */
+    occurrenceStart: Long? = null,
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
-    val state = rememberEditorState(prefill, now)
+    val state = rememberEditorState(prefill, now, editing)
     val focus = LocalFocusManager.current
     var picking by remember { mutableStateOf<Picking?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    // Only a series has anything to ask about; a one-off event has one occurrence and that is
+    // the whole of it.
+    val repeating = !editing?.rawRrule.isNullOrBlank()
+
+    fun write(editScope: EditScope) {
+        failed = false
+        asking = false
+        scope.launch {
+            runCatching { writer.save(state.draft(editing), editScope, occurrenceStart) }
+                .onSuccess { onDismiss() }
+                // A calendar can be removed in Android's settings while the sheet is open.
+                .onFailure { failed = true }
+        }
+    }
+
+    ScopeDialog(visible = asking, onPick = { write(it) }, onDismiss = { asking = false })
     // Only calendars that can be written to: a read-only one would fail at the provider, and
     // Settings already marks those "jen pro čtení".
     val writable = remember(calendars) { calendars.filter { it.writable } }
@@ -137,6 +159,10 @@ fun EditorSheet(
                     color = colors.text,
                 )
 
+                // Only when making something new. On an edit the line would re-read the fields
+                // from a sentence Olda never typed, which for a series is the careless writing
+                // this phase exists to prevent.
+                if (editing == null) {
                 OutlinedTextField(
                     value = state.line,
                     onValueChange = { state.retype(it) },
@@ -160,6 +186,7 @@ fun EditorSheet(
                             )
                         }
                     }
+                }
                 }
 
                 OutlinedTextField(
@@ -266,14 +293,8 @@ fun EditorSheet(
 
                 Button(
                     onClick = {
-                        failed = false
-                        scope.launch {
-                            runCatching { writer.save(state.draft(), EditScope.ALL, null) }
-                                .onSuccess { onDismiss() }
-                                // A calendar can be removed in Android's settings while the
-                                // sheet is open. Say so and keep what was typed.
-                                .onFailure { failed = true }
-                        }
+                        // A series asks first. Everything else is one occurrence either way.
+                        if (repeating) asking = true else write(EditScope.ALL)
                     },
                     enabled = state.savable,
                     modifier = Modifier.fillMaxWidth().testTag("editor-save"),

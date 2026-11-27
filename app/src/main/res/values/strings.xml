@@ -24,6 +24,16 @@
     <string name="month_previous">Předchozí měsíc</string>
     <string name="month_next">Další měsíc</string>
 
+    <!-- Which occurrences of a repeating event a change touches. -->
+    <string name="scope_title">Co se má změnit?</string>
+    <string name="scope_occurrence">Jen tuto událost</string>
+    <string name="scope_following">Tuto a všechny další</string>
+    <string name="scope_all">Všechny události</string>
+    <string name="scope_confirm">Uložit</string>
+    <string name="scope_cancel">Zrušit</string>
+    <string name="scope_title_delete">Co se má smazat?</string>
+    <string name="detail_edit">Upravit</string>
+
     <!-- The editor sheet. -->
     <string name="repeat_none">Neopakuje se</string>
     <string name="repeat_daily">Každý den</string>

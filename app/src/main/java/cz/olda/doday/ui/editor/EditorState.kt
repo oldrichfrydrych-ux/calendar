@@ -9,6 +9,7 @@ import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.quickadd.QuickAddSpan
 import cz.olda.doday.ui.quickadd.parseQuickAdd
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -21,30 +22,38 @@ import java.time.LocalTime
  * refills them, which is predictable in the direction that matters — the line is how Olda says
  * what he wants, and a field he edited afterwards is a correction to that, not a second source.
  */
-class EditorState(private val prefill: LocalDateTime, private val now: LocalDateTime) {
+class EditorState(
+    private val prefill: LocalDateTime,
+    private val now: LocalDateTime,
+    /** The event being changed, if this is an edit rather than something new. */
+    editing: EventDraft? = null,
+) {
 
     var line by mutableStateOf("")
         private set
 
-    var title by mutableStateOf("")
+    var title by mutableStateOf(editing?.title.orEmpty())
 
-    var start by mutableStateOf(prefill)
+    var start by mutableStateOf(editing?.start ?: prefill)
 
-    var end by mutableStateOf(prefill.plusHours(1))
+    var end by mutableStateOf(editing?.end ?: prefill.plusHours(1))
 
-    var allDay by mutableStateOf(false)
+    var allDay by mutableStateOf(editing?.allDay ?: false)
 
-    var repeat by mutableStateOf(Repeat.NONE)
+    var repeat by mutableStateOf(editing?.repeat ?: Repeat.NONE)
 
     /** No reminder until Olda asks for one: Do-day is not his only calendar app. */
-    var reminderMinutes by mutableStateOf(NO_REMINDER)
+    var reminderMinutes by mutableStateOf(editing?.reminderMinutes ?: NO_REMINDER)
 
-    /** Null until Olda picks one, every time. An empty one is what sends a line to the Inbox. */
-    var calendarId by mutableStateOf<Long?>(null)
+    /**
+     * Null until Olda picks one, every time — an empty one is what sends a line to the Inbox.
+     * An event that already exists keeps the calendar it is already in.
+     */
+    var calendarId by mutableStateOf(editing?.calendarId)
 
-    var place by mutableStateOf("")
+    var place by mutableStateOf(editing?.location.orEmpty())
 
-    var notes by mutableStateOf("")
+    var notes by mutableStateOf(editing?.description.orEmpty())
 
     /** What the parser read, for the chips under the line. */
     var spans by mutableStateOf(emptyList<QuickAddSpan>())
@@ -68,7 +77,14 @@ class EditorState(private val prefill: LocalDateTime, private val now: LocalDate
     /** Whether there is anything worth writing: a name, and somewhere to put it. */
     val savable: Boolean get() = title.isNotBlank() && calendarId != null
 
-    fun draft(): EventDraft = EventDraft(
+    /**
+     * What to write.
+     *
+     * [editing] is passed back in rather than kept, so the draft carries the parts of the event
+     * the sheet never shows — its id and the raw repeat rule a split has to hand on verbatim.
+     */
+    fun draft(editing: EventDraft? = null): EventDraft = EventDraft(
+        eventId = editing?.eventId,
         calendarId = calendarId,
         title = title.trim(),
         location = place.trim(),
@@ -77,6 +93,7 @@ class EditorState(private val prefill: LocalDateTime, private val now: LocalDate
         start = start,
         end = end,
         repeat = repeat,
+        rawRrule = editing?.rawRrule,
         reminderMinutes = reminderMinutes,
     )
 
@@ -90,8 +107,23 @@ class EditorState(private val prefill: LocalDateTime, private val now: LocalDate
 }
 
 @Composable
-fun rememberEditorState(prefill: LocalDateTime, now: LocalDateTime): EditorState =
-    remember(prefill, now) { EditorState(prefill, now) }
+fun rememberEditorState(
+    prefill: LocalDateTime,
+    now: LocalDateTime,
+    editing: EventDraft? = null,
+): EditorState = remember(prefill, now, editing?.eventId) { EditorState(prefill, now, editing) }
+
+/**
+ * This series' draft, moved onto the occurrence that was tapped, keeping its length.
+ *
+ * `loadDraft` answers with the series, whose start can be months earlier — Olda's gym began in
+ * September. A sheet opened on the second of December must say December, and a save of "just
+ * this one" must replace the Tuesday he was looking at rather than the series' own first.
+ */
+fun EventDraft.onOccurrence(occurrenceStart: LocalDateTime): EventDraft {
+    val length = Duration.between(start, end)
+    return copy(start = occurrenceStart, end = occurrenceStart.plus(length))
+}
 
 /**
  * The day and time the + button offers, from wherever Olda pressed it.

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -180,7 +181,9 @@ private fun Tab(
     // arriving under a finger, so Playful. Progress 1 is the icon at rest, which is where it
     // starts life and where every tap returns it to.
     val fill by animateFloatAsState(chosen, Motion.quick(), label = "tab fill")
-    val flourish = remember { Animatable(1f) }
+    // Keyed, so a tab can never inherit a neighbour's movement part way through if this list
+    // is ever filtered or reordered.
+    val flourish = remember(destination) { Animatable(1f) }
     val scope = rememberCoroutineScope()
 
     Row(
@@ -196,11 +199,15 @@ private fun Tab(
             .clip(DoDayShape.capsule(BarHeight - PillInset * 2))
             .selectable(selected = selected, role = Role.Tab) {
                 // The screen changes first and the icon moves after, in its own coroutine, so
-                // nothing in the tap path waits for an animation. A second tap restarts the
-                // movement from wherever this one has got to rather than queueing behind it,
-                // which is what `snapTo` + `animateTo` on a kept `Animatable` gives.
+                // nothing in the tap path waits for an animation.
                 onClick()
                 scope.launch {
+                    // A second tap replays the movement from the beginning: `Animatable`'s own
+                    // mutex cancels the one in flight, so nothing queues, and `snapTo` puts the
+                    // icon back to the start of the gesture. That is a jump, deliberately —
+                    // progress 1 *is* rest, so a replay has to go back to 0, and a tap that
+                    // answered with the tail end of the last movement would not read as an
+                    // answer at all.
                     flourish.snapTo(0f)
                     flourish.animateTo(1f, Motion.playful())
                 }
@@ -211,7 +218,11 @@ private fun Tab(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TabIcon(destination = destination, fill = fill, progress = flourish.value)
+        // The progress goes in as a lambda, read during drawing rather than in composition, the
+        // same way the pill takes its offset: the Playful spring ticks every frame, and reading
+        // it here would recompose the whole tab — label, width, both icons — on each one, at
+        // the single busiest moment in the app.
+        TabIcon(destination = destination, fill = fill, progress = { flourish.value })
         // The word fades with this tab's own selection and with the room the bar has for
         // words at all, so it is gone before the pill it sits in has finished narrowing.
         val shown = labelAlpha * labelRoom
@@ -224,62 +235,6 @@ private fun Tab(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alpha(shown),
-            )
-        }
-    }
-}
-
-/**
- * The tab's icon: outlined at rest, filled when chosen, and moving in its own way when tapped.
- *
- * Two drawings of the same glyph, stacked and crossfading, because Material says a navigation
- * icon fills when it is the live one and `material-icons-extended` ships both variants. Each is
- * left out of the tree entirely once its share is spent, exactly as the label beside it is:
- * that keeps the semantics clean and lets a test ask which drawing is on screen.
- *
- * One `graphicsLayer` carries whatever [flourishAt] says, so the four icons share this
- * composable and differ only in arithmetic. The pop on the chosen icon rides the same spring,
- * which is why the glyph swells as it arrives rather than afterwards.
- */
-@Composable
-private fun TabIcon(destination: Destination, fill: Float, progress: Float) {
-    val colors = LocalDoDayColors.current
-    val transform = flourishAt(destination.flourish, progress)
-    val lift = with(LocalDensity.current) { transform.liftDp.dp.toPx() }
-    val pop = popAt(progress = progress, fill = fill)
-
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .graphicsLayer {
-                rotationX = transform.rotationX
-                rotationZ = transform.rotationZ
-                scaleX = transform.scaleX * pop
-                scaleY = transform.scaleY * pop
-                translationY = lift
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (fill < 0.99f) {
-            Icon(
-                imageVector = destination.icon,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("icon-${destination.name}-outlined")
-                    .alpha(1f - fill),
-            )
-        }
-        if (fill > 0.01f) {
-            Icon(
-                imageVector = destination.iconSelected,
-                contentDescription = null,
-                tint = colors.accentText,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("icon-${destination.name}-filled")
-                    .alpha(fill),
             )
         }
     }

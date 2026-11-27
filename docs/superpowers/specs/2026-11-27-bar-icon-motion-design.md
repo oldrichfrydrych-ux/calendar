@@ -31,7 +31,11 @@ change, not a phase.
 ## Anti-goals
 
 - **A bar that feels slower.** The flourish must never delay the screen change or swallow the
-  next tap. A second tap lands on an icon mid-movement and restarts it from where it is.
+  next tap. A second tap cancels the movement in flight and replays it from the beginning —
+  which is a jump, chosen deliberately: progress 1 *is* rest, so a replay has to put progress
+  back to 0, and a tap answered with the tail end of the last movement would not read as an
+  answer. (The first draft of this document promised a resume "from where it is"; that is not
+  achievable for a one-shot gesture, and it is the replay Olda wants when he taps twice.)
 - **Four icons doing the same shrug.** If the movements are not distinguishable from each other
   there is no reason to prefer this to a plain scale pop.
 - **Motion that keeps asking to be watched.** This fires on every tap, dozens of times a day:
@@ -74,7 +78,9 @@ on the spec rather than taken from it.
 **The fill morph (B).** `Destination` carries two vectors: `icon` (`Icons.Outlined.*`, at rest)
 and `iconSelected` (`Icons.Rounded.*`, chosen). Both are drawn stacked in the tab, their alphas
 crossfading on **Quick** with selection — a state change, which is what Quick is for. The
-selected icon also pops once, 1 → 1.12 → 1, on **Playful**.
+selected icon also pops once, 1 → 1.12 → 1, on **Playful**; the pop rides the tap's own spring,
+so a tab that becomes current without being touched (a tapped reminder opening Agenda) fills
+without popping. The pop is the answer to a finger, not to a selection.
 
 **The flourish (A).** One short movement per icon, on **Playful**, from a single 0 → 1 spring
 whose overshoot is the character of the thing:

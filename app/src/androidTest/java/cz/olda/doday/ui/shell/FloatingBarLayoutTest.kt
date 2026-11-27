@@ -2,6 +2,7 @@ package cz.olda.doday.ui.shell
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +14,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
@@ -22,6 +24,7 @@ import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -164,15 +167,31 @@ class FloatingBarLayoutTest {
     /**
      * Two vectors per tab, and still one thing to a screen reader.
      *
-     * The tab clears its children's semantics and sets the Czech label on itself, so neither
-     * icon may appear as a node of its own in the merged tree — otherwise TalkBack would read
-     * the icons and then the label.
+     * Asserting the tab's own description is *exactly* the Czech label, rather than that the
+     * icon tags are missing from the merged tree: `selectable` merges its descendants anyway,
+     * so the absence of those tags proves nothing about what TalkBack would say. This fails the
+     * moment either icon contributes a description of its own.
      */
-    @Test fun theIconsAreInvisibleToTalkBack() {
+    @Test fun theTabSaysOnlyItsLabelToTalkBack() {
+        val label = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(Destination.AGENDA.labelRes)
         shellAtTextScale(1f)
 
-        rule.onNodeWithTag("icon-AGENDA-filled").assertDoesNotExist()
-        rule.onNodeWithTag("icon-AGENDA-filled", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("tab-AGENDA").assertContentDescriptionEquals(label)
+    }
+
+    /**
+     * The anti-goal, at the one place the arithmetic cannot defend: the wiring.
+     *
+     * `TabIconMotionTest` proves the four movements differ as functions. Nothing proved that
+     * the four tabs are actually wired to four different ones — point them all at one and the
+     * whole branch's tests still passed, with "four icons doing the same shrug" shipped.
+     */
+    @Test fun everyTabHasAMovementOfItsOwn() {
+        assertEquals(
+            Destination.entries.size,
+            Destination.entries.map { it.flourish }.distinct().size,
+        )
     }
 
     /** Rounding to whole pixels can leave neighbouring tabs a hair apart. */

@@ -50,6 +50,7 @@ import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventWriter
+import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
@@ -83,6 +84,10 @@ fun EditorSheet(
     editing: EventDraft? = null,
     /** Which occurrence that was, for the two scopes that need to know. */
     occurrenceStart: Long? = null,
+    /** Where a line with no calendar goes. */
+    onCapture: suspend (InboxItem) -> Unit = {},
+    /** Called when an event was actually written, which is how a captured line stops being one. */
+    onSaved: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
@@ -100,8 +105,27 @@ fun EditorSheet(
         asking = false
         scope.launch {
             runCatching { writer.save(state.draft(editing), editScope, occurrenceStart) }
-                .onSuccess { onDismiss() }
+                .onSuccess {
+                    onSaved()
+                    onDismiss()
+                }
                 // A calendar can be removed in Android's settings while the sheet is open.
+                .onFailure { failed = true }
+        }
+    }
+
+    /**
+     * No calendar chosen, so this is a capture rather than a commitment.
+     *
+     * Olda's decision: "always pick; if none is given, the event goes to the Inbox." The day
+     * and time the line mentioned travel with it as a wish, which is what Phase 5's Plán will
+     * turn into a real slot.
+     */
+    fun capture() {
+        failed = false
+        scope.launch {
+            runCatching { onCapture(state.captured()) }
+                .onSuccess { onDismiss() }
                 .onFailure { failed = true }
         }
     }
@@ -293,8 +317,13 @@ fun EditorSheet(
 
                 Button(
                     onClick = {
-                        // A series asks first. Everything else is one occurrence either way.
-                        if (repeating) asking = true else write(EditScope.ALL)
+                        when {
+                            // Nothing to put it in: it is something captured, not an event.
+                            state.calendarId == null -> capture()
+                            // A series asks first; everything else is one occurrence anyway.
+                            repeating -> asking = true
+                            else -> write(EditScope.ALL)
+                        }
                     },
                     enabled = state.savable,
                     modifier = Modifier.fillMaxWidth().testTag("editor-save"),

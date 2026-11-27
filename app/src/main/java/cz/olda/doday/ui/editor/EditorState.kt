@@ -6,13 +6,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import cz.olda.doday.data.EventDraft
+import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.quickadd.QuickAddSpan
+import cz.olda.doday.ui.quickadd.SpanKind
 import cz.olda.doday.ui.quickadd.parseQuickAdd
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.UUID
 
 /**
  * What the editor sheet is holding at the moment.
@@ -74,8 +77,23 @@ class EditorState(
         reread()
     }
 
-    /** Whether there is anything worth writing: a name, and somewhere to put it. */
-    val savable: Boolean get() = title.isNotBlank() && calendarId != null
+    /**
+     * Whether there is anything worth keeping: a name.
+     *
+     * A calendar is not required — without one the line is captured into the Inbox instead,
+     * which is Olda's own rule and makes this box a place to put a thought as well as an
+     * appointment.
+     */
+    val savable: Boolean get() = title.isNotBlank()
+
+    /** What to capture when no calendar was chosen: the words, how long, and the day wished for. */
+    fun captured(): InboxItem = InboxItem(
+        id = UUID.randomUUID().toString(),
+        title = title.trim(),
+        lengthMinutes = Duration.between(start, end).toMinutes().toInt().coerceAtLeast(1),
+        // Only when the line actually said a day; the prefill is the + button's guess, not his.
+        wishedFor = start.takeIf { spans.any { span -> span.kind != SpanKind.LENGTH } },
+    )
 
     /**
      * What to write.
@@ -111,7 +129,10 @@ fun rememberEditorState(
     prefill: LocalDateTime,
     now: LocalDateTime,
     editing: EventDraft? = null,
-): EditorState = remember(prefill, now, editing?.eventId) { EditorState(prefill, now, editing) }
+    // Keyed on the whole draft, not its id: a line captured into the Inbox has no id, so an
+    // id-keyed state would hand the sheet back the one from the last time it was open —
+    // empty, while the item it was asked to show sat in the list behind it.
+): EditorState = remember(prefill, now, editing) { EditorState(prefill, now, editing) }
 
 /**
  * This series' draft, moved onto the occurrence that was tapped, keeping its length.

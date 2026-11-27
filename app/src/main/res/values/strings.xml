@@ -24,6 +24,12 @@
     <string name="month_previous">Předchozí měsíc</string>
     <string name="month_next">Další měsíc</string>
 
+    <!-- The Inbox: lines captured without a calendar. -->
+    <string name="inbox_empty">Tady přistane, co napíšeš bez kalendáře</string>
+    <string name="inbox_captured">Zachyceno</string>
+    <string name="inbox_delete">Smazat</string>
+    <string name="inbox_length">%1$d h %2$d min</string>
+
     <!-- Which occurrences of a repeating event a change touches. -->
     <string name="scope_title">Co se má změnit?</string>
     <string name="scope_occurrence">Jen tuto událost</string>

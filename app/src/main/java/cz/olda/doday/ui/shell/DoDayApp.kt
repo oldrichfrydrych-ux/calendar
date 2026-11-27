@@ -29,6 +29,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,10 @@ import cz.olda.doday.ui.theme.DoDayType
 import kotlinx.coroutines.launch
 import cz.olda.doday.R
 import cz.olda.doday.data.EditScope
+import cz.olda.doday.data.InboxItem
+import cz.olda.doday.data.InboxSource
+import cz.olda.doday.ui.calendar.rememberInbox
+import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -116,6 +121,7 @@ fun DoDayApp(
     settings: SettingsSource = rememberSettings(),
     choices: CalendarChoices? = rememberCalendarChoices(store, permission.granted, settings).value,
     notifications: NotificationPermissionState = rememberNotificationPermission(),
+    inbox: InboxSource = rememberInbox(),
     openEvent: ReminderEvent? = null,
     onEventOpened: () -> Unit = {},
 ) {
@@ -168,6 +174,10 @@ fun DoDayApp(
             }
         }
     }
+
+    // What has been captured without a calendar, and the one being opened back into the sheet.
+    val captured by inbox.items.collectAsState(emptyList())
+    var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
@@ -389,7 +399,22 @@ fun DoDayApp(
                         )
                     }
                 }
-                for (destination in Destination.entries - Destination.AGENDA - Destination.CALENDAR) {
+                composable(Destination.INBOX.route) {
+                    // A plain list of what has been captured. The Inbox proper — goals, free
+                    // time, suggestions — is Phase 4; this is here because Phase 3 lets a line
+                    // be saved without a calendar, and it has to land somewhere visible.
+                    InboxScreen(
+                        items = captured,
+                        onOpen = { item ->
+                            capturedItem = item
+                            editorOpen = true
+                        },
+                        onDelete = { item -> deleteScope.launch { inbox.remove(item.id) } },
+                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                    )
+                }
+                for (destination in Destination.entries - Destination.AGENDA -
+                    Destination.CALENDAR - Destination.INBOX) {
                     composable(destination.route) { PlaceholderScreen(destination) }
                 }
             }
@@ -434,14 +459,24 @@ fun DoDayApp(
             calendars = calendars,
             // The day Olda was looking at, or today when he was in Agenda.
             prefill = editing?.draft?.start
+                ?: capturedItem?.wishedFor
                 ?: prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
             onDismiss = {
                 editorOpen = false
                 editing = null
+                capturedItem = null
             },
             now = now,
-            editing = editing?.draft,
+            // A captured line opens as a draft with no id, so saving it writes a new event —
+            // and its row leaves the Inbox once that has happened.
+            editing = editing?.draft ?: capturedItem?.asDraft(
+                prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
+            ),
             occurrenceStart = editing?.beginMillis,
+            onCapture = { item -> inbox.add(item) },
+            onSaved = {
+                capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
+            },
         )
         BackHandler(enabled = editorOpen) {
             editorOpen = false
@@ -571,3 +606,18 @@ private data class Resizing(
     val instance: cz.olda.doday.data.EventInstance,
     val end: java.time.LocalDateTime,
 )
+
+/**
+ * A captured line as the editor sees it: an event with no id and no calendar yet.
+ *
+ * No id, so saving writes a new event rather than changing one; no calendar, because choosing
+ * one is exactly the act that turns a captured thought into something on a day.
+ */
+private fun InboxItem.asDraft(fallback: java.time.LocalDateTime): cz.olda.doday.data.EventDraft {
+    val start = wishedFor ?: fallback
+    return cz.olda.doday.data.EventDraft(
+        title = title,
+        start = start,
+        end = start.plusMinutes(lengthMinutes.toLong()),
+    )
+}

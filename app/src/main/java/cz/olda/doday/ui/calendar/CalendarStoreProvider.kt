@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarRepository
 import cz.olda.doday.data.EventWriter
+import cz.olda.doday.data.InboxSource
+import cz.olda.doday.data.LocalInbox
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.SettingsStore
 
@@ -76,4 +78,16 @@ fun rememberCalendarChoices(
             ).second
         }
     }
+}
+
+/**
+ * The Inbox on this phone.
+ *
+ * A stand-in, as `CLAUDE.md` asks: the real one lives in the task app, and Do-day codes against
+ * `InboxSource` so Phase 6 can swap it without touching a screen.
+ */
+@Composable
+fun rememberInbox(): InboxSource {
+    val context = LocalContext.current.applicationContext
+    return remember(context) { LocalInbox(context) }
 }

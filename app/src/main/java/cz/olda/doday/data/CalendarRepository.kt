@@ -239,25 +239,167 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
     }
 
     /**
-     * The [EventWriter] face of this repository.
+     * The [EventWriter] face of this repository: the three different writes behind Olda's
+     * three-way question.
      *
-     * [EditScope.ALL] is what `save` has always done. The other two are Task 5's, and they fail
-     * loudly until then rather than falling back to the series: a stub that wrote all of Olda's
-     * Tuesdays when it was asked to write one is the exact fault this phase exists to prevent,
-     * and it would not show up in a screen test.
+     * [EditScope.ALL] is what `save` has always done. The other two are the reason this phase
+     * exists — a repeating event must never change wholesale when he meant one Tuesday.
      */
     override suspend fun save(draft: EventDraft, scope: EditScope, occurrenceStart: Long?): Long =
         when (scope) {
             EditScope.ALL -> save(draft)
-            else -> throw NotImplementedError("$scope arrives with the recurring writes")
+            EditScope.OCCURRENCE -> saveOccurrence(draft, requireOccurrence(occurrenceStart))
+            EditScope.THIS_AND_FOLLOWING -> saveFollowing(draft, requireOccurrence(occurrenceStart))
         }
 
     override suspend fun delete(eventId: Long, scope: EditScope, occurrenceStart: Long?) {
         when (scope) {
             EditScope.ALL -> delete(eventId)
-            else -> throw NotImplementedError("$scope arrives with the recurring writes")
+            EditScope.OCCURRENCE -> cancelOccurrence(eventId, requireOccurrence(occurrenceStart))
+            EditScope.THIS_AND_FOLLOWING -> endSeriesBefore(eventId, requireOccurrence(occurrenceStart))
         }
     }
+
+    /**
+     * One occurrence, changed: a row of its own that the provider hangs off the series.
+     *
+     * Written through `CONTENT_EXCEPTION_URI` with the series' id appended, which is the route
+     * documented for an app that is not a sync adapter — the provider works out the rest.
+     * `ORIGINAL_INSTANCE_TIME` is the occurrence as it stood, which is why every screen carries
+     * `beginMillis` around: the series' own start says nothing about which Tuesday is on screen.
+     */
+    private suspend fun saveOccurrence(d: EventDraft, occurrenceStart: Long): Long =
+        withContext(Dispatchers.IO) {
+            val eventId = requireNotNull(d.eventId) { "An occurrence belongs to an event" }
+            val values = occurrenceValues(d).apply {
+                put(Events.ORIGINAL_INSTANCE_TIME, occurrenceStart)
+            }
+            val uri = resolver.insert(
+                ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, eventId),
+                values,
+            )
+            val id = uri?.let { ContentUris.parseId(it) } ?: eventId
+            writeReminder(id, d.reminderMinutes)
+            id
+        }
+
+    /** One occurrence, gone: the same exception row, marked cancelled rather than changed. */
+    private suspend fun cancelOccurrence(eventId: Long, occurrenceStart: Long) {
+        withContext(Dispatchers.IO) {
+            resolver.insert(
+                ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, eventId),
+                ContentValues().apply {
+                    put(Events.ORIGINAL_INSTANCE_TIME, occurrenceStart)
+                    put(Events.STATUS, Events.STATUS_CANCELED)
+                },
+            )
+        }
+    }
+
+    /**
+     * This occurrence and every later one: the series stops here and a new one starts.
+     *
+     * Three things this has to get right, each of which is silent when it is wrong. The tail
+     * carries the original rule verbatim unless Olda actually changed the repeat field, so
+     * "every other Tuesday and Thursday" does not come back as "every week". A counted series
+     * hands the tail the count the head did not spend, so ten times stays ten times. And a cut
+     * at the series' own first occurrence is not a cut at all — there is nothing in front of it,
+     * so it is an edit of the whole series.
+     */
+    private suspend fun saveFollowing(d: EventDraft, occurrenceStart: Long): Long {
+        val eventId = requireNotNull(d.eventId) { "A series has to exist to be split" }
+        val series = loadDraft(eventId) ?: return save(d)
+        val raw = series.rawRrule
+        if (raw.isNullOrBlank()) return save(d)
+
+        val zone = ZoneId.systemDefault()
+        val occurrence = LocalDateTime.ofInstant(Instant.ofEpochMilli(occurrenceStart), zone)
+        if (occurrenceIsFirst(series.start, occurrence)) return save(d)
+
+        val before = countOf(raw)?.let { occurrencesBefore(eventId, series.start, occurrence) }
+        val tailRule = when {
+            // He changed the repeat itself, so the simple rule he chose is what he gets.
+            d.repeat != Repeat.fromRrule(raw) -> d.repeat.rrule
+            before != null -> withCount(raw, (countOf(raw)!! - before).coerceAtLeast(1))
+            else -> raw
+        }
+
+        return withContext(Dispatchers.IO) {
+            resolver.update(
+                ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
+                endingValues(series, truncatedRrule(raw, occurrence, zone)),
+                null,
+                null,
+            )
+            save(d.copy(eventId = null, rawRrule = tailRule, repeat = Repeat.fromRrule(tailRule)))
+        }
+    }
+
+    /**
+     * The values that end a series early: the new rule, and the times it already had.
+     *
+     * The times are sent again on purpose. The provider stores a rule changed on its own quite
+     * happily and then goes on handing out the occurrences it worked out before — the rule said
+     * `UNTIL` and nine occurrences still came back, for as long as anyone cared to look. Writing
+     * `DTSTART` with it is what makes it work the series out again.
+     */
+    private fun endingValues(series: EventDraft, rrule: String): ContentValues {
+        val zone = ZoneId.systemDefault()
+        val startMs = if (series.allDay) {
+            series.start.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        } else {
+            series.start.atZone(zone).toInstant().toEpochMilli()
+        }
+        val seconds = Duration.between(series.start, series.end).seconds.coerceAtLeast(60)
+        return ContentValues().apply {
+            put(Events.RRULE, rrule)
+            put(Events.DTSTART, startMs)
+            put(Events.EVENT_TIMEZONE, if (series.allDay) "UTC" else TimeZone.getDefault().id)
+            putNull(Events.DTEND)
+            put(
+                Events.DURATION,
+                if (series.allDay) "P${(seconds / 86_400L).coerceAtLeast(1)}D" else "P${seconds}S",
+            )
+        }
+    }
+
+    /** This occurrence and every later one, gone: the series is told to stop before it. */
+    private suspend fun endSeriesBefore(eventId: Long, occurrenceStart: Long) {
+        val series = loadDraft(eventId) ?: return
+        val raw = series.rawRrule
+        if (raw.isNullOrBlank()) {
+            delete(eventId)
+            return
+        }
+
+        val zone = ZoneId.systemDefault()
+        val occurrence = LocalDateTime.ofInstant(Instant.ofEpochMilli(occurrenceStart), zone)
+        // Nothing in front of it, so there is no series left to keep.
+        if (occurrenceIsFirst(series.start, occurrence)) {
+            delete(eventId)
+            return
+        }
+
+        withContext(Dispatchers.IO) {
+            resolver.update(
+                ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
+                endingValues(series, truncatedRrule(raw, occurrence, zone)),
+                null,
+                null,
+            )
+        }
+    }
+
+    /** How many occurrences the head of a split keeps, for a series that runs a fixed number. */
+    private suspend fun occurrencesBefore(
+        eventId: Long,
+        seriesStart: LocalDateTime,
+        occurrence: LocalDateTime,
+    ): Int = instances(seriesStart.toLocalDate(), occurrence.toLocalDate().plusDays(1))
+        .count { it.eventId == eventId && it.start < occurrence }
+
+    private fun requireOccurrence(occurrenceStart: Long?): Long =
+        requireNotNull(occurrenceStart) { "This scope is about one occurrence, which one?" }
 
     suspend fun save(d: EventDraft): Long = withContext(Dispatchers.IO) {
         val calendarId = requireNotNull(d.calendarId) { "No calendar selected" }
@@ -308,15 +450,62 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
             resolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, d.eventId), v, null, null)
             d.eventId
         }
-        resolver.delete(Reminders.CONTENT_URI, "${Reminders.EVENT_ID} = ?", arrayOf(id.toString()))
-        if (d.reminderMinutes >= 0) {
-            resolver.insert(Reminders.CONTENT_URI, ContentValues().apply {
-                put(Reminders.EVENT_ID, id)
-                put(Reminders.MINUTES, d.reminderMinutes)
-                put(Reminders.METHOD, Reminders.METHOD_ALERT)
-            })
-        }
+        writeReminder(id, d.reminderMinutes)
         id
+    }
+
+    /**
+     * What one occurrence of a series becomes: its own times and words, and no rule of its own.
+     *
+     * An exception row inherits its calendar from the series, so the calendar is not written
+     * here — and it never repeats, so it takes `DTEND` rather than the `DURATION` a recurring
+     * row needs.
+     */
+    private fun occurrenceValues(d: EventDraft): ContentValues {
+        val zone = ZoneId.systemDefault()
+        val (startMs, endMs, tzId) = if (d.allDay) {
+            val s = d.start.toLocalDate()
+            val e = maxOf(d.end.toLocalDate(), s).plusDays(1)
+            Triple(
+                s.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                e.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+                "UTC",
+            )
+        } else {
+            val s = d.start.atZone(zone).toInstant().toEpochMilli()
+            Triple(s, maxOf(d.end.atZone(zone).toInstant().toEpochMilli(), s), TimeZone.getDefault().id)
+        }
+        return ContentValues().apply {
+            put(Events.TITLE, d.title.trim())
+            put(Events.EVENT_LOCATION, d.location.trim())
+            put(Events.DESCRIPTION, d.description.trim())
+            put(Events.ALL_DAY, if (d.allDay) 1 else 0)
+            put(Events.DTSTART, startMs)
+            // Not `DTEND`: the provider refuses one outright — "Exceptions can't overwrite
+            // dtend" — because an exception is born from a series, and a series keeps its
+            // length as a duration. So the length goes the same way here.
+            put(
+                Events.DURATION,
+                if (d.allDay) "P${((endMs - startMs) / 86_400_000L).coerceAtLeast(1)}D"
+                else "P${((endMs - startMs) / 1000L).coerceAtLeast(60)}S",
+            )
+            put(Events.EVENT_TIMEZONE, tzId)
+            put(Events.HAS_ALARM, if (d.reminderMinutes >= 0) 1 else 0)
+        }
+    }
+
+    /** One reminder per event, rewritten whole: the provider has no notion of changing one. */
+    private fun writeReminder(eventId: Long, minutes: Int) {
+        resolver.delete(Reminders.CONTENT_URI, "${Reminders.EVENT_ID} = ?", arrayOf(eventId.toString()))
+        if (minutes < 0) return
+        resolver.insert(
+            Reminders.CONTENT_URI,
+            ContentValues().apply {
+                put(Reminders.EVENT_ID, eventId)
+                put(Reminders.MINUTES, minutes)
+                put(Reminders.METHOD, Reminders.METHOD_ALERT)
+            },
+        )
     }
 
     suspend fun delete(eventId: Long) = withContext(Dispatchers.IO) {

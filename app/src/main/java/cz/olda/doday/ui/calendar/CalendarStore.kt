@@ -88,6 +88,15 @@ class CalendarStore(private val source: EventSource) {
      * The Settings sheet's data: every calendar on the phone, and the choices to show against
      * them, re-seeded when the stored ones have gone stale.
      */
+    /**
+     * The phone's calendars, for a screen that only needs the list — the editor's picker.
+     *
+     * Also remembers their names, as the fuller read below does, since that is what the detail
+     * screen asks for later.
+     */
+    suspend fun calendars(): List<DeviceCalendar> = source.calendars()
+        .also { list -> names = list.associate { it.id to it.name } }
+
     suspend fun calendarsWithChoices(
         stored: CalendarChoices,
         configured: Boolean,

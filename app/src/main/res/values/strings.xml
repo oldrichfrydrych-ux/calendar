@@ -24,6 +24,20 @@
     <string name="month_previous">Předchozí měsíc</string>
     <string name="month_next">Další měsíc</string>
 
+    <!-- The editor sheet. -->
+    <string name="editor_title_new">Nová událost</string>
+    <string name="editor_line_hint">zítra v 15 porada</string>
+    <string name="editor_name">Název</string>
+    <string name="editor_from">Od</string>
+    <string name="editor_to">Do</string>
+    <string name="editor_all_day">Celý den</string>
+    <string name="editor_calendar">Kalendář</string>
+    <string name="editor_calendar_none">Nevybráno</string>
+    <string name="editor_place">Místo</string>
+    <string name="editor_notes">Poznámka</string>
+    <string name="editor_save">Uložit</string>
+    <string name="editor_failed">Uložení se nepovedlo</string>
+
     <!-- Den header. %1$d is a count of hours still free today. -->
     <string name="day_free_hours">%1$d h volno</string>
     <string name="today_pill">Dnes</string>

@@ -35,8 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.CompositionLocalProvider
+import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.data.EventWriter
 import cz.olda.doday.notify.ReminderEvent
+import cz.olda.doday.ui.calendar.rememberCalendarWriter
+import cz.olda.doday.ui.editor.EditorSheet
+import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
 import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
@@ -87,6 +92,7 @@ fun DoDayApp(
     navController: NavHostController = rememberNavController(),
     permission: CalendarPermissionState = rememberCalendarPermission(),
     store: CalendarStore = rememberCalendarStore(),
+    writer: EventWriter = rememberCalendarWriter(),
     settings: SettingsSource = rememberSettings(),
     choices: CalendarChoices? = rememberCalendarChoices(store, permission.granted, settings).value,
     notifications: NotificationPermissionState = rememberNotificationPermission(),
@@ -109,6 +115,14 @@ fun DoDayApp(
     var selectedDay by remember { mutableStateOf(LocalDate.now()) }
     // The sheet belongs to the shell, not to Agenda: it covers the floating bar too.
     var settingsOpen by remember { mutableStateOf(false) }
+    // So does the editor, for the same reason and because + lives in the bar.
+    var editorOpen by remember { mutableStateOf(false) }
+    // The phone's calendars for the editor's picker, read when it opens rather than held all
+    // the time, as the Settings sheet does it: calendars come and go.
+    var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
+    LaunchedEffect(editorOpen) {
+        if (editorOpen) calendars = runCatching { store.calendars() }.getOrDefault(calendars)
+    }
 
     // Which of Den, Týden and Měsíc the Kalendář tab is showing. Saveable, so it survives a
     // rotation and a trip to another tab, as `docs/design.md` asks.
@@ -292,8 +306,9 @@ fun DoDayApp(
                 }
                 navController.switchTab(destination)
             },
-            onAdd = { },
-            addEnabled = false,
+            // Live at last: it has been dimmed and inert since Phase 0, waiting for this sheet.
+            onAdd = { editorOpen = true },
+            addEnabled = true,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -307,6 +322,19 @@ fun DoDayApp(
             level = zoomedFrom ?: CalendarLevel.DEN
             zoomedFrom = null
         }
+
+        // Over the bar, like the Settings sheet, and fed the day Olda was looking at: the +
+        // button on Den means "something on this day", not "something today".
+        EditorSheet(
+            visible = editorOpen,
+            writer = writer,
+            calendars = calendars,
+            // The day Olda was looking at, or today when he was in Agenda.
+            prefill = prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
+            onDismiss = { editorOpen = false },
+            now = now,
+        )
+        BackHandler(enabled = editorOpen) { editorOpen = false }
 
         // Last in the box, so it covers the bar as well as the list.
         SettingsSheet(

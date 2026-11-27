@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarRepository
+import cz.olda.doday.data.EventWriter
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.SettingsStore
 
@@ -22,6 +23,19 @@ import cz.olda.doday.data.SettingsStore
 fun rememberCalendarStore(): CalendarStore {
     val context = LocalContext.current.applicationContext
     return remember(context) { CalendarStore(CalendarRepository(context)) }
+}
+
+/**
+ * The real calendar, for writing to.
+ *
+ * The same `CalendarRepository` the store reads through, handed out as an [EventWriter] so the
+ * screens that change things see only the three methods they need — and so a test can hand them
+ * a fake instead.
+ */
+@Composable
+fun rememberCalendarWriter(): EventWriter {
+    val context = LocalContext.current.applicationContext
+    return remember(context) { CalendarRepository(context) }
 }
 
 /** The real preferences, as the app's own default. */

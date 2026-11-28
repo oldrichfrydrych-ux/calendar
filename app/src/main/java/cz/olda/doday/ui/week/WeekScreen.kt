@@ -68,6 +68,7 @@ fun WeekScreen(
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     selectedWeek: LocalDate = today,
+    window: FreeWindow = FreeWindow.Default,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scope = rememberCoroutineScope()
@@ -84,6 +85,7 @@ fun WeekScreen(
             store = store,
             choices = choices,
             now = now,
+            window = window,
             onBack = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
             onForward = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
         )
@@ -95,6 +97,7 @@ fun WeekScreen(
                 choices = choices,
                 today = today,
                 onOpenDay = onOpenDay,
+                window = window,
                 contentPadding = contentPadding,
             )
         }
@@ -107,6 +110,7 @@ private fun WeekHeader(
     store: CalendarStore,
     choices: CalendarChoices?,
     now: LocalDateTime,
+    window: FreeWindow,
     onBack: () -> Unit,
     onForward: () -> Unit,
 ) {
@@ -125,8 +129,8 @@ private fun WeekHeader(
         store.changes().collect { instances = store.load(monday, monday.plusDays(7), choices) }
     }
 
-    val freeHours = remember(instances, days, now) {
-        freeMinutesOver(days, instances, now) / 60
+    val freeHours = remember(instances, days, now, window) {
+        freeMinutesOver(days, instances, now, window) / 60
     }
     val week = remember(monday) { monday.get(WeekFields.ISO.weekOfWeekBasedYear()) }
 
@@ -145,6 +149,7 @@ private fun WeekHeader(
                     stringResource(R.string.week_free_hours, freeHours),
                 style = DoDayType.small,
                 color = colors.textSecondary,
+                modifier = Modifier.testTag("week-free"),
             )
         }
         Arrow(Icons.Rounded.ChevronLeft, R.string.week_previous, onBack)
@@ -178,6 +183,7 @@ private fun WeekPage(
     choices: CalendarChoices?,
     today: LocalDate,
     onOpenDay: (LocalDate) -> Unit,
+    window: FreeWindow,
     contentPadding: PaddingValues,
 ) {
     val days = remember(monday) { weekOf(monday) }
@@ -199,14 +205,14 @@ private fun WeekPage(
         days.forEach { day ->
             DayBand(
                 day = day,
-                blocks = remember(instances, day) { bandBlocks(day, instances) },
+                blocks = remember(instances, day, window) { bandBlocks(day, instances, window) },
                 marks = remember(instances, day) { allDayMarks(day, instances) },
                 colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
                 onOpenDay = onOpenDay,
                 today = today,
             )
         }
-        HourAxis(window = FreeWindow.Default)
+        HourAxis(window = window)
     }
 }
 

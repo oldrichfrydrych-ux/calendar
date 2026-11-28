@@ -45,6 +45,7 @@ import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.format.czechCount
 import cz.olda.doday.ui.free.collapsed
+import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeDaysOver
 import cz.olda.doday.ui.holiday.HolidaySource
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
@@ -79,6 +80,7 @@ fun MonthScreen(
     onOpenEvent: (EventInstance, LocalDate) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     selectedMonth: LocalDate = today,
+    window: FreeWindow = FreeWindow.Default,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scope = rememberCoroutineScope()
@@ -101,6 +103,7 @@ fun MonthScreen(
             store = store,
             choices = choices,
             now = now,
+            window = window,
             onBack = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
             onForward = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
         )
@@ -204,6 +207,7 @@ private fun MonthHeader(
     store: CalendarStore,
     choices: CalendarChoices?,
     now: LocalDateTime,
+    window: FreeWindow,
     onBack: () -> Unit,
     onForward: () -> Unit,
 ) {
@@ -230,8 +234,8 @@ private fun MonthHeader(
 
     // Over the month's own days, never over the forty-two cells: December 2026 leads with two
     // days of November, and counting those would answer a question nobody asked.
-    val freeDays = remember(instances, days, choices, now) {
-        freeDaysOver(days, instances, choices ?: CalendarChoices.none, now)
+    val freeDays = remember(instances, days, choices, now, window) {
+        freeDaysOver(days, instances, choices ?: CalendarChoices.none, now, window)
     }
 
     Row(

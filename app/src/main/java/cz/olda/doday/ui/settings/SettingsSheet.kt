@@ -52,6 +52,11 @@ import cz.olda.doday.data.reseedIfStale
 import cz.olda.doday.data.seedChoices
 import cz.olda.doday.notify.ReminderNotifications
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.common.Choice
+import cz.olda.doday.ui.common.Picked
+import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.free.freeWindowOf
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.permission.NotificationPermissionState
 import cz.olda.doday.ui.permission.rememberNotificationPermission
@@ -61,6 +66,7 @@ import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 
 /**
  * Where Olda says which calendars Do-day shows and what colour each one wears.
@@ -90,6 +96,7 @@ fun SettingsSheet(
 
     var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
     var expanded by remember { mutableStateOf<Long?>(null) }
+    var picking by remember { mutableStateOf<Picking?>(null) }
 
     // The phone's list is read when the sheet opens, not held all the time: calendars come and
     // go with accounts, and this is the one screen where that matters.
@@ -100,6 +107,7 @@ fun SettingsSheet(
     LaunchedEffect(visible) {
         if (!visible) {
             expanded = null
+            picking = null
             return@LaunchedEffect
         }
         val now = settings.settings.first()
@@ -131,6 +139,13 @@ fun SettingsSheet(
                     calendarsConfigured = true,
                 )
             }
+        }
+    }
+
+    /** The same read-change-write as [changeChoices]: two taps in a row must not lose one. */
+    fun changeWindow(change: (FreeWindow) -> FreeWindow) {
+        scope.launch {
+            settings.update { stored -> stored.copy(freeWindow = change(stored.freeWindow)) }
         }
     }
 
@@ -211,6 +226,48 @@ fun SettingsSheet(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
+                SectionLabel(stringResource(R.string.settings_free_time))
+                // The one setting that can make every figure in the app nonsense, so the
+                // hours on offer are only the ones that leave a day worth counting: whole
+                // hours, and an end at least two of them after the start.
+                val window = current?.freeWindow ?: FreeWindow.Default
+                Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Picked(
+                        label = stringResource(R.string.settings_window_from),
+                        value = DayFormats.time(window.start),
+                        tag = "settings-window-from",
+                        open = picking == Picking.FROM,
+                        onOpen = { picking = if (picking == Picking.FROM) null else Picking.FROM },
+                    ) {
+                        for (hour in 0..LAST_START_HOUR) {
+                            Choice(DayFormats.time(LocalTime.of(hour, 0)), "window-from-$hour") {
+                                changeWindow { freeWindowOf(hour, it.end.hour) }
+                                picking = null
+                            }
+                        }
+                    }
+                    Picked(
+                        label = stringResource(R.string.settings_window_to),
+                        value = DayFormats.time(window.end),
+                        tag = "settings-window-to",
+                        open = picking == Picking.TO,
+                        onOpen = { picking = if (picking == Picking.TO) null else Picking.TO },
+                    ) {
+                        for (hour in (window.start.hour + SHORTEST_DAY_HOURS)..LAST_END_HOUR) {
+                            Choice(DayFormats.time(LocalTime.of(hour, 0)), "window-to-$hour") {
+                                changeWindow { freeWindowOf(it.start.hour, hour) }
+                                picking = null
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_window_hint),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                )
+
                 SectionLabel(stringResource(R.string.settings_reminders))
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
@@ -244,6 +301,18 @@ fun SettingsSheet(
         }
     }
 }
+
+/** Which hour list is open; one at a time, so the sheet never grows two of them. */
+private enum class Picking { FROM, TO }
+
+/** The latest hour a day may begin at and still leave [SHORTEST_DAY_HOURS] of itself. */
+private const val LAST_START_HOUR = 21
+
+/** The latest it may end at, so a window always sits inside one day. */
+private const val LAST_END_HOUR = 23
+
+/** A day shorter than this says nothing about free time. */
+private const val SHORTEST_DAY_HOURS = 2
 
 @Composable
 private fun SectionLabel(text: String) {

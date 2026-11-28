@@ -57,6 +57,7 @@ import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.InboxSource
 import cz.olda.doday.ui.calendar.rememberInbox
+import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
@@ -174,6 +175,11 @@ fun DoDayApp(
             }
         }
     }
+
+    // The hours Olda counts, read once here and handed down: the three levels must not each
+    // read it for themselves, or two of them will disagree about the same week.
+    val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
+    val window = stored?.freeWindow ?: FreeWindow.Default
 
     // What has been captured without a calendar, and the one being opened back into the sheet.
     val captured by inbox.items.collectAsState(emptyList())
@@ -331,6 +337,7 @@ fun DoDayApp(
                                     // Den is arriving, not being scrolled: it keeps its header.
                                     slimming.reset()
                                 },
+                                window = window,
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             )
                             CalendarLevel.MESIC -> MonthScreen(
@@ -347,6 +354,7 @@ fun DoDayApp(
                                     slimming.reset()
                                 },
                                 onOpenEvent = { event, day -> navController.openEvent(event, day) },
+                                window = window,
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             )
                             CalendarLevel.DEN ->
@@ -360,6 +368,7 @@ fun DoDayApp(
                             onDayChange = { selectedDay = it },
                             slim = slimming.slim,
                             holidays = holidays,
+                            window = window,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             onResize = { instance, end ->
                                 val request = Resizing(instance, end)

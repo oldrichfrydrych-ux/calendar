@@ -21,6 +21,8 @@ import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.free.freeWindowOf
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
@@ -80,6 +82,7 @@ class WeekScreenTest {
     private fun week(
         events: List<EventInstance> = emptyList(),
         at: LocalDateTime = now,
+        window: FreeWindow = FreeWindow.Default,
         onOpenDay: (LocalDate) -> Unit = {},
         fontScale: Float = 1f,
         source: FakeEventSource = FakeEventSource(
@@ -97,6 +100,7 @@ class WeekScreenTest {
                 now = at,
                 selectedWeek = monday,
                 onOpenDay = onOpenDay,
+                window = window,
             )
         }
         }
@@ -115,6 +119,13 @@ class WeekScreenTest {
         week(listOf(event(1, monday, 16, 2)))
 
         rule.onNodeWithText("110 h volna", substring = true).assertIsDisplayed()
+    }
+
+    /** Seven days of eighteen, less the same two: the window is the whole of this number. */
+    @Test fun aWiderWindowCountsMoreFreeHours() {
+        week(listOf(event(1, monday, 16, 2)), window = freeWindowOf(5, 23))
+
+        rule.onNodeWithText("124 h volna", substring = true).assertIsDisplayed()
     }
 
     @Test fun aPastWeekHasNoFreeHours() {

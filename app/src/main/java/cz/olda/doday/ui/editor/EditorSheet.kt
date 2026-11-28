@@ -52,6 +52,8 @@ import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventWriter
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.Repeat
+import cz.olda.doday.ui.common.Choice
+import cz.olda.doday.ui.common.Picked
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.theme.DoDayShape
@@ -337,58 +339,6 @@ fun EditorSheet(
 
 /** Which of the three pickers is open; one at a time, so the sheet never grows two lists. */
 private enum class Picking { REPEAT, REMINDER, CALENDAR }
-
-/** A field whose value is chosen from a short list that unfolds under it. */
-@Composable
-private fun Picked(
-    label: String,
-    value: String,
-    tag: String,
-    open: Boolean,
-    onOpen: () -> Unit,
-    choices: @Composable () -> Unit,
-) {
-    val colors = LocalDoDayColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(tag)
-            .clip(DoDayShape.row)
-            .clickable(role = Role.Button, onClick = onOpen)
-            // Merged on purpose: the row is the thing a finger hits and the thing a test asks
-            // what it says, and a row that does not merge gives up its children's words.
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = DoDayType.bodySoft,
-            color = colors.textSecondary,
-            modifier = Modifier.weight(1f),
-        )
-        Text(text = value, style = DoDayType.body, color = colors.text)
-    }
-    if (open) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { choices() }
-    }
-}
-
-@Composable
-private fun Choice(text: String, tag: String, onPick: () -> Unit) {
-    val colors = LocalDoDayColors.current
-    Text(
-        text = text,
-        style = DoDayType.bodySoft,
-        color = colors.text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(tag)
-            .clip(DoDayShape.row)
-            .clickable(role = Role.Button, onClick = onPick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    )
-}
 
 /** A reminder's words, with its number in them when it has one. */
 @Composable

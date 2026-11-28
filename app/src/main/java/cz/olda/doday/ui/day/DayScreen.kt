@@ -40,6 +40,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.motion.dayKey
@@ -95,6 +96,7 @@ fun DayScreen(
     onDayChange: (LocalDate) -> Unit = {},
     slim: Boolean = false,
     holidays: Map<LocalDate, String> = emptyMap(),
+    window: FreeWindow = FreeWindow.Default,
     /** A dragged edge, reported as the event's new end on the day it was dragged. */
     onResize: (EventInstance, LocalDateTime) -> Unit = { _, _ -> },
 ) {
@@ -133,6 +135,7 @@ fun DayScreen(
                     today = today,
                     now = now,
                     holiday = holidays[current],
+                    window = window,
                     onToday = { onDayChange(today) },
                 )
                 WeekStrip(
@@ -163,7 +166,7 @@ fun DayScreen(
  * The day by name, the month and what is left of it, and the way back to today.
  *
  * The free-hours figure is the same arithmetic the Week and Month headers show, at one day:
- * the window from the clock to 22:00 less what is booked over it. Time that has gone is not
+ * the window from the clock to its end less what is booked over it. Time that has gone is not
  * free, so the number falls through the day rather than being a property of the date.
  */
 @Composable
@@ -174,6 +177,7 @@ private fun DayHeader(
     today: LocalDate,
     now: LocalTime,
     holiday: String?,
+    window: FreeWindow,
     onToday: () -> Unit,
 ) {
     val colors = LocalDoDayColors.current
@@ -185,8 +189,8 @@ private fun DayHeader(
     }
     // The clock arrives as today's date and the time, rather than being read again here, so the
     // figure cannot disagree with the now line drawn from the same two values.
-    val freeHours = remember(instances, day, today, now) {
-        freeMinutesOn(day, instances, LocalDateTime.of(today, now)) / 60
+    val freeHours = remember(instances, day, today, now, window) {
+        freeMinutesOn(day, instances, LocalDateTime.of(today, now), window) / 60
     }
 
     Row(

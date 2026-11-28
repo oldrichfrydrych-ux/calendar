@@ -119,6 +119,10 @@
     <!-- The Settings sheet. -->
     <string name="settings_title">Nastavení</string>
     <string name="settings_calendars">Kalendáře</string>
+    <string name="settings_free_time">Volný čas</string>
+    <string name="settings_window_from">Den začíná</string>
+    <string name="settings_window_to">Den končí</string>
+    <string name="settings_window_hint">V těchto hodinách Do-day počítá volný čas a kreslí pruhy v Týdnu</string>
     <string name="settings_reminders">Připomenutí</string>
     <string name="settings_reminders_body">Do-day sám upozorní na události s připomenutím</string>
     <string name="settings_color">Barva kalendáře</string>

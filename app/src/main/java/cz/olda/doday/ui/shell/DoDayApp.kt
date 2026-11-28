@@ -317,7 +317,6 @@ fun DoDayApp(
         capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
     }
 
-    CompositionLocalProvider(LocalDropTarget provides dropTarget) {
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
       // the app writes may sit under the clock. The bar below keeps its own inset.
@@ -332,7 +331,13 @@ fun DoDayApp(
             // The outer layout a shared element needs: a row tapped in Agenda and the detail
             // screen it opens are the same thing to Compose, so one grows into the other.
             SharedTransitionLayout {
-                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                CompositionLocalProvider(
+                    LocalSharedTransitionScope provides this,
+                    // Provided here rather than around the whole shell: the screens inside the
+                    // NavHost are the only things that register a drop target, and wrapping the
+                    // shell put three hundred lines one indent out of step with their braces.
+                    LocalDropTarget provides dropTarget,
+                ) {
             NavHost(
                 navController = navController,
                 startDestination = Destination.start.route,
@@ -690,7 +695,6 @@ fun DoDayApp(
             notifications = notifications,
         )
         BackHandler(enabled = settingsOpen) { settingsOpen = false }
-    }
     }
 }
 

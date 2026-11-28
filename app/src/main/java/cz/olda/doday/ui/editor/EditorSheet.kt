@@ -95,7 +95,15 @@ fun EditorSheet(
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
-    val state = rememberEditorState(prefill, now, editing, defaultReminderMinutes)
+    // The clock and the prefill, frozen for the life of one opening.
+    //
+    // The shell keeps `now` current to the minute so the now line can move, and `prefill` is
+    // derived from it, so it turns with the hour. Both were keys of the editor's state: the turn
+    // of a minute built a fresh one and the sheet quietly forgot what Olda had typed into it.
+    // The parser still reads "zítra" against the clock the sheet opened at, which is the clock
+    // he was looking at when he typed.
+    val opened = remember(visible, editing) { prefill to now }
+    val state = rememberEditorState(opened.first, opened.second, editing, defaultReminderMinutes)
     val focus = LocalFocusManager.current
     var picking by remember { mutableStateOf<Picking?>(null) }
     var failed by remember { mutableStateOf(false) }

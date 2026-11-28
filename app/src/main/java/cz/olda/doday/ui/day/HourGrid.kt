@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,6 +75,8 @@ fun HourGrid(
     modifier: Modifier = Modifier,
     /** Reports the new end in minutes from midnight once the finger lifts. */
     onResize: (EventInstance, Int) -> Unit = { _, _ -> },
+    /** A long press on the grid itself, as minutes from midnight, snapped. */
+    onPickTime: (Int) -> Unit = {},
 ) {
     // Which event is being dragged and where its end is now; null when nobody is dragging.
     var dragging by remember { mutableStateOf<Pair<Long, Int>?>(null) }
@@ -84,7 +87,20 @@ fun HourGrid(
     // The hour labels live in this column, so it has to grow when the text does.
     val gutter = scaledWidth(GutterWidth, density.fontScale)
 
-    Box(modifier = modifier.fillMaxWidth().height(HourHeight * 24)) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(HourHeight * 24)
+            .testTag("hour-grid")
+            // On the grid's own background, above the capsules in the tree but below them for
+            // touch: a capsule's own clickable consumes the down on the main pass, so a long
+            // press inside an event never reaches here and never makes a second event.
+            .pointerInput(hourPx) {
+                detectTapGestures(
+                    onLongPress = { at -> minuteAtY(at.y, hourPx)?.let(onPickTime) },
+                )
+            },
+    ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(HourHeight * 24)) {
             val left = with(density) { gutter.toPx() }
             for (hour in 0..24) {

@@ -99,6 +99,8 @@ fun DayScreen(
     window: FreeWindow = FreeWindow.Default,
     /** A dragged edge, reported as the event's new end on the day it was dragged. */
     onResize: (EventInstance, LocalDateTime) -> Unit = { _, _ -> },
+    /** A long press on the grid, as the instant it was pressed at. */
+    onPickTime: (LocalDateTime) -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
@@ -157,6 +159,7 @@ fun DayScreen(
                 onOpenEvent = onOpenEvent,
                 contentPadding = contentPadding,
                 onResize = onResize,
+                onPickTime = onPickTime,
             )
         }
     }
@@ -240,6 +243,7 @@ private fun DayPage(
     onOpenEvent: (EventInstance, LocalDate) -> Unit,
     contentPadding: PaddingValues,
     onResize: (EventInstance, LocalDateTime) -> Unit,
+    onPickTime: (LocalDateTime) -> Unit,
 ) {
     val colors = LocalDoDayColors.current
     // As in Agenda: what the store already has, so a page swiped back to is drawn at once.
@@ -300,6 +304,7 @@ private fun DayPage(
             onOpenEvent = onOpenEvent,
             modifier = Modifier.padding(end = 16.dp),
             // Minutes from midnight on this page's own day, which is the day that was dragged.
+            onPickTime = { minute -> onPickTime(LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong())) },
             onResize = { instance, endMinute ->
                 onResize(
                     instance,

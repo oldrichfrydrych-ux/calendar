@@ -191,6 +191,10 @@ fun DoDayApp(
     val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
     val window = stored?.freeWindow ?: FreeWindow.Default
 
+    // A time Olda pointed at - a long press on the grid, or the + dropped on it - which the
+    // sheet opens on. Null when he came in by the button, where the day is the whole guess.
+    var droppedAt by remember { mutableStateOf<LocalDateTime?>(null) }
+
     // What has been captured without a calendar, and the one being opened back into the sheet.
     val captured by inbox.items.collectAsState(emptyList())
     var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
@@ -227,6 +231,9 @@ fun DoDayApp(
         editorOpen = false
         editing = null
         capturedItem = null
+        // Cleared with the rest, or the next + would open on a time he pointed at once and
+        // left behind - which is how a captured Inbox line was lost in Phase 3.
+        droppedAt = null
     }
     LaunchedEffect(editing?.eventId, editing?.beginMillis) {
         val wanted = editing ?: return@LaunchedEffect
@@ -380,6 +387,12 @@ fun DoDayApp(
                             holidays = holidays,
                             window = window,
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            // A long press on the grid: the sheet opens on that time, with
+                            // nothing written until he saves.
+                            onPickTime = { at ->
+                                droppedAt = at
+                                editorOpen = true
+                            },
                             onResize = { instance, end ->
                                 val request = Resizing(instance, end)
                                 // A series asks which occurrences, after the finger has
@@ -492,6 +505,7 @@ fun DoDayApp(
             calendars = calendars,
             // The day Olda was looking at, or today when he was in Agenda.
             prefill = editing?.draft?.start
+                ?: droppedAt
                 ?: capturedItem?.wishedFor
                 ?: prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
             onDismiss = { closeEditor() },

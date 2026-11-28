@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -29,6 +30,8 @@ import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import cz.olda.doday.ui.week.weekOf
+import java.time.LocalDate
 import java.time.LocalTime
 
 /**
@@ -70,6 +73,16 @@ class DragAddTest {
     private fun den() {
         shell()
         rule.onNodeWithTag("tab-CALENDAR").performClick()
+        rule.waitForIdle()
+    }
+
+    /** Týden, waited for: the level change is an `AnimatedContent` and the bands arrive late. */
+    private fun tyden() {
+        den()
+        rule.onNodeWithTag("level-TYDEN").performClick()
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithTag("screen-week").fetchSemanticsNodes().isNotEmpty()
+        }
         rule.waitForIdle()
     }
 
@@ -134,6 +147,46 @@ class DragAddTest {
 
         rule.onNodeWithTag("screen-editor").assertExists()
         rule.onNodeWithTag("drag-ghost").assertDoesNotExist()
+    }
+
+    /** A band is sixteen hours in a thumb's width, so it speaks in whole hours. */
+    @Test fun draggingThePlusOntoABandOpensTheEditorAtThatHour() {
+        tyden()
+        val from = plusCentre()
+        val wednesday = weekOf(LocalDate.now())[2]
+        val band = rule.onNodeWithTag("band-$wednesday").getBoundsInRoot()
+
+        rule.onRoot().performTouchInput {
+            down(Offset(from.x.toPx(), from.y.toPx()))
+            advanceEventTime(longPress)
+            moveTo(Offset(((band.left + band.right) / 2).toPx(), ((band.top + band.bottom) / 2).toPx()))
+            up()
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("screen-editor").assertExists()
+        rule.onNodeWithTag("editor-start-date").assertTextContains(DayFormats.dayHeader(wednesday))
+        rule.onNodeWithTag("editor-start-time").assertTextContains(":00", substring = true)
+    }
+
+    /** The four dp between two bands is not a time. */
+    @Test fun draggingOntoTheGapBetweenBandsOpensNothing() {
+        tyden()
+        val from = plusCentre()
+        val week = weekOf(LocalDate.now())
+        val first = rule.onNodeWithTag("band-${week[0]}").getBoundsInRoot()
+        val second = rule.onNodeWithTag("band-${week[1]}").getBoundsInRoot()
+        val gap = (first.bottom + second.top) / 2
+
+        rule.onRoot().performTouchInput {
+            down(Offset(from.x.toPx(), from.y.toPx()))
+            advanceEventTime(longPress)
+            moveTo(Offset(((first.left + first.right) / 2).toPx(), gap.toPx()))
+            up()
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("screen-editor").assertDoesNotExist()
     }
 
     @Test fun draggingOntoAgendaOpensNothing() {

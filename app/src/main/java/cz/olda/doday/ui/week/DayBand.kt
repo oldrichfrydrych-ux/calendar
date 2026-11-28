@@ -19,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -72,6 +75,8 @@ fun DayBand(
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    /** Where this band's own time track ended up, in root coordinates. */
+    onTrackPlaced: (Rect) -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -145,6 +150,9 @@ fun DayBand(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .padding(vertical = 4.dp)
+                // The track starts after the label and the marks slot, and both grow with the
+                // font, so where it is can only be reported rather than worked out from outside.
+                .onGloballyPositioned { onTrackPlaced(it.boundsInRoot()) }
                 .background(colors.surface, DoDayShape.capsule(bandHeight)),
         ) { measurables, constraints ->
             val width = constraints.maxWidth

@@ -31,7 +31,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.ui.shell.Drop
+import cz.olda.doday.ui.shell.LocalDropTarget
+import java.time.LocalTime
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
@@ -198,6 +204,25 @@ private fun WeekPage(
         store.changes().collect { instances = store.load(monday, monday.plusDays(7), choices) }
     }
 
+    // Where each band's time track is, so a dropped + can be told which day and which hour it
+    // landed on. One entry per day of this week; a band that has not been placed yet has none.
+    val tracks = remember(monday) { mutableStateMapOf<LocalDate, Rect>() }
+    val target = LocalDropTarget.current
+    DisposableEffect(target, monday, window, tracks) {
+        target.register(monday) { at ->
+            val (day, track) = tracks.entries
+                .firstOrNull { (_, rect) -> rect.contains(at) }
+                ?.let { it.key to it.value }
+                ?: return@register null
+            val minute = minuteOnBand(at.x, track.left, track.width, window) ?: return@register null
+            Drop(
+                at = LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong()),
+                bounds = track,
+            )
+        }
+        onDispose { target.unregister(monday) }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -210,6 +235,7 @@ private fun WeekPage(
                 colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
                 onOpenDay = onOpenDay,
                 today = today,
+                onTrackPlaced = { tracks[day] = it },
             )
         }
         HourAxis(window = window)

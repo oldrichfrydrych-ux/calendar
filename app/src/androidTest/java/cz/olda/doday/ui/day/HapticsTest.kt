@@ -99,10 +99,21 @@ class HapticsTest {
         return ticks
     }
 
-    /** The middle of the visible grid, in root coordinates. */
+    /**
+     * The middle of a quarter-hour cell near the middle of the visible grid.
+     *
+     * Not simply the middle of the grid: that can land a minute from a quarter's edge, where a
+     * two-dp jiggle crosses it and the "does not tick" test becomes a coin toss.
+     */
     private fun onTheGrid(): Offset {
-        val seen = rule.onNodeWithTag("hour-grid").getBoundsInRoot()
-        return Offset(((seen.left + seen.right) / 2).value, ((seen.top + seen.bottom) / 2).value)
+        val grid = rule.onNodeWithTag("hour-grid-${LocalDate.now()}")
+        val top = grid.getUnclippedBoundsInRoot().top
+        val seen = grid.getBoundsInRoot()
+        // The first whole hour line below the visible top: a two-dp jiggle there is under two
+        // minutes, and the nearest quarter is seven and a half away.
+        val hours = ((seen.top - top) / HourHeight).toInt() + 1
+        val y = top + HourHeight * hours
+        return Offset(((seen.left + seen.right) / 2).value, y.value)
     }
 
     private fun plusCentre(): Offset {

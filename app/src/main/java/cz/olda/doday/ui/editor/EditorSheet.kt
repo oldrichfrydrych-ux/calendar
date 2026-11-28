@@ -287,7 +287,7 @@ fun EditorSheet(
                     allDay = state.allDay,
                     tag = "editor-end",
                 ) { picked ->
-                    state.end = movedEnd(state.start, picked)
+                    state.end = movedEnd(state.start, state.end, picked)
                 }
 
                 Row(

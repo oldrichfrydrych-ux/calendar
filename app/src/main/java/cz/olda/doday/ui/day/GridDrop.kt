@@ -1,8 +1,5 @@
 package cz.olda.doday.ui.day
 
-/** Minutes in a day, which is where the grid stops. */
-private const val MINUTES_IN_A_DAY = 24 * 60
-
 /**
  * Which minute of the day a point [y] pixels down the grid is, or null when it is not on the
  * grid at all.

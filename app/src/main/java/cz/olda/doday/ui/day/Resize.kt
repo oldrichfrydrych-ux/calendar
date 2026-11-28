@@ -5,8 +5,8 @@ import cz.olda.doday.data.EventInstance
 /** The grain Olda's calendar is actually written in. */
 const val SNAP_MINUTES = 15
 
-/** Minutes in a day, which is where the grid stops. */
-private const val MINUTES_IN_A_DAY = 24 * 60
+/** Minutes in a day, which is where both the grid and the resize stop. */
+internal const val MINUTES_IN_A_DAY = 24 * 60
 
 /**
  * Where a dragged bottom edge lands, in minutes from midnight.

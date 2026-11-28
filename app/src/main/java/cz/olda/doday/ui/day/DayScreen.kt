@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.ui.shell.Drop
@@ -166,6 +167,7 @@ fun DayScreen(
                 contentPadding = contentPadding,
                 onResize = onResize,
                 onPickTime = onPickTime,
+                settled = pagerState.settledPage == page,
             )
         }
     }
@@ -250,6 +252,8 @@ private fun DayPage(
     contentPadding: PaddingValues,
     onResize: (EventInstance, LocalDateTime) -> Unit,
     onPickTime: (LocalDateTime) -> Unit,
+    /** Whether the pager has settled on this page; only that one answers a dropped +. */
+    settled: Boolean,
 ) {
     val colors = LocalDoDayColors.current
     // As in Agenda: what the store already has, so a page swiped back to is drawn at once.
@@ -307,20 +311,29 @@ private fun DayPage(
         // and a level change composes Den beside Týden, so a page leaving must not clear a slot
         // it no longer holds — that is how the first drop after a swipe lands on yesterday.
         val target = LocalDropTarget.current
-        var gridInRoot by remember { mutableStateOf(Rect.Zero) }
-        DisposableEffect(target, day, gridInRoot, hourPx) {
-            target.register(day) { at ->
-                if (!gridInRoot.contains(at)) return@register null
-                val minute = minuteAtY(at.y - gridInRoot.top, hourPx) ?: return@register null
-                Drop(
-                    at = LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong()),
-                    bounds = Rect(
-                        left = gridInRoot.left,
-                        top = gridInRoot.top + minute / 60f * hourPx,
-                        right = gridInRoot.right,
-                        bottom = gridInRoot.top + (minute / 60f + 1f) * hourPx,
-                    ),
-                )
+        // Two different things, and conflating them cost twelve hours. `boundsInRoot` is
+        // *clipped*: inside a scroll its top is the top of the visible viewport, not the grid's
+        // own midnight. So the rectangle says what can be hit, and the unclipped position says
+        // what time a point is.
+        var gridSeen by remember { mutableStateOf(Rect.Zero) }
+        var gridTop by remember { mutableStateOf(0f) }
+        // Not keyed on the bounds: they change on every frame of a scroll, and re-registering
+        // mid-swipe is how the departing page came to own the slot and then dispose of it.
+        DisposableEffect(target, day, hourPx, settled) {
+            if (settled) {
+                target.register(day) { at ->
+                    if (!gridSeen.contains(at)) return@register null
+                    val minute = minuteAtY(at.y - gridTop, hourPx) ?: return@register null
+                    Drop(
+                        at = LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong()),
+                        bounds = Rect(
+                            left = gridSeen.left,
+                            top = gridTop + minute / 60f * hourPx,
+                            right = gridSeen.right,
+                            bottom = gridTop + (minute / 60f + 1f) * hourPx,
+                        ),
+                    )
+                }
             }
             onDispose { target.unregister(day) }
         }
@@ -333,7 +346,10 @@ private fun DayPage(
             onOpenEvent = onOpenEvent,
             modifier = Modifier
                 .padding(end = 16.dp)
-                .onGloballyPositioned { gridInRoot = it.boundsInRoot() },
+                .onGloballyPositioned {
+                    gridSeen = it.boundsInRoot()
+                    gridTop = it.positionInRoot().y
+                },
             // Minutes from midnight on this page's own day, which is the day that was dragged.
             onPickTime = { minute -> onPickTime(LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong())) },
             onResize = { instance, endMinute ->

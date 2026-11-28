@@ -35,15 +35,17 @@ fun movedStart(
 ): Pair<LocalDateTime, LocalDateTime> = to to to.plus(Duration.between(start, end))
 
 /**
- * Where an end picked as [to] actually lands, given [start].
+ * Where an end picked as [to] actually lands, given [start] and the [end] it has now.
  *
  * Three rules, in order. A date before the start's is a date he cannot have meant, so the time
  * he picked is kept and the day becomes the start's. A time that still lands at or before the
  * start rolls to the next day, but only if that makes an event shorter than
- * [LONGEST_ROLLED_HOURS] — otherwise it was a slip and the end sits one snap after the start,
- * which is the shortest thing an event is allowed to be.
+ * [LONGEST_ROLLED_HOURS]. Otherwise the pick was a slip — and refusing it has to leave the event
+ * he already had alone: this returned one snap after the start until the branch review pointed
+ * out that a mis-picked end then turned a 09:00–17:00 block into 09:00–09:15, refusing the pick
+ * and destroying the event in the same breath.
  */
-fun movedEnd(start: LocalDateTime, to: LocalDateTime): LocalDateTime {
+fun movedEnd(start: LocalDateTime, end: LocalDateTime, to: LocalDateTime): LocalDateTime {
     val sameDay = if (to.toLocalDate() < start.toLocalDate()) {
         LocalDateTime.of(start.toLocalDate(), to.toLocalTime())
     } else {
@@ -53,7 +55,10 @@ fun movedEnd(start: LocalDateTime, to: LocalDateTime): LocalDateTime {
 
     val rolled = sameDay.plusDays(1)
     val rolledIsAnEvening = Duration.between(start, rolled) <= Duration.ofHours(LONGEST_ROLLED_HOURS)
-    return if (rolledIsAnEvening) rolled else start.plusMinutes(SNAP_MINUTES.toLong())
+    if (rolledIsAnEvening) return rolled
+    // The pick is refused, so the event keeps the end it had — unless that was already at or
+    // before the start, in which case the shortest an event may be.
+    return maxOf(end, start.plusMinutes(SNAP_MINUTES.toLong()))
 }
 
 /**
@@ -64,7 +69,10 @@ fun movedEnd(start: LocalDateTime, to: LocalDateTime): LocalDateTime {
  */
 fun allDayEnd(start: LocalDateTime, end: LocalDateTime): LocalDateTime =
     if (Duration.between(start, end) < Duration.ofDays(1)) {
-        LocalDateTime.of(start.toLocalDate(), end.toLocalTime())
+        // Never before the start: pulling 01:00 back onto the start's own day left the sheet
+        // reading "od 22:00 do 01:00", and turning all-day off again saved a zero-length event
+        // over the real one.
+        maxOf(start, LocalDateTime.of(start.toLocalDate(), end.toLocalTime()))
     } else {
         end
     }

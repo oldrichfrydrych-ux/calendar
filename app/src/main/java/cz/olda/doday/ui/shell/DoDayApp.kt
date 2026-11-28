@@ -1,5 +1,7 @@
 package cz.olda.doday.ui.shell
 
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -25,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.ui.day.HourHeight
@@ -112,10 +113,10 @@ import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
 
-/** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 /** The tick a snapped step makes: the one Compose has everywhere, not a vibration of our own. */
 private val Tick = HapticFeedbackType.TextHandleMove
 
+/** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight
 private val GhostWidth = 220.dp
 
@@ -220,6 +221,8 @@ fun DoDayApp(
     var grownFrom by remember { mutableStateOf<Offset?>(null) }
     // The last time the ghost was told about, so a tick is one per step and not one per frame.
     var ticked by remember { mutableStateOf<LocalDateTime?>(null) }
+    // Whether the finger ever moved after picking the + up.
+    var carried by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val dropTarget = remember { DropTarget() }
 
@@ -306,6 +309,13 @@ fun DoDayApp(
     }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
+
+    // Built once per captured item, not per clock tick: an item with no wished-for day falls
+    // back to a prefill derived from `now`, which turns with the hour - and a draft that changes
+    // re-keys the editor's whole state, which is the bug Task 3 fixed surviving on one path.
+    val capturedDraft = remember(capturedItem, selected) {
+        capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
+    }
 
     CompositionLocalProvider(LocalDropTarget provides dropTarget) {
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
@@ -520,11 +530,13 @@ fun DoDayApp(
             onPlaced = { centre -> plusCentre = centre },
             onDragStart = { at ->
                 dragging = at
+                carried = false
                 ticked = dropTarget.drop(at)?.at
             },
             onDrag = { delta ->
                 val moved = dragging?.plus(delta) ?: return@FloatingBar
                 dragging = moved
+                carried = true
                 // One tick per snapped step, as `docs/design.md` has asked since Phase 2 and
                 // nothing has ever done: the ghost has arrived somewhere new, so the thumb is
                 // told. Silent while the finger moves inside the same quarter of an hour.
@@ -535,14 +547,28 @@ fun DoDayApp(
             onDragEnd = {
                 // Whatever is on screen decides what the point meant; nothing registered means
                 // nothing accepts it, and the ghost simply goes.
-                dragging?.let { at ->
-                    dropTarget.drop(at)?.let { drop ->
-                        droppedAt = drop.at
-                        grownFrom = at
+                // Only if the + was actually carried somewhere. A long press that never moved
+                // is him changing his mind, and Compose reports that as an ordinary end on this
+                // phone - so asking what was under the + itself gave him an event at whatever
+                // hour the floating bar happened to be over.
+                if (carried) {
+                    dragging?.let { at ->
+                        dropTarget.drop(at)?.let { drop ->
+                            droppedAt = drop.at
+                            grownFrom = at
+                            editorOpen = true
+                        }
                     }
                 }
-                if (droppedAt != null) editorOpen = true
                 dragging = null
+                ticked = null
+            },
+            // Picked up and put down without moving: he changed his mind. The ghost goes and
+            // nothing is committed — asking what was under the + itself gave him an event at
+            // whatever hour the bar happened to be floating over.
+            onDragCancel = {
+                dragging = null
+                ticked = null
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -559,19 +585,29 @@ fun DoDayApp(
         }
 
         // The + being carried, drawn in the shell's own overlay because it travels across
-        // screens the bar knows nothing about. Under the finger with no spring: a dragged thing
-        // is held, not chased.
+        // screens the bar knows nothing about. On Quick, which at 1500 stiffness is under the
+        // finger rather than chasing it, and which is what makes the fifteen-minute snap a
+        // movement instead of a jump — `docs/design.md` → Motion asks for exactly that.
         dragging?.let { at ->
             val ghost = dropTarget.drop(at)
+            val density = LocalDensity.current
+            val wanted = remember(at, ghost) {
+                with(density) {
+                    IntOffset(
+                        (ghost?.bounds?.left ?: (at.x - GhostWidth.toPx() / 2f)).roundToInt(),
+                        (ghost?.bounds?.top ?: (at.y - GhostHeight.toPx() / 2f)).roundToInt(),
+                    )
+                }
+            }
+            val placed by animateIntOffsetAsState(
+                targetValue = wanted,
+                animationSpec = Motion.quick(IntOffset.VisibilityThreshold),
+                label = "ghost",
+            )
             Box(
                 modifier = Modifier
                     .testTag("drag-ghost")
-                    .offset {
-                        IntOffset(
-                            (ghost?.bounds?.left ?: (at.x - GhostWidth.toPx() / 2f)).roundToInt(),
-                            (ghost?.bounds?.top ?: (at.y - GhostHeight.toPx() / 2f)).roundToInt(),
-                        )
-                    }
+                    .offset { placed }
                     .size(
                         width = ghost?.let { with(LocalDensity.current) { it.bounds.width.toDp() } }
                             ?: GhostWidth,
@@ -598,9 +634,12 @@ fun DoDayApp(
             now = now,
             // A captured line opens as a draft with no id, so saving it writes a new event —
             // and its row leaves the Inbox once that has happened.
-            editing = editing?.draft ?: capturedItem?.asDraft(
-                prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
-            ),
+            //
+            // Built once per item, not per clock tick: an item with no wished-for day falls back
+            // to a prefill derived from `now`, which turns with the hour — and a draft that
+            // changes re-keys the editor's whole state, which is the bug Task 3 fixed surviving
+            // on this one path.
+            editing = editing?.draft ?: capturedDraft,
             occurrenceStart = editing?.beginMillis,
             onCapture = { item -> inbox.add(item) },
             onSaved = {

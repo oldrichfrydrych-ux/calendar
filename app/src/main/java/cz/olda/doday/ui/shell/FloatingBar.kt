@@ -94,6 +94,8 @@ fun FloatingBar(
     /** How far the finger has moved since the last report. */
     onDrag: (Offset) -> Unit = {},
     onDragEnd: () -> Unit = {},
+    /** The finger lifted without ever moving: put the ghost down and commit nothing. */
+    onDragCancel: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -154,6 +156,7 @@ fun FloatingBar(
                 onDragStart = onDragStart,
                 onDrag = onDrag,
                 onDragEnd = onDragEnd,
+                onDragCancel = onDragCancel,
             )
         }
     }
@@ -266,9 +269,12 @@ private fun Tab(
  * The accent circle at the right end; the one thing in the bar that is not a tab.
  *
  * A tap opens the sheet, as it always has. A long press picks the button up: the ghost follows
- * the finger and the sheet opens on wherever it is dropped. Both live in one `pointerInput`,
- * because two detectors on one node is how a tap gets eaten — and the tap is the ordinary way
- * in, so it wins any argument.
+ * the finger and the sheet opens on wherever it is dropped. The tap stays Material's own
+ * `clickable` - role, ripple and all - and the drag is a second detector beside it, which
+ * `clickable` leaves alone because it only claims the short press. What that costs is that a
+ * long press released without moving arrives as an ordinary drag end rather than a cancel, so
+ * the shell has to know whether the + was actually carried anywhere; the alternative, one
+ * detector doing both, meant re-implementing the ripple and the semantics by hand.
  */
 @Composable
 private fun AddButton(
@@ -278,6 +284,7 @@ private fun AddButton(
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
+    onDragCancel: () -> Unit,
 ) {
     val colors = LocalDoDayColors.current
     val description = stringResource(R.string.add)
@@ -314,7 +321,9 @@ private fun AddButton(
                     onDragStart = { at -> onDragStart(inRoot + at) },
                     onDrag = { _, delta -> onDrag(delta) },
                     onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd,
+                    // Not the same thing: a long press that never moved is him changing his
+                    // mind, and `detectDragGesturesAfterLongPress` reports that here.
+                    onDragCancel = onDragCancel,
                 )
             }
             .clearAndSetSemantics { contentDescription = description },

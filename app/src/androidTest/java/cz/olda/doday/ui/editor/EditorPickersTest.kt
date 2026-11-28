@@ -110,13 +110,16 @@ class EditorPickersTest {
         rule.onNodeWithTag("editor-end-time").assertTextContains("18:00")
     }
 
-    /** Nine o'clock as the end of a ten o'clock meeting is a slip, not a day-long event. */
-    @Test fun pickingAnEndBeforeTheStartPushesItPast() {
+    /**
+     * Nine o'clock as the end of a ten o'clock meeting is a slip, not a day-long event - and
+     * refusing it leaves the hour the event already had rather than shortening it to nothing.
+     */
+    @Test fun pickingAnEndBeforeTheStartLeavesTheEventAlone() {
         sheet()
 
         pickHour("editor-end-time", "09")
 
-        rule.onNodeWithTag("editor-end-time").assertTextContains("10:15")
+        rule.onNodeWithTag("editor-end-time").assertTextContains("11:00")
     }
 
     @Test fun anAllDayEventHasNoTimeToPick() {

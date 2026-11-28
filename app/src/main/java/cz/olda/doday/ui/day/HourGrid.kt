@@ -96,7 +96,7 @@ fun HourGrid(
         modifier = modifier
             .fillMaxWidth()
             .height(HourHeight * 24)
-            .testTag("hour-grid")
+            .testTag("hour-grid-$day")
             // On the grid's own background, above the capsules in the tree but below them for
             // touch: a capsule's own clickable consumes the down on the main pass, so a long
             // press inside an event never reaches here and never makes a second event.

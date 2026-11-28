@@ -91,7 +91,7 @@ class LongPressCreateTest {
      */
     @Test fun aLongPressOnTheGridOpensTheEditorAtThatTime() {
         denOnTheGrid()
-        val grid = rule.onNodeWithTag("hour-grid")
+        val grid = rule.onNodeWithTag("hour-grid-$today")
         // The middle of the part of the grid that is actually on screen. The grid is 24 hours
         // tall inside a scroll, so its own top sits well above the window — the clipped bounds
         // say what can be pressed and the unclipped top says what time a point is.

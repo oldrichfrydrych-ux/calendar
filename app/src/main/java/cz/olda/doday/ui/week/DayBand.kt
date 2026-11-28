@@ -149,10 +149,13 @@ fun DayBand(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight()
-                .padding(vertical = 4.dp)
-                // The track starts after the label and the marks slot, and both grow with the
-                // font, so where it is can only be reported rather than worked out from outside.
+                // Reported before its own padding, so the whole height of the band answers a
+                // dropped +: measured after it, the top and bottom eighth of every band refused
+                // one with nothing on screen to say why. The track starts after the label and
+                // the marks slot, and both grow with the font, so where it is can only be
+                // reported rather than worked out from outside.
                 .onGloballyPositioned { onTrackPlaced(it.boundsInRoot()) }
+                .padding(vertical = 4.dp)
                 .background(colors.surface, DoDayShape.capsule(bandHeight)),
         ) { measurables, constraints ->
             val width = constraints.maxWidth

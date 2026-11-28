@@ -90,10 +90,12 @@ fun EditorSheet(
     onCapture: suspend (InboxItem) -> Unit = {},
     /** Called when an event was actually written, which is how a captured line stops being one. */
     onSaved: () -> Unit = {},
+    /** What a new event starts with; an edited one keeps the reminder it already has. */
+    defaultReminderMinutes: Int = NO_REMINDER,
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
-    val state = rememberEditorState(prefill, now, editing)
+    val state = rememberEditorState(prefill, now, editing, defaultReminderMinutes)
     val focus = LocalFocusManager.current
     var picking by remember { mutableStateOf<Picking?>(null) }
     var failed by remember { mutableStateOf(false) }
@@ -339,11 +341,6 @@ fun EditorSheet(
 
 /** Which of the three pickers is open; one at a time, so the sheet never grows two lists. */
 private enum class Picking { REPEAT, REMINDER, CALENDAR }
-
-/** A reminder's words, with its number in them when it has one. */
-@Composable
-private fun Wording.say(): String =
-    if (arg == null) stringResource(res) else stringResource(res, arg)
 
 /** One thing the line gave up: the words, and a tap to take them back. */
 @Composable

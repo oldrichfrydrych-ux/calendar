@@ -54,6 +54,10 @@ import cz.olda.doday.notify.ReminderNotifications
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.common.Choice
 import cz.olda.doday.ui.common.Picked
+import cz.olda.doday.ui.editor.NO_REMINDER
+import cz.olda.doday.ui.editor.reminderOffsets
+import cz.olda.doday.ui.editor.reminderWording
+import cz.olda.doday.ui.editor.say
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeWindowOf
@@ -297,13 +301,41 @@ fun SettingsSheet(
                         modifier = Modifier.testTag("reminders-switch"),
                     )
                 }
+
+                // What a new event starts with. It reaches nothing else: an event Olda opens to
+                // edit keeps the reminder it already has, whatever is set here.
+                val defaultReminder = current?.defaultReminderMinutes ?: NO_REMINDER
+                Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Picked(
+                        label = stringResource(R.string.settings_default_reminder),
+                        value = reminderWording(defaultReminder).say(),
+                        tag = "settings-default-reminder",
+                        open = picking == Picking.REMINDER,
+                        onOpen = { picking = if (picking == Picking.REMINDER) null else Picking.REMINDER },
+                    ) {
+                        for (minutes in reminderOffsets()) {
+                            Choice(reminderWording(minutes).say(), "default-reminder-$minutes") {
+                                scope.launch {
+                                    settings.update { it.copy(defaultReminderMinutes = minutes) }
+                                }
+                                picking = null
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_default_reminder_hint),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                )
             }
         }
     }
 }
 
 /** Which hour list is open; one at a time, so the sheet never grows two of them. */
-private enum class Picking { FROM, TO }
+private enum class Picking { FROM, TO, REMINDER }
 
 /** The latest hour a day may begin at and still leave [SHORTEST_DAY_HOURS] of itself. */
 private const val LAST_START_HOUR = 21

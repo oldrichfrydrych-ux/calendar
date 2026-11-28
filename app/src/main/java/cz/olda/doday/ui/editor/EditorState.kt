@@ -30,6 +30,8 @@ class EditorState(
     private val now: LocalDateTime,
     /** The event being changed, if this is an edit rather than something new. */
     editing: EventDraft? = null,
+    /** What a new event starts with, which Olda sets in Settings; an edited one keeps its own. */
+    defaultReminder: Int = NO_REMINDER,
 ) {
 
     var line by mutableStateOf("")
@@ -45,8 +47,8 @@ class EditorState(
 
     var repeat by mutableStateOf(editing?.repeat ?: Repeat.NONE)
 
-    /** No reminder until Olda asks for one: Do-day is not his only calendar app. */
-    var reminderMinutes by mutableStateOf(editing?.reminderMinutes ?: NO_REMINDER)
+    /** His default for something new; an event being edited keeps the reminder it has. */
+    var reminderMinutes by mutableStateOf(editing?.reminderMinutes ?: defaultReminder)
 
     /**
      * Null until Olda picks one, every time — an empty one is what sends a line to the Inbox.
@@ -129,10 +131,13 @@ fun rememberEditorState(
     prefill: LocalDateTime,
     now: LocalDateTime,
     editing: EventDraft? = null,
+    defaultReminder: Int = NO_REMINDER,
     // Keyed on the whole draft, not its id: a line captured into the Inbox has no id, so an
     // id-keyed state would hand the sheet back the one from the last time it was open —
     // empty, while the item it was asked to show sat in the list behind it.
-): EditorState = remember(prefill, now, editing) { EditorState(prefill, now, editing) }
+): EditorState = remember(prefill, now, editing, defaultReminder) {
+    EditorState(prefill, now, editing, defaultReminder)
+}
 
 /**
  * This series' draft, moved onto the occurrence that was tapped, keeping its length.

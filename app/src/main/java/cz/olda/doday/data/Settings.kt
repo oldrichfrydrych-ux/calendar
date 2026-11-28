@@ -21,8 +21,13 @@ data class CalendarSettings(
     val theme: ThemeSettings = ThemeSettings(),
     /** The hours of a day Do-day counts, the same pair for every day. */
     val freeWindow: FreeWindow = FreeWindow.Default,
-    /** Minutes before start; -1 means no reminder. */
-    val defaultReminderMinutes: Int = 10,
+    /**
+     * Minutes before the start of an event Olda creates from now on; -1 means none at all.
+     *
+     * None by default, and none is a real answer rather than an absent one: Do-day is not his
+     * only calendar app, so a reminder it adds by itself would arrive twice.
+     */
+    val defaultReminderMinutes: Int = -1,
     /** ISO 3166-1 alpha-2 codes; empty to follow the device locale. */
     val holidayCountries: Set<String> = emptySet(),
     val calendarChoices: CalendarChoices = CalendarChoices.none,
@@ -71,7 +76,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
         return CalendarSettings(
             theme = ThemeSettings(darkMode = p[K.dark].enumOr(DarkMode.SYSTEM)),
             freeWindow = storedWindow(p[K.windowStart], p[K.windowEnd]),
-            defaultReminderMinutes = p[K.reminder] ?: 10,
+            defaultReminderMinutes = p[K.reminder] ?: -1,
             holidayCountries = p[K.countries] ?: p[K.legacyCountry]?.let { setOf(it) } ?: emptySet(),
             calendarChoices = parseChoices(p[K.choices].orEmpty()),
             calendarsConfigured = p[K.configured] ?: false,

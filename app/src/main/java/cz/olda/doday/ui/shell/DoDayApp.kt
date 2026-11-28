@@ -63,6 +63,7 @@ import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
 import cz.olda.doday.ui.editor.ScopeDialog
+import cz.olda.doday.ui.editor.NO_REMINDER
 import cz.olda.doday.ui.editor.onOccurrence
 import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
@@ -496,6 +497,7 @@ fun DoDayApp(
             onSaved = {
                 capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
             },
+            defaultReminderMinutes = stored?.defaultReminderMinutes ?: NO_REMINDER,
         )
         BackHandler(enabled = editorOpen) { closeEditor() }
 

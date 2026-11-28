@@ -125,6 +125,8 @@
     <string name="settings_window_hint">V těchto hodinách Do-day počítá volný čas a kreslí pruhy v Týdnu</string>
     <string name="settings_reminders">Připomenutí</string>
     <string name="settings_reminders_body">Do-day sám upozorní na události s připomenutím</string>
+    <string name="settings_default_reminder">Nová událost</string>
+    <string name="settings_default_reminder_hint">Dostane ho každá nová událost vytvořená v Do-day; už uložené si nechají své</string>
     <string name="settings_color">Barva kalendáře</string>
     <string name="settings_routine">Rutina</string>
     <string name="settings_routine_hint">Dny, kde je jen rutina, se počítají jako volné</string>

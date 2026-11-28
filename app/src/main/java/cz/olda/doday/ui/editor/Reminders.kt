@@ -1,6 +1,8 @@
 package cz.olda.doday.ui.editor
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import cz.olda.doday.R
 import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.czechCount
@@ -43,3 +45,13 @@ fun reminderWording(minutes: Int): Wording = when {
         }
     }
 }
+
+/**
+ * A reminder's words, with its number in them when it has one.
+ *
+ * Here rather than in the editor sheet, because the Settings sheet says the same thing about
+ * the default a new event takes, and two spellings of "30 min předem" is one too many.
+ */
+@Composable
+fun Wording.say(): String =
+    if (arg == null) stringResource(res) else stringResource(res, arg)

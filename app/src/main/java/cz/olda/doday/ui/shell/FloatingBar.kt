@@ -2,6 +2,12 @@ package cz.olda.doday.ui.shell
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +32,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -79,6 +87,11 @@ fun FloatingBar(
     addEnabled: Boolean,
     modifier: Modifier = Modifier,
     slim: Boolean = false,
+    /** The + picked up: where it was taken from, in root coordinates. */
+    onDragStart: (Offset) -> Unit = {},
+    /** How far the finger has moved since the last report. */
+    onDrag: (Offset) -> Unit = {},
+    onDragEnd: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
@@ -132,7 +145,13 @@ fun FloatingBar(
                 }
             }
 
-            AddButton(onClick = onAdd, enabled = addEnabled)
+            AddButton(
+                onClick = onAdd,
+                enabled = addEnabled,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
+            )
         }
     }
 }
@@ -240,11 +259,29 @@ private fun Tab(
     }
 }
 
-/** The accent circle at the right end; the one thing in the bar that is not a tab. */
+/**
+ * The accent circle at the right end; the one thing in the bar that is not a tab.
+ *
+ * A tap opens the sheet, as it always has. A long press picks the button up: the ghost follows
+ * the finger and the sheet opens on wherever it is dropped. Both live in one `pointerInput`,
+ * because two detectors on one node is how a tap gets eaten — and the tap is the ordinary way
+ * in, so it wins any argument.
+ */
 @Composable
-private fun AddButton(onClick: () -> Unit, enabled: Boolean) {
+private fun AddButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    onDragStart: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDragEnd: () -> Unit,
+) {
     val colors = LocalDoDayColors.current
     val description = stringResource(R.string.add)
+    val ripple = remember { MutableInteractionSource() }
+    // Where the button is on the screen, so the ghost can start under the finger rather than at
+    // the top-left corner of the world.
+    var inRoot by remember { mutableStateOf(Offset.Zero) }
+
     Box(
         modifier = Modifier
             .size(AddButtonSize)
@@ -254,9 +291,25 @@ private fun AddButton(onClick: () -> Unit, enabled: Boolean) {
             // and does nothing for two phases teaches Olda to distrust the bar.
             .alpha(if (enabled) 1f else 0.4f)
             .background(colors.accent)
-            // clickable, not selectable: a button has no chosen state, and `selectable` had
-            // TalkBack announcing this one as "not selected".
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .onGloballyPositioned { inRoot = it.localToRoot(Offset.Zero) }
+            // clickable for the tap, so the ripple and the role are Material's own; the drag is
+            // a long press, which `clickable` leaves alone.
+            .clickable(
+                enabled = enabled,
+                interactionSource = ripple,
+                indication = ripple(),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .pointerInput(enabled, inRoot) {
+                if (!enabled) return@pointerInput
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { at -> onDragStart(inRoot + at) },
+                    onDrag = { _, delta -> onDrag(delta) },
+                    onDragEnd = onDragEnd,
+                    onDragCancel = onDragEnd,
+                )
+            }
             .clearAndSetSemantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

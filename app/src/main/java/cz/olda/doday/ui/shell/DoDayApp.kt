@@ -20,7 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.ui.day.HourHeight
+import kotlin.math.roundToInt
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -102,6 +109,10 @@ import cz.olda.doday.ui.month.MonthScreen
 import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
+
+/** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
+private val GhostHeight = HourHeight
+private val GhostWidth = 220.dp
 
 /** How far a finger has to travel in one direction before the bar believes it. */
 private val SlimAfter = 24.dp
@@ -195,6 +206,12 @@ fun DoDayApp(
     // sheet opens on. Null when he came in by the button, where the day is the whole guess.
     var droppedAt by remember { mutableStateOf<LocalDateTime?>(null) }
 
+    // The + being carried: where the finger is, in root coordinates, and the one object that
+    // knows what a point on the screen means. The screens write themselves into it; the shell
+    // only asks. See `DropTarget`.
+    var dragging by remember { mutableStateOf<Offset?>(null) }
+    val dropTarget = remember { DropTarget() }
+
     // What has been captured without a calendar, and the one being opened back into the sheet.
     val captured by inbox.items.collectAsState(emptyList())
     var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
@@ -278,6 +295,7 @@ fun DoDayApp(
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start
 
+    CompositionLocalProvider(LocalDropTarget provides dropTarget) {
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
       // the app writes may sit under the clock. The bar below keeps its own inset.
@@ -483,6 +501,15 @@ fun DoDayApp(
             // Live at last: it has been dimmed and inert since Phase 0, waiting for this sheet.
             onAdd = { editorOpen = true },
             addEnabled = true,
+            onDragStart = { at -> dragging = at },
+            onDrag = { delta -> dragging = dragging?.plus(delta) },
+            onDragEnd = {
+                // Whatever is on screen decides what the point meant; nothing registered means
+                // nothing accepts it, and the ghost simply goes.
+                dragging?.let { at -> dropTarget.drop(at)?.let { drop -> droppedAt = drop.at } }
+                if (droppedAt != null) editorOpen = true
+                dragging = null
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
@@ -495,6 +522,31 @@ fun DoDayApp(
         BackHandler(enabled = zoomedFrom != null && selected == Destination.CALENDAR && !settingsOpen) {
             level = zoomedFrom ?: CalendarLevel.DEN
             zoomedFrom = null
+        }
+
+        // The + being carried, drawn in the shell's own overlay because it travels across
+        // screens the bar knows nothing about. Under the finger with no spring: a dragged thing
+        // is held, not chased.
+        dragging?.let { at ->
+            val ghost = dropTarget.drop(at)
+            Box(
+                modifier = Modifier
+                    .testTag("drag-ghost")
+                    .offset {
+                        IntOffset(
+                            (ghost?.bounds?.left ?: (at.x - GhostWidth.toPx() / 2f)).roundToInt(),
+                            (ghost?.bounds?.top ?: (at.y - GhostHeight.toPx() / 2f)).roundToInt(),
+                        )
+                    }
+                    .size(
+                        width = ghost?.let { with(LocalDensity.current) { it.bounds.width.toDp() } }
+                            ?: GhostWidth,
+                        height = ghost?.let { with(LocalDensity.current) { it.bounds.height.toDp() } }
+                            ?: GhostHeight,
+                    )
+                    .clip(DoDayShape.capsule(GhostHeight))
+                    .background(colors.accent.copy(alpha = if (ghost == null) 0.25f else 0.45f)),
+            )
         }
 
         // Over the bar, like the Settings sheet, and fed the day Olda was looking at: the +
@@ -564,6 +616,7 @@ fun DoDayApp(
             notifications = notifications,
         )
         BackHandler(enabled = settingsOpen) { settingsOpen = false }
+    }
     }
 }
 

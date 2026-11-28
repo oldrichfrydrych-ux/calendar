@@ -34,7 +34,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.ui.shell.Drop
+import cz.olda.doday.ui.shell.LocalDropTarget
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
@@ -296,13 +302,38 @@ private fun DayPage(
                 )
             }
         }
+        // This page answers what a dropped + means, while it is the page on screen. Registered
+        // by identity rather than by assignment: the pager keeps the neighbouring days composed
+        // and a level change composes Den beside Týden, so a page leaving must not clear a slot
+        // it no longer holds — that is how the first drop after a swipe lands on yesterday.
+        val target = LocalDropTarget.current
+        var gridInRoot by remember { mutableStateOf(Rect.Zero) }
+        DisposableEffect(target, day, gridInRoot, hourPx) {
+            target.register(day) { at ->
+                if (!gridInRoot.contains(at)) return@register null
+                val minute = minuteAtY(at.y - gridInRoot.top, hourPx) ?: return@register null
+                Drop(
+                    at = LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong()),
+                    bounds = Rect(
+                        left = gridInRoot.left,
+                        top = gridInRoot.top + minute / 60f * hourPx,
+                        right = gridInRoot.right,
+                        bottom = gridInRoot.top + (minute / 60f + 1f) * hourPx,
+                    ),
+                )
+            }
+            onDispose { target.unregister(day) }
+        }
+
         HourGrid(
             events = placed,
             day = day,
             colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
             now = now,
             onOpenEvent = onOpenEvent,
-            modifier = Modifier.padding(end = 16.dp),
+            modifier = Modifier
+                .padding(end = 16.dp)
+                .onGloballyPositioned { gridInRoot = it.boundsInRoot() },
             // Minutes from midnight on this page's own day, which is the day that was dragged.
             onPickTime = { minute -> onPickTime(LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(minute.toLong())) },
             onResize = { instance, endMinute ->

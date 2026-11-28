@@ -153,9 +153,13 @@ private fun Swatch(
     )
 }
 
-/** The tick that says Do-day shows this calendar. Filled when on, an empty ring when off. */
+/**
+ * The tick that says Do-day shows this calendar. Filled when on, an empty ring when off.
+ *
+ * Shared with the Svátky rows in the sheet, which ask the same yes-or-no question.
+ */
 @Composable
-private fun Tick(on: Boolean) {
+internal fun Tick(on: Boolean) {
     val colors = LocalDoDayColors.current
     androidx.compose.foundation.layout.Box(
         modifier = Modifier

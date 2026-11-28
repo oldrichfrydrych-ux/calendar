@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -329,8 +330,73 @@ fun SettingsSheet(
                     color = colors.textSecondary,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
+
+                SectionLabel(stringResource(R.string.settings_holidays))
+                // Olda's neighbours rather than every country there is: this is a thing he sets
+                // once, and a search screen for it would be a search screen he never opens.
+                val ticked = current?.holidayCountries.orEmpty()
+                for (country in HOLIDAY_COUNTRIES) {
+                    CountryRow(
+                        code = country.code,
+                        name = stringResource(country.nameRes),
+                        on = country.code in ticked,
+                        onToggle = {
+                            scope.launch {
+                                settings.update { stored ->
+                                    val now = stored.holidayCountries
+                                    stored.copy(
+                                        holidayCountries =
+                                            if (country.code in now) now - country.code
+                                            else now + country.code,
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_holidays_hint),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                )
             }
         }
+    }
+}
+
+/** A country whose holidays Do-day can draw, by its ISO code and its Czech name. */
+private data class HolidayCountry(val code: String, @param:StringRes val nameRes: Int)
+
+/** Olda's own country and the four he might drive to; the rest is a search screen. */
+private val HOLIDAY_COUNTRIES = listOf(
+    HolidayCountry("CZ", R.string.country_cz),
+    HolidayCountry("SK", R.string.country_sk),
+    HolidayCountry("AT", R.string.country_at),
+    HolidayCountry("DE", R.string.country_de),
+    HolidayCountry("PL", R.string.country_pl),
+)
+
+/** One country, ticked or not: the same row shape as a calendar, minus the colour. */
+@Composable
+private fun CountryRow(code: String, name: String, on: Boolean, onToggle: () -> Unit) {
+    val colors = LocalDoDayColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings-country-$code")
+            .clip(DoDayShape.row)
+            .clickable(role = Role.Checkbox, onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Tick(on = on)
+        Text(
+            text = name,
+            style = DoDayType.body,
+            color = if (on) colors.text else colors.textSecondary,
+        )
     }
 }
 

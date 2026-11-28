@@ -127,6 +127,13 @@
     <string name="settings_reminders_body">Do-day sám upozorní na události s připomenutím</string>
     <string name="settings_default_reminder">Nová událost</string>
     <string name="settings_default_reminder_hint">Dostane ho každá nová událost vytvořená v Do-day; už uložené si nechají své</string>
+    <string name="settings_holidays">Svátky</string>
+    <string name="settings_holidays_hint">Bez zaškrtnutí se Do-day řídí zemí telefonu</string>
+    <string name="country_cz">Česko</string>
+    <string name="country_sk">Slovensko</string>
+    <string name="country_at">Rakousko</string>
+    <string name="country_de">Německo</string>
+    <string name="country_pl">Polsko</string>
     <string name="settings_color">Barva kalendáře</string>
     <string name="settings_routine">Rutina</string>
     <string name="settings_routine_hint">Dny, kde je jen rutina, se počítají jako volné</string>

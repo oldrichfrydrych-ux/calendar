@@ -210,6 +210,9 @@ fun DoDayApp(
     // knows what a point on the screen means. The screens write themselves into it; the shell
     // only asks. See `DropTarget`.
     var dragging by remember { mutableStateOf<Offset?>(null) }
+    // Where the + is, and where the ghost was let go: the two places the sheet can grow from.
+    var plusCentre by remember { mutableStateOf<Offset?>(null) }
+    var grownFrom by remember { mutableStateOf<Offset?>(null) }
     val dropTarget = remember { DropTarget() }
 
     // What has been captured without a calendar, and the one being opened back into the sheet.
@@ -251,6 +254,7 @@ fun DoDayApp(
         // Cleared with the rest, or the next + would open on a time he pointed at once and
         // left behind - which is how a captured Inbox line was lost in Phase 3.
         droppedAt = null
+        grownFrom = null
     }
     LaunchedEffect(editing?.eventId, editing?.beginMillis) {
         val wanted = editing ?: return@LaunchedEffect
@@ -409,6 +413,7 @@ fun DoDayApp(
                             // nothing written until he saves.
                             onPickTime = { at ->
                                 droppedAt = at
+                                grownFrom = null
                                 editorOpen = true
                             },
                             onResize = { instance, end ->
@@ -499,14 +504,23 @@ fun DoDayApp(
                 navController.switchTab(destination)
             },
             // Live at last: it has been dimmed and inert since Phase 0, waiting for this sheet.
-            onAdd = { editorOpen = true },
+            onAdd = {
+                grownFrom = plusCentre
+                editorOpen = true
+            },
             addEnabled = true,
+            onPlaced = { centre -> plusCentre = centre },
             onDragStart = { at -> dragging = at },
             onDrag = { delta -> dragging = dragging?.plus(delta) },
             onDragEnd = {
                 // Whatever is on screen decides what the point meant; nothing registered means
                 // nothing accepts it, and the ghost simply goes.
-                dragging?.let { at -> dropTarget.drop(at)?.let { drop -> droppedAt = drop.at } }
+                dragging?.let { at ->
+                    dropTarget.drop(at)?.let { drop ->
+                        droppedAt = drop.at
+                        grownFrom = at
+                    }
+                }
                 if (droppedAt != null) editorOpen = true
                 dragging = null
             },
@@ -573,6 +587,7 @@ fun DoDayApp(
                 capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
             },
             defaultReminderMinutes = stored?.defaultReminderMinutes ?: NO_REMINDER,
+            anchor = grownFrom,
         )
         BackHandler(enabled = editorOpen) { closeEditor() }
 

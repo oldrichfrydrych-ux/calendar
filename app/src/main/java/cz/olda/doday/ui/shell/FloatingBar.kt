@@ -87,6 +87,8 @@ fun FloatingBar(
     addEnabled: Boolean,
     modifier: Modifier = Modifier,
     slim: Boolean = false,
+    /** Where the + ended up, in root coordinates: its own centre. */
+    onPlaced: (Offset) -> Unit = {},
     /** The + picked up: where it was taken from, in root coordinates. */
     onDragStart: (Offset) -> Unit = {},
     /** How far the finger has moved since the last report. */
@@ -148,6 +150,7 @@ fun FloatingBar(
             AddButton(
                 onClick = onAdd,
                 enabled = addEnabled,
+                onPlaced = onPlaced,
                 onDragStart = onDragStart,
                 onDrag = onDrag,
                 onDragEnd = onDragEnd,
@@ -271,6 +274,7 @@ private fun Tab(
 private fun AddButton(
     onClick: () -> Unit,
     enabled: Boolean,
+    onPlaced: (Offset) -> Unit,
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
@@ -291,7 +295,10 @@ private fun AddButton(
             // and does nothing for two phases teaches Olda to distrust the bar.
             .alpha(if (enabled) 1f else 0.4f)
             .background(colors.accent)
-            .onGloballyPositioned { inRoot = it.localToRoot(Offset.Zero) }
+            .onGloballyPositioned {
+                inRoot = it.localToRoot(Offset.Zero)
+                onPlaced(inRoot + Offset(it.size.width / 2f, it.size.height / 2f))
+            }
             // clickable for the tap, so the ripple and the role are Material's own; the drag is
             // a long press, which `clickable` leaves alone.
             .clickable(

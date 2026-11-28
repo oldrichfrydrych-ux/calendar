@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -37,6 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -92,6 +97,8 @@ fun EditorSheet(
     onSaved: () -> Unit = {},
     /** What a new event starts with; an edited one keeps the reminder it already has. */
     defaultReminderMinutes: Int = NO_REMINDER,
+    /** Where to grow out of, in root coordinates: the + button, or where the ghost was dropped. */
+    anchor: Offset? = null,
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
@@ -106,6 +113,10 @@ fun EditorSheet(
     val state = rememberEditorState(opened.first, opened.second, editing, defaultReminderMinutes)
     val focus = LocalFocusManager.current
     var picking by remember { mutableStateOf<Picking?>(null) }
+    // The sheet's own bounds, remembered across openings so the growth has a fraction to turn
+    // about rather than a guess. See `growthOrigin`.
+    var sheet by remember { mutableStateOf<Rect?>(null) }
+    val origin = growthOrigin(anchor, sheet)
     var failed by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     // Only a series has anything to ask about; a one-off event has one occurrence and that is
@@ -183,8 +194,17 @@ fun EditorSheet(
 
         AnimatedVisibility(
             visible = visible,
-            enter = slideInVertically(Motion.move(IntOffset.VisibilityThreshold)) { it } +
-                fadeIn(Motion.quick()),
+            // Out of the place it was asked for, when there is one: the + button under the
+            // finger, or wherever the ghost was dropped. `docs/design.md` has promised this
+            // since Phase 0. With nothing to grow from — the Inbox, the detail screen's
+            // Upravit — it slides up from the bottom as it always has.
+            enter = if (anchor != null) {
+                scaleIn(Motion.move(), initialScale = 0.4f, transformOrigin = origin) +
+                    fadeIn(Motion.quick())
+            } else {
+                slideInVertically(Motion.move(IntOffset.VisibilityThreshold)) { it } +
+                    fadeIn(Motion.quick())
+            },
             exit = slideOutVertically(Motion.move(IntOffset.VisibilityThreshold)) { it } +
                 fadeOut(Motion.quick()),
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -193,6 +213,9 @@ fun EditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("screen-editor")
+                    // Measured so the next opening can grow from the right fraction of it; the
+                    // very first one has nothing to measure and comes up from the bottom.
+                    .onGloballyPositioned { sheet = it.boundsInRoot() }
                     .clip(DoDayShape.sheet)
                     .background(colors.surface)
                     // The keyboard and the sheet move together, as the Motion table asks.

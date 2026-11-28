@@ -171,4 +171,41 @@ class FreeTimeTest {
 
         assertEquals(960 - 120 + 960, freeMinutesOver(days, events, now))
     }
+
+    /** The window is Olda's now, and a longer day has more of itself left. */
+    @Test fun aWiderWindowHasMoreFreeMinutes() {
+        val wide = freeWindowOf(startHour = 5, endHour = 23)
+
+        assertEquals(960, freeMinutesOn(later, emptyList(), now))
+        assertEquals(1080, freeMinutesOn(later, emptyList(), now, wide))
+    }
+
+    @Test fun anEventOutsideTheWindowStillCostsNothing() {
+        val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
+
+        assertEquals(960, freeMinutesOn(later, events, now))
+        assertEquals(1080, freeMinutesOn(later, events, now, freeWindowOf(5, 23)))
+    }
+
+    /** 05:00–07:00 is an hour of the default day and two of a wider one. */
+    @Test fun anEventAcrossTheEdgeCostsOnlyWhatIsInside() {
+        val events = listOf(event(later, LocalTime.of(5, 0), LocalTime.of(7, 0)))
+
+        assertEquals(960 - 60, freeMinutesOn(later, events, now))
+        assertEquals(1080 - 120, freeMinutesOn(later, events, now, freeWindowOf(5, 23)))
+    }
+
+    /** Today is counted from the clock, wherever the window's own end happens to be. */
+    @Test fun aDayThatEndsAtElevenIsStillCountedForwardFromNow() {
+        val halfPastTen = LocalDateTime.of(today, LocalTime.of(22, 30))
+
+        assertEquals(30, freeMinutesOn(today, emptyList(), halfPastTen, freeWindowOf(5, 23)))
+        assertEquals(0, freeMinutesOn(today, emptyList(), halfPastTen))
+    }
+
+    @Test fun aFreeDayIsStillFreeInAWiderWindow() {
+        val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
+
+        assertEquals(true, isFreeDay(later, events, choices, now, freeWindowOf(5, 23)))
+    }
 }

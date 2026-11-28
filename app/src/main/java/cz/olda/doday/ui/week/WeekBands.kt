@@ -2,16 +2,14 @@ package cz.olda.doday.ui.week
 
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
-import cz.olda.doday.ui.free.DAY_END
-import cz.olda.doday.ui.free.DAY_START
-import cz.olda.doday.ui.free.WINDOW_MINUTES
+import cz.olda.doday.ui.free.FreeWindow
 import java.time.LocalDate
 import java.time.LocalTime
 
 /**
  * Where one event sits along a day's band.
  *
- * [start] and [end] are fractions of the 06:00–22:00 window, so the same numbers place the
+ * [start] and [end] are fractions of the window Olda set, so the same numbers place the
  * block at whatever width the screen gives the band. [lane] and [lanes] stack events that
  * overlap, the way `DayLayout`'s columns do down the Day grid.
  */
@@ -29,10 +27,14 @@ data class BandBlock(
  * All-day events are not here: they have no position along a time axis, and drawn full width
  * they would black the day out. [allDayMarks] has them instead.
  */
-fun bandBlocks(day: LocalDate, instances: List<EventInstance>): List<BandBlock> {
+fun bandBlocks(
+    day: LocalDate,
+    instances: List<EventInstance>,
+    window: FreeWindow = FreeWindow.Default,
+): List<BandBlock> {
     val spans = instances
         .filter { !it.allDay && it.occursOn(day) }
-        .mapNotNull { instance -> minutesOn(instance, day)?.let { instance to it } }
+        .mapNotNull { instance -> minutesOn(instance, day, window)?.let { instance to it } }
         .sortedWith(compareBy({ it.second.first }, { it.second.second }))
 
     val placed = mutableListOf<BandBlock>()
@@ -56,8 +58,8 @@ fun bandBlocks(day: LocalDate, instances: List<EventInstance>): List<BandBlock> 
         cluster.forEachIndexed { index, (instance, span) ->
             placed += BandBlock(
                 instance = instance,
-                start = fraction(span.first),
-                end = fraction(span.second),
+                start = fraction(span.first, window),
+                end = fraction(span.second, window),
                 lane = lanes[index],
                 lanes = laneEnds.size,
             )
@@ -87,9 +89,13 @@ fun weekOf(date: LocalDate): List<LocalDate> {
 }
 
 /** Where an event sits on [day] in window minutes, or null when it misses the window entirely. */
-private fun minutesOn(instance: EventInstance, day: LocalDate): Pair<Int, Int>? {
-    val from = minutes(DAY_START)
-    val to = minutes(DAY_END)
+private fun minutesOn(
+    instance: EventInstance,
+    day: LocalDate,
+    window: FreeWindow,
+): Pair<Int, Int>? {
+    val from = window.startMinute
+    val to = window.endMinute
     val rawStart = if (instance.start.toLocalDate() < day) 0 else minutes(instance.start.toLocalTime())
     val rawEnd = if (instance.end.toLocalDate() > day) to else minutes(instance.end.toLocalTime())
     val start = rawStart.coerceIn(from, to)
@@ -97,6 +103,7 @@ private fun minutesOn(instance: EventInstance, day: LocalDate): Pair<Int, Int>? 
     return if (end <= start) null else start - from to end - from
 }
 
-private fun fraction(windowMinutes: Int): Float = windowMinutes.toFloat() / WINDOW_MINUTES
+private fun fraction(windowMinutes: Int, window: FreeWindow): Float =
+    windowMinutes.toFloat() / window.minutes
 
 private fun minutes(time: LocalTime): Int = time.hour * 60 + time.minute

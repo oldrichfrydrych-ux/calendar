@@ -38,6 +38,8 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.layout.scaledWidth
+import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.free.axisHours
 import cz.olda.doday.ui.free.freeMinutesOver
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -204,13 +206,13 @@ private fun WeekPage(
                 today = today,
             )
         }
-        HourAxis()
+        HourAxis(window = FreeWindow.Default)
     }
 }
 
 /** The window's hours under the bands, so a block's place reads as a time. */
 @Composable
-private fun HourAxis() {
+private fun HourAxis(window: FreeWindow) {
     val colors = LocalDoDayColors.current
     // Measured from the band's own label and mark widths, not from a number that happens to
     // match them today — the label column grows with the font and the axis has to follow it.
@@ -219,7 +221,7 @@ private fun HourAxis() {
         modifier = Modifier.fillMaxWidth().padding(start = trackStart, top = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        listOf(6, 10, 14, 18, 22).forEach { hour ->
+        axisHours(window).forEach { hour ->
             Text(text = "$hour", style = DoDayType.timeSmall, color = colors.textSecondary)
         }
     }

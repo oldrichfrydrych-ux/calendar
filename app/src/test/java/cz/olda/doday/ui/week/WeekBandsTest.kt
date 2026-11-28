@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.week
 
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.free.freeWindowOf
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -112,6 +113,27 @@ class WeekBandsTest {
 
         assertEquals(emptyList(), bandBlocks(day, events))
         assertEquals(listOf(1L), allDayMarks(day, events).map { it.eventId })
+    }
+
+    /** The same event sits in a different place along a different day. */
+    @Test fun aBlockIsPlacedAgainstTheWindowItIsGiven() {
+        val event = at(1, LocalTime.of(18, 0), LocalTime.of(19, 30))
+
+        val byDefault = bandBlocks(day, listOf(event)).single()
+        val wide = bandBlocks(day, listOf(event), freeWindowOf(5, 23)).single()
+
+        assertEquals(0.75f, byDefault.start)
+        assertEquals(0.7222222f, wide.start, 0.0001f)
+        assertEquals(true, wide.end < byDefault.end)
+    }
+
+    @Test fun anEventBeforeAWiderWindowIsStillClipped() {
+        val event = at(1, LocalTime.of(4, 0), LocalTime.of(6, 0))
+
+        val block = bandBlocks(day, listOf(event), freeWindowOf(5, 23)).single()
+
+        assertEquals(0f, block.start)
+        assertEquals(0.0555556f, block.end, 0.0001f)
     }
 
     @Test fun weekOfStartsOnMonday() {

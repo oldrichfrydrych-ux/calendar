@@ -27,7 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +82,9 @@ fun HourGrid(
 ) {
     // Which event is being dragged and where its end is now; null when nobody is dragging.
     var dragging by remember { mutableStateOf<Pair<Long, Int>?>(null) }
+    // The last snapped end the thumb was told about, so a tick is one per step, not per frame.
+    var ticked by remember { mutableStateOf<Int?>(null) }
+    val haptics = LocalHapticFeedback.current
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
     val density = LocalDensity.current
@@ -196,6 +201,7 @@ fun HourGrid(
                                         detectVerticalDragGestures(
                                             onDragStart = {
                                                 dragging = placed.instance.eventId to placed.endMinute
+                                                ticked = placed.endMinute
                                             },
                                             onDragCancel = { dragging = null },
                                             onVerticalDrag = { change, dragAmount ->
@@ -203,6 +209,16 @@ fun HourGrid(
                                                 val now = dragging ?: return@detectVerticalDragGestures
                                                 val minutes = now.second + (dragAmount / hourPx * 60f)
                                                 dragging = now.first to minutes.roundToInt()
+                                                // A tick per quarter hour, which the Motion
+                                                // table has promised since Phase 2 and which
+                                                // this drag has never actually done.
+                                                val step = resizedEnd(placed.startMinute, minutes.roundToInt())
+                                                if (step != ticked) {
+                                                    haptics.performHapticFeedback(
+                                                        HapticFeedbackType.TextHandleMove,
+                                                    )
+                                                    ticked = step
+                                                }
                                             },
                                             onDragEnd = {
                                                 val ended = dragging ?: return@detectVerticalDragGestures

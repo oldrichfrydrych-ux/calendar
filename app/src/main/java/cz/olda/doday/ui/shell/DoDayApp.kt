@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -111,6 +113,9 @@ import cz.olda.doday.ui.week.WeekScreen
 private val BarInset = 16.dp
 
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
+/** The tick a snapped step makes: the one Compose has everywhere, not a vibration of our own. */
+private val Tick = HapticFeedbackType.TextHandleMove
+
 private val GhostHeight = HourHeight
 private val GhostWidth = 220.dp
 
@@ -213,6 +218,9 @@ fun DoDayApp(
     // Where the + is, and where the ghost was let go: the two places the sheet can grow from.
     var plusCentre by remember { mutableStateOf<Offset?>(null) }
     var grownFrom by remember { mutableStateOf<Offset?>(null) }
+    // The last time the ghost was told about, so a tick is one per step and not one per frame.
+    var ticked by remember { mutableStateOf<LocalDateTime?>(null) }
+    val haptics = LocalHapticFeedback.current
     val dropTarget = remember { DropTarget() }
 
     // What has been captured without a calendar, and the one being opened back into the sheet.
@@ -510,8 +518,20 @@ fun DoDayApp(
             },
             addEnabled = true,
             onPlaced = { centre -> plusCentre = centre },
-            onDragStart = { at -> dragging = at },
-            onDrag = { delta -> dragging = dragging?.plus(delta) },
+            onDragStart = { at ->
+                dragging = at
+                ticked = dropTarget.drop(at)?.at
+            },
+            onDrag = { delta ->
+                val moved = dragging?.plus(delta) ?: return@FloatingBar
+                dragging = moved
+                // One tick per snapped step, as `docs/design.md` has asked since Phase 2 and
+                // nothing has ever done: the ghost has arrived somewhere new, so the thumb is
+                // told. Silent while the finger moves inside the same quarter of an hour.
+                val at = dropTarget.drop(moved)?.at
+                if (at != null && at != ticked) haptics.performHapticFeedback(Tick)
+                ticked = at
+            },
             onDragEnd = {
                 // Whatever is on screen decides what the point meant; nothing registered means
                 // nothing accepts it, and the ghost simply goes.

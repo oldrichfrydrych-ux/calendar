@@ -57,7 +57,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | Screen | What it shows | What you do there |
 | --- | --- | --- |
 | Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps | scroll ahead, tick tasks, accept a suggestion with +, open an event |
-| Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, accept or dismiss ghosts |
+| Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, long-press the grid or drop the + on it to make an event at that time, accept or dismiss ghosts |
 | Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
 | Plán | The day's timeline on the left, the Inbox as a strip on the right | long-press an Inbox item and drag it into a free slot |
@@ -96,7 +96,8 @@ Every animation has one job: show where something came from and where it went. M
 | Day ↔ Week ↔ Month | Zoom between levels: a Month cell grows into the Day view, a Week band opens into the day's grid; going up shrinks it back; the segmented highlight slides | `SharedTransitionLayout` + `sharedBounds` on the day container |
 | Next or previous day, week, month | The page follows the finger, then springs to the next one; the title's date rolls the same way | `HorizontalPager`, `AnimatedContent` for the title |
 | Open an event | The capsule or row grows into the full-screen detail; a back swipe shrinks it back as you swipe | shared element + predictive back in Navigation Compose |
-| Add | The editor sheet grows out of the + button; keyboard and sheet move together | `sharedBounds` from button to sheet, `imePadding` |
+| Add | The editor sheet grows out of the + button; keyboard and sheet move together | `scaleIn` on Move about a `transformOrigin` from `growthOrigin`, `imePadding`. Not `sharedBounds`: a bottom-anchored sheet growing out of an arbitrary point is a scale about a moving origin, which is also what lets it grow out of a dropped ghost |
+| Drag + | A long press picks the + up; a ghost capsule follows the finger with no spring — a dragged thing is held, not chased — snapping on Quick with a tick per step. Dropped on a time, the sheet grows from where it was let go; dropped anywhere that is not a time, the ghost springs back on Playful and nothing opens | `detectDragGesturesAfterLongPress` beside the button's own `clickable`, the shell's overlay, `DropTarget` |
 | Edit | The same sheet, grown out of the detail screen's Upravit button, with the event already in it and no quick-add line. For a repeating event, saving raises the three-way question — just this one, this and all following, all of them — with the first chosen; nothing is written until it is answered | the editor sheet, `ScopeDialog` |
 | Typing a quick-add | Recognised words get a colour with a small pop (to 106 % and back); tapping one fades it back to plain text | `animateColorAsState`, Playful spring |
 | Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction, `AnimatedContent` for the number |
@@ -284,6 +285,31 @@ Built on 28 November, after Olda's *"v nastavení není prakticky nic kromě kal
   grows again, that is when it becomes a screen.
 - **The default reminder reaches exactly one place** — a new draft. An event Olda opens to edit
   keeps the reminder it already has, whatever is set here.
+
+## Carried out of setting a time
+
+Built on 28 November, after Olda found on the phone that an event's time could not be changed at
+all — the quick-add line is hidden on an edit, by design, and the start and end were two words
+that were not clickable. Phase 3's own carried-out list had predicted it: *"The first thing to
+add if the line turns out not to be enough."*
+
+- **The date picker is only tested as far as opening.** Material's calendar is driven by
+  localised content descriptions, so a test that picked a day would be a test of Czech date
+  formatting; the time path is tested end to end through the keyboard half of the dialog, and
+  `movedStart` / `movedEnd` are unit-tested at every edge. Picking a date is on Olda's list.
+- **No edge auto-scroll while dragging.** The grid is twenty-four hours tall inside a scroll and
+  the bottom of it sits behind the floating bar, so some visible hours cannot be dropped on: he
+  scrolls to the hour first, then drags. The first thing to add if the gesture turns out to be
+  cramped.
+- **No long press in Týden**, and no dragging of an existing event — the second is Phase 5's
+  gesture and the roadmap says so.
+- **A Týden band snaps to the hour, Den's grid to the quarter.** One rounding function, two
+  grains: sixteen hours across a thumb's width makes a quarter of an hour half a millimetre.
+- **The sheet's growth is approximate on the very first opening**, because the origin is a
+  fraction of bounds that have not been measured yet; it comes up from the bottom that once.
+- **Found on the way and fixed**: the editor's state was keyed on a clock that ticks every
+  minute, so a sheet left open quietly forgot what was in it. The builder check found it by
+  reading the design, not by anyone losing a line.
 
 ## Open questions
 

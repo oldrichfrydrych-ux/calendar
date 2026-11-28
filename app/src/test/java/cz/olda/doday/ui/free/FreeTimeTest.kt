@@ -213,9 +213,18 @@ class FreeTimeTest {
         assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), now, wholeDay))
     }
 
-    @Test fun aFreeDayIsStillFreeInAWiderWindow() {
+    /**
+     * Olda's call, 28 November: a commitment outside the window still costs the day.
+     *
+     * Free *hours* and a free *day* answer different questions. The window says which hours are
+     * worth counting, so a 04:00 start takes none of them away — but the day is no longer his,
+     * and a day with the dentist in it at seven in the morning must not read as free.
+     */
+    @Test fun anEventOutsideTheWindowStillCostsTheDay() {
         val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
 
-        assertEquals(true, isFreeDay(later, events, choices, now, freeWindowOf(5, 23)))
+        assertEquals(960, freeMinutesOn(later, events, now), "it took hours it is not inside")
+        assertEquals(false, isFreeDay(later, events, choices, now))
+        assertEquals(false, isFreeDay(later, events, choices, now, freeWindowOf(5, 23)))
     }
 }

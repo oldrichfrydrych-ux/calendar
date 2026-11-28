@@ -64,8 +64,10 @@ fun freeMinutesOn(
  * Whether [day] is one Olda would call his: nothing on it but the routine.
  *
  * A day that is over is not free, however empty it was — the question is always about time he
- * still has. An event that falls wholly outside [window] is not on the day as far as this
- * question goes, for the same reason it costs no free minutes: a 04:00 alarm is not a day spent.
+ * still has. Every event on the day counts, including one wholly outside [window]: Olda's call,
+ * 28 November. This asks a different question from [freeMinutesOn] — not "how many of my hours
+ * are left" but "is this day mine" — and the dentist at seven in the morning answers it, even
+ * though he takes none of the hours the window counts.
  */
 fun isFreeDay(
     day: LocalDate,
@@ -76,7 +78,7 @@ fun isFreeDay(
 ): Boolean {
     if (usableStart(day, now, window) == null) return false
     return instances
-        .filter { !it.allDay && it.occursOn(day) && inWindow(it, day, window) }
+        .filter { !it.allDay && it.occursOn(day) }
         .all { isRoutine(it, choices) }
 }
 
@@ -104,12 +106,6 @@ private fun usableStart(day: LocalDate, now: LocalDateTime, window: FreeWindow):
     if (day > today) return window.startMinute
     val clock = minutes(now.toLocalTime()).coerceIn(window.startMinute, window.endMinute)
     return if (clock >= window.endMinute) null else clock
-}
-
-/** Whether any part of this event falls inside the window on [day]. */
-private fun inWindow(instance: EventInstance, day: LocalDate, window: FreeWindow): Boolean {
-    val (start, end) = span(instance, day, window)
-    return end > window.startMinute && start < window.endMinute
 }
 
 /** Where an event sits on [day] in minutes from midnight, clipped to the day at both ends. */

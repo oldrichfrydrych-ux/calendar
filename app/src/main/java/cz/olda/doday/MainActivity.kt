@@ -7,14 +7,19 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
+import cz.olda.doday.data.DarkMode
 import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.notify.reminderEvent
+import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.DoDayTheme
+import cz.olda.doday.ui.theme.darkTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -31,7 +36,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         openEvent = intent?.reminderEvent()
         setContent {
-            val dark = isSystemInDarkTheme()
+            // Read here rather than inside the theme: the status-bar icons below are decided
+            // by the same answer, and two reads of it could disagree for a frame.
+            val settings = rememberSettings()
+            val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
+            val dark = darkTheme(
+                mode = stored?.theme?.darkMode ?: DarkMode.SYSTEM,
+                systemDark = isSystemInDarkTheme(),
+            )
             // The bars are transparent, so their icons have to contrast with the app's own
             // background rather than with whatever the system assumed at launch.
             SideEffect {
@@ -42,6 +54,7 @@ class MainActivity : ComponentActivity() {
             }
             DoDayTheme(darkTheme = dark) {
                 DoDayApp(
+                    settings = settings,
                     openEvent = openEvent,
                     // Cleared once the shell has navigated, so coming back from the detail
                     // does not reopen it, and a rotation does not either.

@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import cz.olda.doday.data.DarkMode
 
 /**
  * The Option 2 colour roles, reachable from anywhere under [DoDayTheme].
@@ -18,6 +19,19 @@ val LocalDoDayColors = staticCompositionLocalOf { LightColors }
 
 /** True while [DoDayTheme] is in its dark variant; the calendar colours need it to pick a shade. */
 val LocalDoDayDarkTheme = staticCompositionLocalOf { false }
+
+/**
+ * Whether to draw the dark palette: what Olda picked, or what the phone says when he picked
+ * Systém.
+ *
+ * Pure, and kept apart from [DoDayTheme] so the rule can be read and tested without a phone in
+ * either state — this is the one setting whose effect is the whole screen.
+ */
+fun darkTheme(mode: DarkMode, systemDark: Boolean): Boolean = when (mode) {
+    DarkMode.SYSTEM -> systemDark
+    DarkMode.LIGHT -> false
+    DarkMode.DARK -> true
+}
 
 /**
  * Do-day's theme: the Option 2 colours, Nunito and the soft shapes.

@@ -137,6 +137,11 @@
     <string name="settings_color">Barva kalendáře</string>
     <string name="settings_routine">Rutina</string>
     <string name="settings_routine_hint">Dny, kde je jen rutina, se počítají jako volné</string>
+    <string name="settings_appearance">Vzhled</string>
+    <string name="settings_dark_mode">Tmavý režim</string>
+    <string name="settings_dark_system">Podle telefonu</string>
+    <string name="settings_dark_light">Světlý</string>
+    <string name="settings_dark_dark">Tmavý</string>
     <string name="settings_close">Zavřít</string>
     <string name="settings_read_only">jen pro čtení</string>
 

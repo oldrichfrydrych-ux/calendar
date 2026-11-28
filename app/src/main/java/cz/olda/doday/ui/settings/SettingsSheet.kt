@@ -46,6 +46,7 @@ import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarSettings
+import cz.olda.doday.data.DarkMode
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.nearestColor
@@ -360,9 +361,43 @@ fun SettingsSheet(
                     color = colors.textSecondary,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
+
+                SectionLabel(stringResource(R.string.settings_appearance))
+                val mode = current?.theme?.darkMode ?: DarkMode.SYSTEM
+                Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Picked(
+                        label = stringResource(R.string.settings_dark_mode),
+                        value = stringResource(mode.wording()),
+                        tag = "settings-dark-mode",
+                        open = picking == Picking.DARK,
+                        onOpen = { picking = if (picking == Picking.DARK) null else Picking.DARK },
+                    ) {
+                        for (choice in DarkMode.entries) {
+                            Choice(stringResource(choice.wording()), "dark-mode-${choice.name}") {
+                                scope.launch {
+                                    settings.update { it.copy(theme = it.theme.copy(darkMode = choice)) }
+                                }
+                                picking = null
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * The Czech for each choice.
+ *
+ * Not `DarkMode.label`, which is English: the enum's labels are from the ancestor app and are
+ * identifiers as far as Do-day is concerned.
+ */
+@StringRes
+private fun DarkMode.wording(): Int = when (this) {
+    DarkMode.SYSTEM -> R.string.settings_dark_system
+    DarkMode.LIGHT -> R.string.settings_dark_light
+    DarkMode.DARK -> R.string.settings_dark_dark
 }
 
 /** A country whose holidays Do-day can draw, by its ISO code and its Czech name. */
@@ -401,7 +436,7 @@ private fun CountryRow(code: String, name: String, on: Boolean, onToggle: () -> 
 }
 
 /** Which hour list is open; one at a time, so the sheet never grows two of them. */
-private enum class Picking { FROM, TO, REMINDER }
+private enum class Picking { FROM, TO, REMINDER, DARK }
 
 /** The latest hour a day may begin at and still leave [SHORTEST_DAY_HOURS] of itself. */
 private const val LAST_START_HOUR = 21

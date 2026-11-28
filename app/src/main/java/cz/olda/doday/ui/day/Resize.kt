@@ -16,10 +16,18 @@ private const val MINUTES_IN_A_DAY = 24 * 60
  * event; and never past midnight, because a multi-day event is not something to build with a
  * finger on an hour grid.
  */
-fun resizedEnd(startMinute: Int, draggedToMinute: Int): Int {
-    val snapped = ((draggedToMinute + SNAP_MINUTES / 2) / SNAP_MINUTES) * SNAP_MINUTES
-    return snapped.coerceIn(startMinute + SNAP_MINUTES, MINUTES_IN_A_DAY)
-}
+fun resizedEnd(startMinute: Int, draggedToMinute: Int): Int =
+    snappedMinute(draggedToMinute).coerceIn(startMinute + SNAP_MINUTES, MINUTES_IN_A_DAY)
+
+/**
+ * [minute] rounded to the nearest [step], which is the app's one notion of a grain.
+ *
+ * Two gestures share it at two grains: the quarter hour down Den's grid, where a pixel is a
+ * minute and a half, and the hour along a Týden band, where a pixel is nineteen and anything
+ * finer would be the finger choosing the time rather than Olda.
+ */
+fun snappedMinute(minute: Int, step: Int = SNAP_MINUTES): Int =
+    ((minute + step / 2) / step) * step
 
 /**
  * Whether this event has an edge worth dragging.

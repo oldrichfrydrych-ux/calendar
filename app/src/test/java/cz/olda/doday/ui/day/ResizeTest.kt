@@ -36,6 +36,17 @@ class ResizeTest {
             beginMillis = 1,
         )
 
+    /**
+     * The rounding on its own, because two gestures now share it at two grains: the quarter hour
+     * on Den's grid, where a pixel is a minute and a half, and the hour on a Týden band, where a
+     * pixel is nineteen.
+     */
+    @Test fun snappedMinuteRoundsToTheNearestStep() {
+        assertEquals(600, snappedMinute(607))
+        assertEquals(600, snappedMinute(607, step = 60))
+        assertEquals(660, snappedMinute(650, step = 60))
+    }
+
     @Test fun itSnapsToQuarterHours() {
         val start = 18 * 60
 

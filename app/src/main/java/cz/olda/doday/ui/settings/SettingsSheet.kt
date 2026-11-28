@@ -390,8 +390,8 @@ fun SettingsSheet(
 /**
  * The Czech for each choice.
  *
- * Not `DarkMode.label`, which is English: the enum's labels are from the ancestor app and are
- * identifiers as far as Do-day is concerned.
+ * The enum is three identifiers; the words Olda reads live in `strings.xml`, as every other
+ * user-facing word in Do-day does.
  */
 @StringRes
 private fun DarkMode.wording(): Int = when (this) {

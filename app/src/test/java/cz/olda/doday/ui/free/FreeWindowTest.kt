@@ -58,4 +58,24 @@ class FreeWindowTest {
         assertEquals(23, wide.last())
         assertEquals(wide.sorted(), wide, "the hours are out of order: $wide")
     }
+
+    /** Five labels across two hours would print one of them twice: "9 10 10 11 11". */
+    @Test fun theAxisDoesNotRepeatItselfOnAShortWindow() {
+        val short = axisHours(freeWindowOf(9, 11))
+
+        assertEquals(short.distinct(), short, "the axis said an hour twice: $short")
+        assertEquals(9, short.first())
+        assertEquals(11, short.last())
+    }
+
+    /** The widest window Olda can set; the axis has to read sensibly there too. */
+    @Test fun theAxisSpreadsAcrossTheWholeDay() {
+        val all = axisHours(freeWindowOf(0, 23))
+
+        assertEquals(5, all.size)
+        assertEquals(0, all.first())
+        assertEquals(23, all.last())
+        assertEquals(all.distinct(), all, "the axis said an hour twice: $all")
+        assertEquals(all.sorted(), all, "the hours are out of order: $all")
+    }
 }

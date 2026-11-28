@@ -61,8 +61,11 @@ fun freeWindowOf(startHour: Int, endHour: Int): FreeWindow {
  */
 fun axisHours(window: FreeWindow): List<Int> {
     val span = window.end.hour - window.start.hour
-    return List(AXIS_LABELS) { label ->
-        window.start.hour + (span.toFloat() * label / (AXIS_LABELS - 1)).roundToInt()
+    // Never more labels than the window has hours to label: five across a two-hour day would
+    // print "9 10 10 11 11", an axis that counts an hour twice.
+    val labels = minOf(AXIS_LABELS, span + 1)
+    return List(labels) { label ->
+        window.start.hour + (span.toFloat() * label / (labels - 1)).roundToInt()
     }
 }
 

@@ -45,7 +45,7 @@ data class ThemeSettings(
     val darkMode: DarkMode = DarkMode.SYSTEM,
 )
 
-enum class DarkMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+enum class DarkMode { SYSTEM, LIGHT, DARK }
 
 /**
  * Internal rather than private so the instrumentation tests can be a phone that stored
@@ -60,9 +60,28 @@ class SettingsStore(private val context: Context) : SettingsSource {
         /** Minutes from midnight, so the stored pair cannot carry a half-hour the picker refuses. */
         val windowStart = intPreferencesKey("free_window_start")
         val windowEnd = intPreferencesKey("free_window_end")
-        val reminder = intPreferencesKey("default_reminder")
+        /**
+         * A key of its own, because the old one holds a number Olda never chose.
+         *
+         * Until the Settings sheet had this row, `defaultReminderMinutes` was read by nothing,
+         * defaulted to ten minutes, and was written on every single save — so every phone that
+         * has ever ticked a calendar has a 10 in the old key. Reading it now would put a
+         * reminder on every event he creates, which is the one thing that must not happen by
+         * itself: Do-day is not his only calendar app.
+         */
+        val reminder = intPreferencesKey("default_reminder_v2")
         /** Pre-0.2.0 single-country setting; read once as a fallback, then replaced. */
         val legacyCountry = stringPreferencesKey("holiday_country")
+        /** Keys of settings Do-day no longer has, cleared the next time anything is saved. */
+        val carriedOut = listOf(
+            intPreferencesKey("default_reminder"),
+            stringPreferencesKey("week_start"),
+            stringPreferencesKey("default_view"),
+            booleanPreferencesKey("show_holidays"),
+            booleanPreferencesKey("week_numbers"),
+            booleanPreferencesKey("dynamic_color"),
+            booleanPreferencesKey("amoled"),
+        )
         val countries = stringSetPreferencesKey("holiday_countries")
         val choices = stringPreferencesKey("calendar_choices")
         val configured = booleanPreferencesKey("calendars_configured")
@@ -110,6 +129,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
             p[K.reminder] = s.defaultReminderMinutes
             p[K.countries] = s.holidayCountries
             p.remove(K.legacyCountry)
+            for (gone in K.carriedOut) p.remove(gone)
             p[K.choices] = serializeChoices(s.calendarChoices)
             p[K.configured] = s.calendarsConfigured
             if (s.eventNotifications != null) p[K.notifications] = s.eventNotifications else p.remove(K.notifications)

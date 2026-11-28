@@ -203,6 +203,16 @@ class FreeTimeTest {
         assertEquals(0, freeMinutesOn(today, emptyList(), halfPastTen))
     }
 
+    /** Midnight to eleven at night, the widest he can set: nothing outside it, nothing negative. */
+    @Test fun nothingIsCountedOutsideTheWidestWindow() {
+        val wholeDay = freeWindowOf(0, 23)
+        val lateAtNight = listOf(event(later, LocalTime.of(23, 30), LocalTime.of(23, 45)))
+
+        assertEquals(1380, freeMinutesOn(later, emptyList(), now, wholeDay))
+        assertEquals(1380, freeMinutesOn(later, lateAtNight, now, wholeDay))
+        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), now, wholeDay))
+    }
+
     @Test fun aFreeDayIsStillFreeInAWiderWindow() {
         val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
 

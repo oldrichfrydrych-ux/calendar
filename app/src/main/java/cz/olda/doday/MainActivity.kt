@@ -14,12 +14,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import cz.olda.doday.data.DarkMode
+import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.notify.reminderEvent
 import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.DoDayTheme
 import cz.olda.doday.ui.theme.darkTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
 
@@ -35,13 +38,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openEvent = intent?.reminderEvent()
+        // The one preference read before the first frame rather than after it. Everything else
+        // can arrive a moment late and only fills a screen in; this one is the whole screen, and
+        // waiting for the flow would open Do-day light and then turn it dark in front of him.
+        val chosenMode = runCatching {
+            runBlocking { SettingsStore(applicationContext).settings.first().theme.darkMode }
+        }.getOrDefault(DarkMode.SYSTEM)
         setContent {
             // Read here rather than inside the theme: the status-bar icons below are decided
             // by the same answer, and two reads of it could disagree for a frame.
             val settings = rememberSettings()
             val stored by remember(settings) { settings.settings }.collectAsState(initial = null)
             val dark = darkTheme(
-                mode = stored?.theme?.darkMode ?: DarkMode.SYSTEM,
+                mode = stored?.theme?.darkMode ?: chosenMode,
                 systemDark = isSystemInDarkTheme(),
             )
             // The bars are transparent, so their icons have to contrast with the app's own

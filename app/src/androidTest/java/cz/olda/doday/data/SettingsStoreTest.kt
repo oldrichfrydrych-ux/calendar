@@ -1,9 +1,11 @@
 package cz.olda.doday.data
 
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cz.olda.doday.ui.editor.NO_REMINDER
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeWindowOf
 import kotlinx.coroutines.flow.first
@@ -34,21 +36,25 @@ class SettingsStoreTest {
     private val startKey = intPreferencesKey("free_window_start")
     private val endKey = intPreferencesKey("free_window_end")
 
-    private var his: Pair<Int?, Int?> = null to null
+    /** The key an older Do-day wrote its unasked-for ten minutes into. */
+    private val oldReminderKey = intPreferencesKey("default_reminder")
 
-    /** Olda's own window is in this file; the test borrows it and puts it back. */
-    @Before fun borrowIt() {
+    private val borrowed = listOf(startKey, endKey, oldReminderKey)
+
+    private var his: Map<Preferences.Key<Int>, Int?> = emptyMap()
+
+    /** Olda's own settings are in this file; the test borrows these keys and puts them back. */
+    @Before fun borrowThem() {
         runBlocking {
             val stored = context.store.data.first()
-            his = stored[startKey] to stored[endKey]
+            his = borrowed.associateWith { stored[it] }
         }
     }
 
-    @After fun giveItBack() {
+    @After fun giveThemBack() {
         runBlocking {
             context.store.edit { p ->
-                his.first?.let { p[startKey] = it } ?: p.remove(startKey)
-                his.second?.let { p[endKey] = it } ?: p.remove(endKey)
+                for (key in borrowed) his[key]?.let { p[key] = it } ?: p.remove(key)
             }
         }
     }
@@ -67,6 +73,20 @@ class SettingsStoreTest {
         context.store.edit { it.remove(startKey); it.remove(endKey) }
 
         assertEquals(FreeWindow.Default, SettingsStore(context).settings.first().freeWindow)
+    }
+
+    /**
+     * The ten minutes no version of Do-day ever asked Olda about.
+     *
+     * Until this change `defaultReminderMinutes` was read by nothing, defaulted to 10, and was
+     * written on every single save — so every phone that has ever ticked a calendar has a 10 in
+     * this file. Now that the value is live, reading it would put a reminder on every event he
+     * creates, which is the one thing the design says must not happen by itself.
+     */
+    @Test fun aTenStoredByAnOlderVersionIsNotHisChoice() = runBlocking {
+        context.store.edit { it[oldReminderKey] = 10 }
+
+        assertEquals(NO_REMINDER, SettingsStore(context).settings.first().defaultReminderMinutes)
     }
 
     /** Minutes from midnight, 22:00 to 08:00 — a day that ends before it begins. */

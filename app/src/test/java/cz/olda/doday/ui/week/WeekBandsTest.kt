@@ -1,11 +1,13 @@
 package cz.olda.doday.ui.week
 
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.free.freeWindowOf
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlin.math.roundToInt
 import kotlin.test.assertEquals
 
 /**
@@ -125,6 +127,26 @@ class WeekBandsTest {
         assertEquals(0.75f, byDefault.start)
         assertEquals(0.7222222f, wide.start, 0.0001f)
         assertEquals(true, wide.end < byDefault.end)
+    }
+
+    /**
+     * The band and the free-hours figure describe the same event the same way.
+     *
+     * They are two files with the same clipping rules written twice, which is exactly the shape
+     * of a disagreement: the block says one thing about an event across the window's edge and
+     * the number under the week says another.
+     */
+    @Test fun theBandAndTheFreeMinutesAgreeAboutAnEventAcrossTheEdge() {
+        val event = at(1, LocalTime.of(5, 0), LocalTime.of(7, 0))
+        val now = LocalDateTime.of(day.minusDays(2), LocalTime.of(9, 0))
+
+        for (window in listOf(freeWindowOf(6, 22), freeWindowOf(5, 23), freeWindowOf(0, 23))) {
+            val block = bandBlocks(day, listOf(event), window).single()
+            val drawn = ((block.end - block.start) * window.minutes).roundToInt()
+            val taken = window.minutes - freeMinutesOn(day, listOf(event), now, window)
+
+            assertEquals(taken, drawn, "at $window the band drew $drawn and the figure took $taken")
+        }
     }
 
     @Test fun anEventBeforeAWiderWindowIsStillClipped() {

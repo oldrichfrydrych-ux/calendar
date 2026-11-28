@@ -135,7 +135,10 @@ fun rememberEditorState(
     // Keyed on the whole draft, not its id: a line captured into the Inbox has no id, so an
     // id-keyed state would hand the sheet back the one from the last time it was open —
     // empty, while the item it was asked to show sat in the list behind it.
-): EditorState = remember(prefill, now, editing, defaultReminder) {
+    //
+    // Not keyed on defaultReminder at all: it arrives from storage a moment after launch, and a
+    // state rebuilt at that moment would take a typed line with it.
+): EditorState = remember(prefill, now, editing) {
     EditorState(prefill, now, editing, defaultReminder)
 }
 

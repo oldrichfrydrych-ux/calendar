@@ -10,26 +10,24 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.free.freeWindowOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import java.time.DayOfWeek
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 /** Every preference the app has, in one tree. */
 data class CalendarSettings(
     val theme: ThemeSettings = ThemeSettings(),
-    val weekStart: WeekStart = WeekStart.SYSTEM,
-    val defaultView: CalendarView = CalendarView.MONTH,
+    /** The hours of a day Do-day counts, the same pair for every day. */
+    val freeWindow: FreeWindow = FreeWindow.Default,
     /** Minutes before start; -1 means no reminder. */
     val defaultReminderMinutes: Int = 10,
-    val showHolidays: Boolean = true,
     /** ISO 3166-1 alpha-2 codes; empty to follow the device locale. */
     val holidayCountries: Set<String> = emptySet(),
     val calendarChoices: CalendarChoices = CalendarChoices.none,
     /** False until the Settings sheet has been used once; separates "never set up" from "set up as nothing". */
     val calendarsConfigured: Boolean = false,
-    val showWeekNumbers: Boolean = false,
     /** Show reminder notifications ourselves; null = automatic (on unless another calendar app does). */
     val eventNotifications: Boolean? = null,
 ) {
@@ -39,47 +37,30 @@ data class CalendarSettings(
 }
 
 data class ThemeSettings(
-    val dynamicColor: Boolean = true,
     val darkMode: DarkMode = DarkMode.SYSTEM,
-    val amoledBlack: Boolean = false,
 )
 
 enum class DarkMode(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
-enum class CalendarView(val label: String) { MONTH("Month"), AGENDA("Agenda"), DAY("Day") }
-
-enum class WeekStart(val label: String, val day: DayOfWeek?) {
-    SYSTEM("System default", null),
-    SATURDAY("Saturday", DayOfWeek.SATURDAY),
-    SUNDAY("Sunday", DayOfWeek.SUNDAY),
-    MONDAY("Monday", DayOfWeek.MONDAY);
-
-    fun firstDay(): DayOfWeek = day ?: WeekFields.of(Locale.getDefault()).firstDayOfWeek
-
-    /** The seven weekdays, rotated to start on the configured first day. */
-    fun order(): List<DayOfWeek> {
-        val first = firstDay()
-        return (0..6).map { first.plus(it.toLong()) }
-    }
-}
-
-private val Context.store: DataStore<Preferences> by preferencesDataStore("calendar_settings")
+/**
+ * Internal rather than private so the instrumentation tests can be a phone that stored
+ * something else: absent keys, or a pair that cannot be counted with. Nothing in the app reads
+ * preferences this way — [SettingsStore] is the only door.
+ */
+internal val Context.store: DataStore<Preferences> by preferencesDataStore("calendar_settings")
 
 class SettingsStore(private val context: Context) : SettingsSource {
     private object K {
-        val dynamic = booleanPreferencesKey("dynamic_color")
         val dark = stringPreferencesKey("dark_mode")
-        val amoled = booleanPreferencesKey("amoled")
-        val weekStart = stringPreferencesKey("week_start")
-        val view = stringPreferencesKey("default_view")
+        /** Minutes from midnight, so the stored pair cannot carry a half-hour the picker refuses. */
+        val windowStart = intPreferencesKey("free_window_start")
+        val windowEnd = intPreferencesKey("free_window_end")
         val reminder = intPreferencesKey("default_reminder")
-        val showHolidays = booleanPreferencesKey("show_holidays")
         /** Pre-0.2.0 single-country setting; read once as a fallback, then replaced. */
         val legacyCountry = stringPreferencesKey("holiday_country")
         val countries = stringSetPreferencesKey("holiday_countries")
         val choices = stringPreferencesKey("calendar_choices")
         val configured = booleanPreferencesKey("calendars_configured")
-        val weekNumbers = booleanPreferencesKey("week_numbers")
         val notifications = booleanPreferencesKey("event_notifications")
     }
 
@@ -88,19 +69,12 @@ class SettingsStore(private val context: Context) : SettingsSource {
     private fun Preferences.toSettings(): CalendarSettings {
         val p = this
         return CalendarSettings(
-            theme = ThemeSettings(
-                dynamicColor = p[K.dynamic] ?: true,
-                darkMode = p[K.dark].enumOr(DarkMode.SYSTEM),
-                amoledBlack = p[K.amoled] ?: false,
-            ),
-            weekStart = p[K.weekStart].enumOr(WeekStart.SYSTEM),
-            defaultView = p[K.view].enumOr(CalendarView.MONTH),
+            theme = ThemeSettings(darkMode = p[K.dark].enumOr(DarkMode.SYSTEM)),
+            freeWindow = storedWindow(p[K.windowStart], p[K.windowEnd]),
             defaultReminderMinutes = p[K.reminder] ?: 10,
-            showHolidays = p[K.showHolidays] ?: true,
             holidayCountries = p[K.countries] ?: p[K.legacyCountry]?.let { setOf(it) } ?: emptySet(),
             calendarChoices = parseChoices(p[K.choices].orEmpty()),
             calendarsConfigured = p[K.configured] ?: false,
-            showWeekNumbers = p[K.weekNumbers] ?: false,
             eventNotifications = p[K.notifications],
         )
     }
@@ -125,21 +99,29 @@ class SettingsStore(private val context: Context) : SettingsSource {
     private fun MutablePreferences.write(s: CalendarSettings) {
         val p = this
         run {
-            p[K.dynamic] = s.theme.dynamicColor
             p[K.dark] = s.theme.darkMode.name
-            p[K.amoled] = s.theme.amoledBlack
-            p[K.weekStart] = s.weekStart.name
-            p[K.view] = s.defaultView.name
+            p[K.windowStart] = s.freeWindow.startMinute
+            p[K.windowEnd] = s.freeWindow.endMinute
             p[K.reminder] = s.defaultReminderMinutes
-            p[K.showHolidays] = s.showHolidays
             p[K.countries] = s.holidayCountries
             p.remove(K.legacyCountry)
             p[K.choices] = serializeChoices(s.calendarChoices)
             p[K.configured] = s.calendarsConfigured
-            p[K.weekNumbers] = s.showWeekNumbers
             if (s.eventNotifications != null) p[K.notifications] = s.eventNotifications else p.remove(K.notifications)
         }
     }
+}
+
+/**
+ * The stored pair as a window that can be counted with.
+ *
+ * Absent keys are a phone set up before the window existed, so it gets the default. A stored
+ * pair is repaired rather than trusted: it may have been written by a version that allowed
+ * something this one does not, and every free figure in the app would then be nonsense.
+ */
+private fun storedWindow(startMinutes: Int?, endMinutes: Int?): FreeWindow {
+    if (startMinutes == null || endMinutes == null) return FreeWindow.Default
+    return freeWindowOf(startMinutes / 60, endMinutes / 60)
 }
 
 private inline fun <reified T : Enum<T>> String?.enumOr(default: T): T =

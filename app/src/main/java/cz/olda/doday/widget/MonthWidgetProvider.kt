@@ -28,6 +28,7 @@ import cz.olda.doday.data.HolidayKind
 import cz.olda.doday.data.HolidayRepository
 import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.format.DayFormats
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -116,12 +117,15 @@ class MonthWidgetProvider : AppWidgetProvider() {
                 .flatMap { e -> generateSequence(maxOf(e.firstDay, from)) { it.plusDays(1) }.takeWhile { !it.isAfter(minOf(e.lastDay, to)) }.toList() }
                 .toSet()
         }.getOrDefault(emptySet())
-        val holidays = if (!settings.showHolidays) emptyList() else {
+        // Holidays always, and the week starting where every screen in the app starts it: the
+        // widget is a window onto Do-day, so it cannot disagree with it about which day a week
+        // begins on or whether a red day is red.
+        val holidays = run {
             val repo = HolidayRepository(context)
             settings.effectiveCountries.flatMap { cc -> (from.year..to.year).flatMap { repo.cachedHolidays(cc, it) } }
         }
         return Data(
-            month, settings.weekStart.firstDay(), eventDays,
+            month, DayFormats.weekStart(), eventDays,
             holidays.filter { it.kind == HolidayKind.PUBLIC }.map { it.date }.toSet(),
             holidays.filter { it.kind == HolidayKind.OBSERVANCE }.map { it.date }.toSet(),
         )

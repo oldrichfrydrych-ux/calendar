@@ -96,7 +96,7 @@ class SettingsSheetTest {
     // Reminders start explicitly on, so the switch under test does not depend on whether this
     // phone has another calendar app installed — that is what decides it when nothing is said.
     private val settings = FakeSettings(
-        CalendarSettings(showWeekNumbers = true, eventNotifications = true),
+        CalendarSettings(holidayCountries = setOf("SK"), eventNotifications = true),
     )
 
     private fun shell() = rule.setContent {
@@ -180,7 +180,7 @@ class SettingsSheetTest {
         assertEquals(true, settings.current.calendarsConfigured)
         assertEquals(false, settings.current.calendarChoices.shows(mine))
         assertEquals(true, settings.current.calendarChoices.shows(work))
-        assertEquals(true, settings.current.showWeekNumbers)
+        assertEquals(setOf("SK"), settings.current.holidayCountries)
     }
 
     @Test fun choosingAColourRepaintsThatCalendarsEvents() {

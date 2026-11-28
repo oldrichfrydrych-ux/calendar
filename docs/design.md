@@ -210,6 +210,19 @@ Checked on the phone in a release build on 27 November: all three levels, the zo
 
 ## Carried out of Phase 3
 
+Reviewed on 28 November, a day late — the report is
+[`docs/superpowers/reviews/2026-11-28-phase-3-review.md`](superpowers/reviews/2026-11-28-phase-3-review.md).
+Seven findings, all fixed the same day; three of them had been losing real events. An occurrence
+he had moved and then deleted came back, because deleting an exception row hands the day back to
+the series; a cut left the series' own exceptions behind it, so "this and following" made a
+duplicate and "delete this and following" left an event he had deleted; and two deletes inside
+the five-second Undo window kept the first event, with a test pinning that as intended. Also: a
+counted series split past an occurrence he had cancelled or moved ran one time too many; any
+Czech word beginning like a weekday was eaten as one ("čtvrtletí" → Thursday); and a calendar
+changed on a single occurrence was thrown away silently, which the scope question now refuses to
+let him do.
+
+
 - **The editor has no date or time pickers.** The quick-add line sets the start and the end, and
   the sheet shows them as text: an awkward time is corrected by retyping the line. The spec left
   pickers to the builder and no task owned them, so adding them would have been the one part of

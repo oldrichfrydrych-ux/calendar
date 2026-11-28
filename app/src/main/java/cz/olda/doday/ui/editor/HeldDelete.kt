@@ -34,8 +34,18 @@ class HeldDelete(private val holdMillis: Long = HOLD_MILLIS) {
     var held by mutableStateOf<DeleteRequest?>(null)
         private set
 
-    fun hold(request: DeleteRequest) {
+    /**
+     * Hold a delete, and hand back the one it replaces so the caller can write that one now.
+     *
+     * There is one Undo bar, so a second delete ends the first one's chance to be taken back.
+     * Returning it rather than overwriting it is what stops the first delete from being
+     * abandoned: two deletes inside five seconds used to leave the earlier event in the
+     * calendar, and it reappeared on the next read.
+     */
+    fun hold(request: DeleteRequest): DeleteRequest? {
+        val superseded = held
         held = request
+        return superseded
     }
 
     fun undo() {

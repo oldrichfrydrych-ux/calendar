@@ -316,7 +316,9 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         val occurrence = LocalDateTime.ofInstant(Instant.ofEpochMilli(occurrenceStart), zone)
         if (occurrenceIsFirst(series.start, occurrence)) return save(d)
 
-        val before = countOf(raw)?.let { occurrencesBefore(eventId, series.start, occurrence) }
+        val before = countOf(raw)?.let {
+            occurrencesBefore(eventId, series.start, occurrence, occurrenceStart)
+        }
         val tailRule = when {
             // He changed the repeat itself, so the simple rule he chose is what he gets.
             d.repeat != Repeat.fromRrule(raw) -> d.repeat.rrule
@@ -325,6 +327,7 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         }
 
         return withContext(Dispatchers.IO) {
+            dropExceptionsFrom(eventId, occurrenceStart)
             resolver.update(
                 ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
                 endingValues(series, truncatedRrule(raw, occurrence, zone)),
@@ -333,6 +336,25 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
             )
             save(d.copy(eventId = null, rawRrule = tailRule, repeat = Repeat.fromRrule(tailRule)))
         }
+    }
+
+    /**
+     * The series' own exceptions at or after [fromMillis], removed.
+     *
+     * `UNTIL` ends a rule; it says nothing about the rows that stand in for single occurrences,
+     * and the provider goes on handing those out. So a Tuesday he had already moved survived
+     * both halves of a split — a duplicate beside the new series — and survived a "delete this
+     * and following" outright, which is an event he deleted still sitting in his calendar.
+     *
+     * Removed rather than cancelled: after the cut this part of the day belongs to whatever
+     * replaces it, and a cancelled row here would punch a hole in the new series instead.
+     */
+    private fun dropExceptionsFrom(eventId: Long, fromMillis: Long) {
+        resolver.delete(
+            Events.CONTENT_URI,
+            "${Events.ORIGINAL_ID} = ? AND ${Events.ORIGINAL_INSTANCE_TIME} >= ?",
+            arrayOf(eventId.toString(), fromMillis.toString()),
+        )
     }
 
     /**
@@ -381,6 +403,7 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         }
 
         withContext(Dispatchers.IO) {
+            dropExceptionsFrom(eventId, occurrenceStart)
             resolver.update(
                 ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
                 endingValues(series, truncatedRrule(raw, occurrence, zone)),
@@ -390,13 +413,33 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         }
     }
 
-    /** How many occurrences the head of a split keeps, for a series that runs a fixed number. */
+    /**
+     * How many occurrences the head of a split keeps, for a series that runs a fixed number.
+     *
+     * Counted as the *rule* counts them, which is not the same as counting what is on screen: an
+     * occurrence he cancelled has no instance at all, and one he moved has a row of its own with
+     * its own id. Counting instances alone made the head look shorter than it is and handed the
+     * tail a count that ran the event more times than it ever promised.
+     */
     private suspend fun occurrencesBefore(
         eventId: Long,
         seriesStart: LocalDateTime,
         occurrence: LocalDateTime,
-    ): Int = instances(seriesStart.toLocalDate(), occurrence.toLocalDate().plusDays(1))
-        .count { it.eventId == eventId && it.start < occurrence }
+        occurrenceStart: Long,
+    ): Int {
+        val fromTheRule = instances(seriesStart.toLocalDate(), occurrence.toLocalDate().plusDays(1))
+            .count { it.eventId == eventId && it.start < occurrence }
+        return fromTheRule + exceptionsBefore(eventId, occurrenceStart)
+    }
+
+    /** The series' own exceptions, moved or cancelled, whose occurrence was before the cut. */
+    private fun exceptionsBefore(eventId: Long, beforeMillis: Long): Int = resolver.query(
+        Events.CONTENT_URI,
+        arrayOf(Events._ID),
+        "${Events.ORIGINAL_ID} = ? AND ${Events.ORIGINAL_INSTANCE_TIME} < ?",
+        arrayOf(eventId.toString(), beforeMillis.toString()),
+        null,
+    )?.use { it.count } ?: 0
 
     private fun requireOccurrence(occurrenceStart: Long?): Long =
         requireNotNull(occurrenceStart) { "This scope is about one occurrence, which one?" }
@@ -508,9 +551,35 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         )
     }
 
+    /**
+     * One event row, gone — unless it is an exception, which is cancelled instead.
+     *
+     * An occurrence Olda has already changed is its own row with no rule, so every screen sees a
+     * one-off event and sends it here. Deleting that row removes the "instead of" along with it
+     * and the series puts the original occurrence straight back, which looks exactly like a
+     * delete that did not work. Cancelling the row keeps the relationship and empties the day.
+     */
     suspend fun delete(eventId: Long) = withContext(Dispatchers.IO) {
-        resolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, eventId), null, null)
+        val uri = ContentUris.withAppendedId(Events.CONTENT_URI, eventId)
+        if (isException(eventId)) {
+            resolver.update(
+                uri,
+                ContentValues().apply { put(Events.STATUS, Events.STATUS_CANCELED) },
+                null,
+                null,
+            )
+        } else {
+            resolver.delete(uri, null, null)
+        }
+        Unit
     }
+
+    /** Whether this row stands in for one occurrence of a series. */
+    private fun isException(eventId: Long): Boolean = resolver.query(
+        ContentUris.withAppendedId(Events.CONTENT_URI, eventId),
+        arrayOf(Events.ORIGINAL_ID),
+        null, null, null,
+    )?.use { c -> c.moveToFirst() && !c.isNull(0) && c.getLong(0) > 0 } ?: false
 
     /**
      * Creates an on-device calendar for phones with no calendar account at all. Uses the

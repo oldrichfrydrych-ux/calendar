@@ -305,7 +305,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     ReminderNotifications.postDue(app, choices)
                 }
             } catch (t: Throwable) {
-                android.util.Log.e("ExpressiveCalendar", "reminder failed", t)
+                android.util.Log.e("Do-day", "reminder failed", t)
             } finally {
                 pending.finish()
             }

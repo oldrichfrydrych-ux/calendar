@@ -43,6 +43,7 @@ class EditorEditTest {
 
     private val now = LocalDateTime.of(2026, 12, 2, 9, 0)
     private val mine = DeviceCalendar(2, "Olda", "olda@gmail.com", "com.google", 0, true, true)
+    private val other = DeviceCalendar(5, "Práce", "olda@gmail.com", "com.google", 0, true, true)
 
     /** A weekly gym that started in September; the occurrence tapped is in December. */
     private val series = EventDraft(
@@ -69,14 +70,18 @@ class EditorEditTest {
     private fun millis(at: LocalDateTime): Long =
         at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    private fun editing(draft: EventDraft, at: LocalDateTime = occurrence): FakeEventWriter {
+    private fun editing(
+        draft: EventDraft,
+        at: LocalDateTime = occurrence,
+        calendars: List<DeviceCalendar> = listOf(mine),
+    ): FakeEventWriter {
         val writer = FakeEventWriter()
         rule.setContent {
             DoDayTheme {
                 EditorSheet(
                     visible = true,
                     writer = writer,
-                    calendars = listOf(mine),
+                    calendars = calendars,
                     prefill = at,
                     onDismiss = {},
                     now = now,
@@ -182,6 +187,44 @@ class EditorEditTest {
         assertEquals(EditScope.OCCURRENCE, saved.scope)
         assertEquals(millis(occurrence), saved.occurrenceStart)
         assertEquals(4L, saved.draft.eventId)
+    }
+
+    /**
+     * A calendar changed on a repeating event is not something one occurrence can do.
+     *
+     * The provider ignores a calendar on an exception row — the save reports success and the
+     * occurrence stays where it was, which is a change of his quietly thrown away. So the
+     * question is asked without that answer in it, and says why.
+     */
+    @Test fun oneOccurrenceCannotMoveToAnotherCalendar() {
+        val writer = editing(series, calendars = listOf(mine, other))
+
+        rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
+        rule.onNodeWithTag("calendar-choice-5").performClick()
+        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("scope-dialog").assertIsDisplayed()
+        rule.onNodeWithTag("scope-OCCURRENCE").assertDoesNotExist()
+        rule.onNodeWithTag("scope-ALL").performClick()
+        rule.onNodeWithTag("scope-confirm").performClick()
+        rule.waitForIdle()
+
+        val saved = writer.saved.single()
+        assertEquals(EditScope.ALL, saved.scope)
+        assertEquals(5L, saved.draft.calendarId)
+    }
+
+    /** With the calendar left alone, all three answers are still there. */
+    @Test fun leavingTheCalendarAloneKeepsAllThreeAnswers() {
+        editing(series, calendars = listOf(mine, other))
+
+        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("scope-OCCURRENCE").assertIsDisplayed()
+        rule.onNodeWithTag("scope-cancel").performClick()
+        rule.waitForIdle()
     }
 
     @Test fun theOtherTwoScopesGoThroughToo() {

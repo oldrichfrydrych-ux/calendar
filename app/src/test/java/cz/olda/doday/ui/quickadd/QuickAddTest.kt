@@ -75,6 +75,53 @@ class QuickAddTest {
         assertEquals(LocalDateTime.of(monday.plusWeeks(1), LocalTime.of(18, 0)), late.start)
     }
 
+    /**
+     * A word that merely begins like a weekday is not a weekday.
+     *
+     * The weekday finder matched a stem and then ate the rest of the word, so "čtvrtletí" was
+     * Thursday, "ve středisku" was Wednesday and "nedělat" was Sunday — and each one took a word
+     * out of the title with it. The same over-eagerness the icon keywords were carried out of
+     * Phase 2 for.
+     */
+    @Test fun aWordThatMerelyStartsLikeAWeekdayIsNotOne() {
+        for (line in listOf(
+            "audit za čtvrtletí",
+            "schůzka ve středisku",
+            "oprava patra",
+            "patnáct minut na sebe",
+            "nedělat nic",
+            "pátrání po klíčích",
+        )) {
+            val read = parse(line)
+
+            assertEquals(line, read.title, "it ate a word of the title")
+            assertEquals(emptyList(), read.spans.filter { it.kind == SpanKind.DAY }, "in: $line")
+        }
+    }
+
+    /** And the real ones still are, in both the forms Czech uses after "v". */
+    @Test fun theRealWeekdaysAreStillRead() {
+        val tuesday = LocalDate.of(2026, 12, 1)
+        val at = LocalDateTime.of(tuesday, LocalTime.of(9, 0))
+
+        for ((line, expected) in listOf(
+            "gym v pondělí 18" to tuesday.plusDays(6),
+            "gym v úterý 18" to tuesday,
+            "gym ve středu 18" to tuesday.plusDays(1),
+            "gym ve čtvrtek 18" to tuesday.plusDays(2),
+            "gym v pátek 18" to tuesday.plusDays(3),
+            "gym v sobotu 18" to tuesday.plusDays(4),
+            "gym v neděli 18" to tuesday.plusDays(5),
+            "gym pondělí 18" to tuesday.plusDays(6),
+            "gym středa 18" to tuesday.plusDays(1),
+        )) {
+            val read = parse(line, at = at)
+
+            assertEquals(LocalDateTime.of(expected, LocalTime.of(18, 0)), read.start, "in: $line")
+            assertEquals("gym", read.title, "in: $line")
+        }
+    }
+
     @Test fun aBareDateTakesTheNextOneAhead() {
         val afterTheThird = LocalDateTime.of(2026, 12, 10, 9, 0)
 

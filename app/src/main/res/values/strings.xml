@@ -38,6 +38,7 @@
     <string name="scope_confirm">Uložit</string>
     <string name="scope_cancel">Zrušit</string>
     <string name="scope_title_delete">Co se má smazat?</string>
+    <string name="scope_calendar_moved">Jeden termín nemůže být v jiném kalendáři</string>
     <string name="detail_edit">Upravit</string>
     <string name="detail_delete">Smazat</string>
     <string name="delete_undo">Vrátit</string>

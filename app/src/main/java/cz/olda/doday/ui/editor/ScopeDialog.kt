@@ -44,10 +44,15 @@ fun ScopeDialog(
     onPick: (EditScope) -> Unit,
     onDismiss: () -> Unit,
     title: String = stringResource(R.string.scope_title),
+    /** Which answers this change can actually have; all three unless something rules one out. */
+    scopes: List<EditScope> = EditScope.entries,
+    /** Why an answer is missing, when one is. */
+    note: String? = null,
 ) {
     if (!visible) return
     val colors = LocalDoDayColors.current
-    var chosen by remember { mutableStateOf(EditScope.OCCURRENCE) }
+    // The first one offered: the commonest answer, and the least destructive of those left.
+    var chosen by remember(scopes) { mutableStateOf(scopes.first()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -55,9 +60,23 @@ fun ScopeDialog(
         title = { Text(text = title, style = DoDayType.body, color = colors.text) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Choice(EditScope.OCCURRENCE, R.string.scope_occurrence, chosen) { chosen = it }
-                Choice(EditScope.THIS_AND_FOLLOWING, R.string.scope_following, chosen) { chosen = it }
-                Choice(EditScope.ALL, R.string.scope_all, chosen) { chosen = it }
+                if (note != null) {
+                    Text(
+                        text = note,
+                        style = DoDayType.small,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                if (EditScope.OCCURRENCE in scopes) {
+                    Choice(EditScope.OCCURRENCE, R.string.scope_occurrence, chosen) { chosen = it }
+                }
+                if (EditScope.THIS_AND_FOLLOWING in scopes) {
+                    Choice(EditScope.THIS_AND_FOLLOWING, R.string.scope_following, chosen) { chosen = it }
+                }
+                if (EditScope.ALL in scopes) {
+                    Choice(EditScope.ALL, R.string.scope_all, chosen) { chosen = it }
+                }
             }
         },
         confirmButton = {

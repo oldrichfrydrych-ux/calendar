@@ -3,6 +3,12 @@
 28 November 2026, a day late and after Settings shipped. Range: `e43f017..d87c904` — fourteen
 commits, `62d961c` (design) through `d87c904`, plus `d1006b7`, the Inbox fix found by hand.
 
+> **All seven fixed the same day**, each one test-first: the test was written, watched fail
+> against the real provider or the real parser, and watched pass afterwards. Final state:
+> `testDebugUnitTest` 260 tests and `connectedDebugAndroidTest` 178 tests, both green, nothing
+> skipped. What each fix was is written under its finding. Olda still has to look at the one
+> thing no test can judge — that the scope question reads right when it has only two answers.
+
 Reviewed against `docs/superpowers/specs/2026-11-27-phase-3-create-edit-design.md` and its plan,
 `CLAUDE.md`, and `docs/design.md` → "Carried out of Phase 3" (what that section lists as
 deliberately undone is not counted as a finding here).
@@ -33,7 +39,7 @@ that day held `[Gym@18:00]`.
 whole as `EditScope.ALL`. Removing that row removes the "instead of", and the rule generates the
 original occurrence again.
 
-**Smallest fix, verified.** In `delete(eventId)`, when the row has `ORIGINAL_ID`, update it with
+**Fixed.** In `delete(eventId)`, when the row has `ORIGINAL_ID`, update it with
 `STATUS = STATUS_CANCELED` instead of deleting it. One extra query, nothing above the repository
 changes. Probe: the day was then empty.
 
@@ -53,7 +59,7 @@ Gym pozdeji@2026-12-22]` — three where two were wanted.
 **Why.** Truncating the series with `UNTIL` says nothing about its exception rows. They are
 independent `Events` rows and the provider goes on expanding them.
 
-**Smallest fix, verified.** Before truncating, in both methods, drop the series' exceptions at or
+**Fixed.** Before truncating, both methods drop the series' exceptions at or
 after the cut:
 `resolver.delete(Events.CONTENT_URI, "ORIGINAL_ID = ? AND ORIGINAL_INSTANCE_TIME >= ?", …)`.
 Probe 7: one event per day afterwards.
@@ -72,11 +78,13 @@ is a single slot, so hiding B also un-hides A, which reappears while B's Undo ba
 replacement, so the abandonment is written down as intended behaviour. The identity check it
 protects — not writing B twice — is right; dropping A is not.
 
-**Smallest fix.** Have `hold` return the request it replaces, and have `startDelete` write that
-one at once (its window is over the moment a second delete starts). One Undo bar then always
-refers to the one pending delete, which is what the bar already assumes. The fuller fix — a queue
-of pending deletes and a set of hidden instances — costs two classes and buys only a second Undo
-bar he never asked for.
+**Fixed.** `hold` now returns the request it replaces, and `startDelete` writes that one at once:
+its window is over the moment a second delete takes the bar. One Undo bar then always refers to
+the one pending delete, which is what the bar already assumed. The fuller fix — a queue of
+pending deletes and a set of hidden instances — costs two classes and buys only a second Undo bar
+he never asked for. `aSecondDeleteReplacesTheFirst` keeps its no-double-write assertion and two
+new tests say the replaced one is handed back; a device test deletes two events in a row through
+the shell and waits for both writes.
 
 ## 4. Minor — a counted series split after a cancelled occurrence runs one time too many
 
@@ -92,8 +100,9 @@ Gym jinak@01-05, Gym jinak@01-12]` — six visible where five were promised.
 **Why.** It counts *instances*, and a cancelled occurrence has no instance, so the head looks
 shorter than the rule says it is.
 
-**Smallest fix.** Add the series' cancelled exceptions before the cut back into the count, or
-compute the head's length from the rule's frequency rather than from the instance list.
+**Fixed.** The head is counted as the rule counts it: the instances of the series row before the
+cut, plus every exception row - moved or cancelled - whose own occurrence was before it. A moved
+one was missing too, since it has an id of its own; that case has its own test now.
 
 **Why it is only Minor.** A `COUNT` rule cannot be made in Do-day — the design keeps counts in
 Google Calendar — so this needs a counted series made there *and* an occurrence deleted before
@@ -119,9 +128,13 @@ line says so and tapping it gives the word back, which is the design's own answe
 guess. So this is a correction he has to make, not a wrong event he cannot see. Same family as
 the icon keywords already carried out of Phase 2 ("let " matching "balet").
 
-**Smallest fix.** Replace `\w*` with the real forms:
-`pondeli|pondelek|pondelku|utery|streda|stredu|ctvrtek|ctvrtka|patek|patku|sobota|sobotu|nedele|nedeli`
-followed by `\b`.
+**Fixed.** The stems are gone. The finder matches the real forms — the nominative and the
+accusative Czech takes after "v" or "ve" — longest first, and the word has to end where the
+weekday ends: `pondeli`, `pondelek`, `pondelku`, `utery`, `uterek`, `streda`, `stredu`, `stredy`,
+`ctvrtek`, `ctvrtka`, `ctvrtku`, `patek`, `patka`, `patku`, `sobota`, `sobotu`, `soboty`,
+`nedele`, `nedeli`. Two tests: the five lines above plus "pátrání po klíčích" keep their whole
+title and claim no day, and all seven weekdays are still read in both forms, with and without
+the preposition.
 
 ## 6. Minor — a calendar changed on a "this occurrence" edit is silently dropped
 
@@ -130,12 +143,16 @@ exception inherits its calendar. But the sheet offers the calendar picker on an 
 a different calendar and choosing "this occurrence" closes the sheet as a save and leaves the
 occurrence where it was. Reasoned, not probed.
 
-**Smallest fix.** Leave the calendar field out when the scope may be `OCCURRENCE`, or say in the
-sheet that one occurrence stays in its calendar.
+**Fixed, and the provider was asked first**: it accepts the write, reports success and leaves the
+occurrence where it was. So the scope question now offers only "this and following" and "all"
+when the calendar has been changed, with a line saying why - "Jeden termin nemuze byt v jinem
+kalendáři". Nothing is lost: a split puts its tail in the new calendar and leaves the past where
+it was, which is what moving a calendar from a date on means.
 
 ## 7. Minor — the inherited log tag
 
-`notify/ReminderNotifications.kt:307` logs reminder failures under `"ExpressiveCalendar"`.
+`notify/ReminderNotifications.kt:307` logged reminder failures under `"ExpressiveCalendar"`, and
+`data/CalendarBackup.kt:141` logged import failures the same way. **Fixed:** both say `"Do-day"`.
 
 ---
 
@@ -164,11 +181,23 @@ Things that could have been wrong and are not, each actually exercised:
 - **No other written-but-never-read state.** The one case of that was
   `defaultReminderMinutes`, found by the Settings review and fixed.
 
-## What the phase claims is tested and is not
+## What the phase claimed was tested and was not
 
-- Review Focus 4 (a counted split) — only the clean case; finding 4.
-- **Nothing anywhere covers an exception row meeting a later split or delete** — findings 1 and 2
-  both live in that gap, and both cost him real events.
-- `HeldDeleteTest.aSecondDeleteReplacesTheFirst` pins finding 3 as intended behaviour.
-- The resize's own scope question is covered by `ResizeDragTest`, but no test drives a resize of
-  an occurrence that is already an exception.
+Each of these gaps now has a test in it, named here so the next review can see what was added
+rather than taking the claim on trust.
+
+- Review Focus 4 (a counted split) covered only the clean case →
+  `aCountedSeriesKeepsItsCountPastACancelledOccurrence` and `…PastAMovedOccurrence`.
+- **Nothing anywhere covered an exception row meeting a later split or delete**, where findings 1
+  and 2 both lived → `anOccurrenceMovedAndThenDeletedStaysDeleted`,
+  `aSplitDoesNotLeaveAnEditedOccurrenceBehind`,
+  `deletingTheFollowingTakesAnEditedOccurrenceWithIt`.
+- `HeldDeleteTest.aSecondDeleteReplacesTheFirst` pinned finding 3 as intended behaviour →
+  `theReplacedDeleteIsHandedBack`, `undoHandsNothingBack`, and
+  `DeleteTest.aSecondDeleteDoesNotLetTheFirstEventOff` through the shell.
+- The parser had no test for a word that merely begins like a weekday →
+  `aWordThatMerelyStartsLikeAWeekdayIsNotOne`, `theRealWeekdaysAreStillRead`.
+
+**Still uncovered, and left so deliberately:** no test drives a resize in Den of an occurrence
+that is already an exception. `ResizeDragTest` covers the scope question for a series; this case
+goes through the same `saveOccurrence` the tests above now cover from the other side.

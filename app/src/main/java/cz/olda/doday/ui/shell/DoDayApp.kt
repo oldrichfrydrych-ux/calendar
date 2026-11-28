@@ -158,14 +158,23 @@ fun DoDayApp(
     var deleting by remember { mutableStateOf<DeleteRequest?>(null) }
     val deleteScope = rememberCoroutineScope()
 
+    fun writeDelete(request: DeleteRequest) {
+        deleteScope.launch {
+            runCatching { writer.delete(request.eventId, request.scope, request.occurrenceStart) }
+        }
+    }
+
     fun startDelete(request: DeleteRequest) {
         deleting = null
+        // A second delete takes the Undo bar, so the first one can no longer be taken back —
+        // which means writing it now rather than leaving its wait to find itself superseded and
+        // write nothing at all. That left an event he had deleted in the calendar.
+        heldDelete.hold(request)?.let { superseded -> writeDelete(superseded) }
         store.hide(
             eventId = request.eventId,
             from = request.occurrenceStart.takeIf { request.scope != EditScope.ALL },
             andLater = request.scope == EditScope.THIS_AND_FOLLOWING,
         )
-        heldDelete.hold(request)
         navController.popBackStack()
         deleteScope.launch {
             heldDelete.run { held ->

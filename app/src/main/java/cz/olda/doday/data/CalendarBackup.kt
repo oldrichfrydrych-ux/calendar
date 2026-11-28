@@ -138,7 +138,7 @@ class CalendarBackup(private val context: Context) {
             val counts = e.uid in seriesUids
             if (e.uid in existing) { if (counts) skipped++; continue }
             val ok = runCatching { insert(e, calendarId) }
-                .onFailure { android.util.Log.w("ExpressiveCalendar", "import failed: ${e.uid}", it) }
+                .onFailure { android.util.Log.w("Do-day", "import failed: ${e.uid}", it) }
                 .isSuccess
             if (counts) { if (ok) imported++ else failed++ }
         }

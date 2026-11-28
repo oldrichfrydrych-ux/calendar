@@ -134,7 +134,21 @@ fun EditorSheet(
         }
     }
 
-    ScopeDialog(visible = asking, onPick = { write(it) }, onDismiss = { asking = false })
+    // A calendar he changed is not an answer one occurrence can give: the provider ignores a
+    // calendar on an exception row and reports success, so the change would be thrown away
+    // quietly. The question is asked without that answer, and says why.
+    val calendarMoved = editing != null && state.calendarId != editing.calendarId
+    ScopeDialog(
+        visible = asking,
+        onPick = { write(it) },
+        onDismiss = { asking = false },
+        scopes = if (calendarMoved) {
+            listOf(EditScope.THIS_AND_FOLLOWING, EditScope.ALL)
+        } else {
+            EditScope.entries
+        },
+        note = if (calendarMoved) stringResource(R.string.scope_calendar_moved) else null,
+    )
     // Only calendars that can be written to: a read-only one would fail at the provider, and
     // Settings already marks those "jen pro čtení".
     val writable = remember(calendars) { calendars.filter { it.writable } }

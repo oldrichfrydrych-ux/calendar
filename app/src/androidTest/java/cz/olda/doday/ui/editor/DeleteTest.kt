@@ -43,6 +43,14 @@ class DeleteTest {
     private val at = LocalDateTime.of(today, LocalTime.of(16, 0))
     private val mine = DeviceCalendar(2, "Olda", "olda@gmail.com", "com.google", 0, true, true)
 
+    private fun second() = event(recurring = false).copy(
+        eventId = 2,
+        title = "Zubař",
+        start = at.plusHours(3),
+        end = at.plusHours(4),
+        beginMillis = at.plusHours(3).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+    )
+
     private fun event(recurring: Boolean) = EventInstance(
         eventId = 1,
         calendarId = 2,
@@ -72,6 +80,42 @@ class DeleteTest {
         rule.onNodeWithTag("event-1-$today").performClick()
         rule.waitForIdle()
         return writer
+    }
+
+    /**
+     * Two deletes inside the five seconds, and both events go.
+     *
+     * The review's finding: the second delete replaced the first, the first's wait found itself
+     * superseded and wrote nothing, and the event he had deleted came back on the next read.
+     * One Undo bar means the first delete's chance has passed — so it is written at once.
+     */
+    @Test fun aSecondDeleteDoesNotLetTheFirstEventOff() {
+        val writer = FakeEventWriter()
+        rule.setContent {
+            DoDayTheme {
+                DoDayApp(
+                    permission = CalendarPermissionState(granted = true, request = {}),
+                    store = CalendarStore(
+                        FakeEventSource(listOf(event(recurring = false), second()), listOf(mine)),
+                    ),
+                    writer = writer,
+                    choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
+                )
+            }
+        }
+
+        rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("detail-delete").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("event-2-$today").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("detail-delete").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        // The first one is written straight away; the second waits out its own window.
+        rule.waitUntil(timeoutMillis = 10_000) { writer.deleted.size == 2 }
+        assertEquals(listOf(1L, 2L), writer.deleted.map { it.eventId }.sorted())
     }
 
     @Test fun aOneOffEventAsksNothingAndGoesAtOnce() {

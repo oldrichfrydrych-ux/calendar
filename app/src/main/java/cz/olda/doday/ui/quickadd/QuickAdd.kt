@@ -123,15 +123,34 @@ private class Finder(
     val read: (MatchResult) -> Read?,
 )
 
-/** The weekday stems, which cover both the nominative and the accusative Czech takes after "v". */
+/**
+ * The weekday words, in the forms Czech actually uses: the nominative, and the accusative it
+ * takes after "v" or "ve".
+ *
+ * Written out rather than matched by a stem. A stem followed by "anything" made every word that
+ * merely begins like a weekday into one — "čtvrtletí" was Thursday, "ve středisku" Wednesday,
+ * "nedělat" Sunday — and each of those also took a word out of the title.
+ */
 private val weekdays = listOf(
-    "pondel" to DayOfWeek.MONDAY,
-    "uter" to DayOfWeek.TUESDAY,
-    "stred" to DayOfWeek.WEDNESDAY,
-    "ctvrt" to DayOfWeek.THURSDAY,
-    "pat" to DayOfWeek.FRIDAY,
-    "sobot" to DayOfWeek.SATURDAY,
-    "nedel" to DayOfWeek.SUNDAY,
+    "pondeli" to DayOfWeek.MONDAY,
+    "pondelek" to DayOfWeek.MONDAY,
+    "pondelku" to DayOfWeek.MONDAY,
+    "utery" to DayOfWeek.TUESDAY,
+    "uterek" to DayOfWeek.TUESDAY,
+    "streda" to DayOfWeek.WEDNESDAY,
+    "stredu" to DayOfWeek.WEDNESDAY,
+    "stredy" to DayOfWeek.WEDNESDAY,
+    "ctvrtek" to DayOfWeek.THURSDAY,
+    "ctvrtka" to DayOfWeek.THURSDAY,
+    "ctvrtku" to DayOfWeek.THURSDAY,
+    "patek" to DayOfWeek.FRIDAY,
+    "patka" to DayOfWeek.FRIDAY,
+    "patku" to DayOfWeek.FRIDAY,
+    "sobota" to DayOfWeek.SATURDAY,
+    "sobotu" to DayOfWeek.SATURDAY,
+    "soboty" to DayOfWeek.SATURDAY,
+    "nedele" to DayOfWeek.SUNDAY,
+    "nedeli" to DayOfWeek.SUNDAY,
 )
 
 private val finders: List<Finder> = listOf(
@@ -159,7 +178,13 @@ private val finders: List<Finder> = listOf(
     },
     Finder(
         SpanKind.DAY,
-        Regex("""\b(?:ve?\s)?(""" + weekdays.joinToString("|") { it.first } + """)\w*"""),
+        // Longest first, so "pondelek" is not read as "pondeli" with a stray "ek" left in the
+        // title, and the word has to end where the weekday ends.
+        Regex(
+            """\b(?:ve?\s)?(""" +
+                weekdays.map { it.first }.sortedByDescending { it.length }.joinToString("|") +
+                """)\b""",
+        ),
     ) { m ->
         val wanted = weekdays.first { m.groupValues[1] == it.first }.second
         Read.Day { today, at, clock ->

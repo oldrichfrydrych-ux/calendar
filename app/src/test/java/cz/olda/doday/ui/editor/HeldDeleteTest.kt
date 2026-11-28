@@ -69,4 +69,29 @@ class HeldDeleteTest {
         held.run(wait = {}) { written += it }
         assertEquals(listOf(anotherOne), written)
     }
+
+    /**
+     * And the replaced one is handed back rather than dropped.
+     *
+     * The review's finding: a delete he asked for was abandoned because a second one started
+     * inside its five seconds. There is one Undo bar, so a second delete ends the first one's
+     * chance to be taken back — which means writing it, not forgetting it.
+     */
+    @Test fun theReplacedDeleteIsHandedBack() {
+        val held = HeldDelete()
+
+        assertNull(held.hold(request), "nothing was held, so nothing can be handed back")
+        assertEquals(request, held.hold(anotherOne))
+        assertEquals(anotherOne, held.held)
+    }
+
+    /** Taking one back hands nothing on: he said no to it. */
+    @Test fun undoHandsNothingBack() {
+        val held = HeldDelete()
+
+        held.hold(request)
+        held.undo()
+
+        assertNull(held.hold(anotherOne))
+    }
 }

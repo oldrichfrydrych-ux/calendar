@@ -129,7 +129,7 @@ Events stay in the phone's calendar storage, tasks and the Inbox stay in the tas
 **Rules (proposed)**
 
 - A planned Inbox item becomes a real event in a calendar Olda picks (for example a "Plán" calendar in Google), so it shows on every device.
-- Free time = the day's window minus events and tasks that have a length. Phase 2 pinned the window at 06:00–22:00 every day (`ui/free/FreeTime.kt`), not the 8:00–20:00 this doc first proposed: forty of Olda's hundred-odd monthly events start in the six o'clock hour, and at 8–20 his busiest hour would not have appeared on the Week screen at all. Time that has gone is not free, so today counts from the clock and a day already over has nothing left. Events on a calendar ticked as *Rutina*, and events that repeat, do not count against a free day.
+- Free time = the day's window minus events and tasks that have a length. The window is Olda's, set in Nastavení → Volný čas as whole hours and carried as a `FreeWindow` into every figure that depends on it (`ui/free/FreeWindow.kt`); 06:00–22:00 is the default, which is what Phase 2 pinned rather than the 8:00–20:00 this doc first proposed — forty of Olda's hundred-odd monthly events start in the six o'clock hour, and at 8–20 his busiest hour would not have appeared on the Week screen at all. Time that has gone is not free, so today counts from the clock and a day already over has nothing left. An event wholly outside the window costs nothing and does not stop a day being free. Events on a calendar ticked as *Rutina*, and events that repeat, do not count against a free day.
 - Goal progress ("1 ze 2 tento týden") counts the linked events in the current week or month.
 - Holidays come from Expressive Calendar's holiday source (needs internet); Czech by default.
 - Ready for Windows: Android-only parts (calendar storage, notifications, the widget) sit behind small interfaces, as in the task app.
@@ -143,7 +143,7 @@ Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its s
 | Events from the phone's calendars | `data/CalendarRepository.kt` | keep, add a small interface in front of it |
 | Holidays | `data/HolidayRepository.kt` | keep, Czech by default |
 | .ics import and backup | `data/Ics.kt`, `data/CalendarBackup.kt` | keep |
-| Settings | `data/Settings.kt` | keep; drop the palette setting; add working hours and the planning calendar later |
+| Settings | `data/Settings.kt` | done, 28 November: his calendars, the free-time window, a default reminder, holiday countries and dark mode; four stored options that described nothing are gone. The planning calendar is still Phase 5's |
 | Reminders | `notify/ReminderNotifications.kt` | keep |
 | Home-screen widget | `widget/MonthWidgetProvider.kt` | keep, restyle in the polish phase |
 | Screens, dock, glass, ten colour themes | everything in `ui/` | replace with the Option 2 screens |
@@ -179,7 +179,7 @@ Found by the end-of-phase review, left deliberately rather than patched into Pha
 
 - ~~**Nothing can ask for calendar access any more.** Until Phase 1 adds a runtime request, `READ_CALENDAR` is denied: the month widget draws its grid and holidays but can never show an event, and a reminder can never post.~~ **Closed in Phase 1.** The permission screen is back (`ui/permission/CalendarPermission.kt`) and re-reads access whenever Do-day returns to the foreground, so granting it in Android's own settings and coming back shows the day. The widget reads events again, and reminders post again — and a tapped reminder now opens the event it is about rather than the front door.
 - The launcher icon is still Expressive Calendar's cyan one, under the new name. Olda picks Do-day's icon.
-- `data/Settings.kt` still holds English display strings — the `label` on DarkMode / CalendarView / WeekStart — with no call sites, and `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar". All become user-visible the moment a screen or that function is used again; they need Czech strings in `strings.xml` first. (`reminderLabel` and `Repeat`'s labels were the two the editor made visible, and Phase 3 moved both into `strings.xml`.)
+- `CalendarRepository.createLocalCalendar` names its account "Expressive Calendar" and its calendar "My calendar", which become user-visible the moment that function is used again; they need Czech strings in `strings.xml` first. (The English `label`s on `CalendarView` and `WeekStart` went with those two enums on 28 November, and `DarkMode.label` is now unread — the Settings sheet spells the three choices in Czech from `strings.xml`. `reminderLabel` and `Repeat`'s labels were the two the editor made visible, and Phase 3 moved both into `strings.xml`.)
 - The month widget colours itself from `android.R.color.system_*`, which is dynamic colour and against the spec. Phase 7 restyles the widget.
 - ~~On the phone, `connectedDebugAndroidTest` fails spuriously about one run in four with "no compose hierarchies found" — the test runner racing the activity it just launched. Re-run before believing a red device suite.~~ **Solved in Phase 1, and it was never a race.** A sleeping phone never resumes the activity the Compose test rule launches, so nothing composes: measured at 42 failures out of 48 with the screen off and 0 with it on. Waking it before the run was not enough either — it dozes again part way through. `WakefulRunner` holds a screen-bright wake lock for the whole instrumentation (test code and a debug-only WAKE_LOCK; neither ships), and `wakeTheDevice` dismisses the keyguard. Four consecutive runs from a sleeping phone, all green, so a red device suite now means a real failure. A phone with a PIN on the lock screen still needs unlocking by hand.
 
@@ -199,7 +199,7 @@ Found by the check on the phone and the end-of-phase review on 26 November, left
 Checked on the phone in a release build on 27 November: all three levels, the zoom, the free counts and the new Den header read right to Olda.
 
 - Icons are drawn in Agenda, Den's capsules and Měsíc's day list, and deliberately nowhere else: a glyph does not fit a Týden block, and in a Month cell it would crowd out the dots, which are that screen's whole signal.
-- The free-time window is not settable. 06:00–22:00 is written into `ui/free/FreeTime.kt`; if a Settings row is ever wanted, that constant is the one place to read it from.
+- ~~The free-time window is not settable.~~ **Closed on 28 November.** It is a `FreeWindow` value in `ui/free/FreeWindow.kt`, stored in two preference keys and set in Nastavení → Volný čas; the free hours in Den and Týden, the free days in Měsíc, and the Týden bands and axis all read the one he picked.
 - Dots in a Měsíc cell stop at three, and all-day events earn none, so a cell cannot say how much is on a crowded day — only that it is not free. The day list below is where that is read.
 - No per-band free-hours figure in Týden, and no minimum usable gap anywhere: a twenty-minute hole counts as twenty minutes. Phase 4's suggestions will need a threshold; inventing one here would have changed a rule two phases are built on.
 - **An all-day commitment is marked but still counted free.** A non-routine all-day event — leave, a conference — now draws a bar in its Měsíc cell, but `isFreeDay` ignores all-day events, as the free-time rule says it must. So a week away reads as marked *and* free. Whether leave should cost a free day is Olda's call, and it changes a rule Phases 4 and 5 are built on.
@@ -248,8 +248,32 @@ and **a test that ends with a dialog still open takes the next test's activity l
 four or five "no compose hierarchies found" failures a run, on a phone that was awake the whole
 time. Close dialogs before a test ends.
 
+## Carried out of Settings
+
+Built on 28 November, after Olda's *"v nastavení není prakticky nic kromě kalendářů"*.
+
+- **The window is one pair for every day.** No different hours at weekends, and no per-day
+  window: Phase 2 settled on one and nothing since has argued with it. It is whole hours only,
+  with the end at least two hours after the start, because this is the one setting that can make
+  every free figure in the app nonsense.
+- **Left out on purpose**, all named in the Settings design: week start (Monday is pinned in
+  `DayFormats`; Olda's phone is en-CZ, so following the region would start his week on Sunday),
+  a default view (Kalendář remembers the level he used last), a show-holidays switch (they are
+  always drawn; the useful control is which countries), week numbers, dynamic colour and AMOLED
+  black.
+- **Five countries, not a picker.** Česko, Slovensko, Rakousko, Německo, Polsko, with nothing
+  ticked meaning the phone's own region. A search screen for a thing he sets once would be a
+  search screen he never opens.
+- **The widget now follows the app.** Deleting `weekStart` and `showHolidays` means
+  `MonthWidgetProvider` reads `DayFormats.weekStart()` and always draws holidays, so the home
+  screen can no longer disagree with the thing it is a window onto. Its restyle is still Phase 7's.
+- **Nothing in the sheet is a section of its own.** Five sections in one scrolling sheet; if it
+  grows again, that is when it becomes a screen.
+- **The default reminder reaches exactly one place** — a new draft. An event Olda opens to edit
+  keeps the reminder it already has, whatever is set here.
+
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
-- [x] Working hours for free time: decided in Phase 2, 26 November — 06:00–22:00 every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. If the window itself ever needs changing it becomes a Settings row; nothing in Phase 2 needed one.
+- [x] Working hours for free time: decided in Phase 2, 26 November — one window every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. Since 28 November the window itself is a Settings row, defaulting to the 06:00–22:00 Phase 2 chose.
 - [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.

@@ -114,8 +114,8 @@ class EditorSheetTest {
         type("zítra v 15 porada")
 
         rule.onNodeWithTag("editor-title").assertTextContains("porada")
-        rule.onNodeWithTag("editor-start").assertTextContains("15:00", substring = true)
-        rule.onNodeWithTag("editor-start").assertTextContains("27", substring = true)
+        rule.onNodeWithTag("editor-start-time").assertTextContains("15:00", substring = true)
+        rule.onNodeWithTag("editor-start-date").assertTextContains("27", substring = true)
     }
 
     /** Olda's decision: no remembered calendar, because an empty one means the Inbox. */
@@ -170,7 +170,7 @@ class EditorSheetTest {
     @Test fun theDayComesFromWhereYouWere() {
         sheet(at = LocalDateTime.of(2026, 12, 17, 11, 0))
 
-        rule.onNodeWithTag("editor-start").assertTextContains("17", substring = true)
+        rule.onNodeWithTag("editor-start-date").assertTextContains("17", substring = true)
     }
 
     /** Do-day is not his only calendar app: a reminder here is a choice, not a default. */
@@ -198,9 +198,11 @@ class EditorSheetTest {
         type("gym v pondělí 18-19:30")
 
         rule.onNodeWithTag("editor-repeat").performScrollTo().performClick()
-        rule.onNodeWithTag("repeat-choice-WEEKLY").performClick()
+        rule.onNodeWithTag("repeat-choice-WEEKLY").performScrollTo().performClick()
         rule.onNodeWithTag("editor-reminder").performScrollTo().performClick()
-        rule.onNodeWithTag("reminder-choice-30").performClick()
+        // Scrolled to, like every other row: the start and end rows are two tap targets each
+        // now, so the sheet is taller and an unfolded choice can open below the fold.
+        rule.onNodeWithTag("reminder-choice-30").performScrollTo().performClick()
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
         rule.onNodeWithTag("editor-save").performScrollTo().performClick()
@@ -229,6 +231,6 @@ class EditorSheetTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("editor-title").assertTextContains("zítra porada")
-        rule.onNodeWithTag("editor-start").assertTextContains("26", substring = true)
+        rule.onNodeWithTag("editor-start-date").assertTextContains("26", substring = true)
     }
 }

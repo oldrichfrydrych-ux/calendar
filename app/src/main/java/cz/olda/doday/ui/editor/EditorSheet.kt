@@ -239,8 +239,25 @@ fun EditorSheet(
                     modifier = Modifier.fillMaxWidth().testTag("editor-title"),
                 )
 
-                When(label = stringResource(R.string.editor_from), at = state.start, tag = "editor-start")
-                When(label = stringResource(R.string.editor_to), at = state.end, tag = "editor-end")
+                WhenRow(
+                    label = stringResource(R.string.editor_from),
+                    at = state.start,
+                    allDay = state.allDay,
+                    tag = "editor-start",
+                ) { picked ->
+                    // Moving an event is not resizing it: the end follows and the length holds.
+                    val (start, end) = movedStart(state.start, state.end, picked)
+                    state.start = start
+                    state.end = end
+                }
+                WhenRow(
+                    label = stringResource(R.string.editor_to),
+                    at = state.end,
+                    allDay = state.allDay,
+                    tag = "editor-end",
+                ) { picked ->
+                    state.end = movedEnd(state.start, picked)
+                }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -254,7 +271,11 @@ fun EditorSheet(
                     )
                     Switch(
                         checked = state.allDay,
-                        onCheckedChange = { state.allDay = it },
+                        onCheckedChange = { on ->
+                            state.allDay = on
+                            // A 22:00-01:00 event made all-day is one day off, not two.
+                            if (on) state.end = allDayEnd(state.start, state.end)
+                        },
                         modifier = Modifier.testTag("editor-allday"),
                     )
                 }
@@ -373,19 +394,3 @@ private fun UnderstoodChip(text: String, kind: String, onTakeBack: () -> Unit) {
     )
 }
 
-/** A date and time as a line of Czech, which is all this phase needs it to be. */
-@Composable
-private fun When(label: String, at: LocalDateTime, tag: String) {
-    val colors = LocalDoDayColors.current
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = DoDayType.bodySoft, color = colors.textSecondary, modifier = Modifier.weight(1f))
-        Text(
-            text = DayFormats.dayHeader(at.toLocalDate()) + " " + DayFormats.time(at.toLocalTime()),
-            style = DoDayType.body,
-            color = colors.text,
-            // The tag goes on the words rather than the row: a row does not merge what its
-            // children say, so a test asking the row what it reads would get nothing.
-            modifier = Modifier.testTag(tag),
-        )
-    }
-}

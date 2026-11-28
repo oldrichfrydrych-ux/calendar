@@ -68,6 +68,10 @@
     <string name="editor_all_day">Celý den</string>
     <string name="editor_calendar">Kalendář</string>
     <string name="editor_calendar_none">Nevybráno</string>
+    <string name="picker_ok">Hotovo</string>
+    <string name="picker_cancel">Zrušit</string>
+    <string name="picker_keyboard">Zadat čas z klávesnice</string>
+    <string name="picker_dial">Vybrat čas na ciferníku</string>
     <string name="editor_place">Místo</string>
     <string name="editor_notes">Poznámka</string>
     <string name="editor_save">Uložit</string>

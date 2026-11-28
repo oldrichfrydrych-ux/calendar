@@ -151,7 +151,7 @@ class EditorEditTest {
         editing(oneOff, at = oneOff.start)
 
         rule.onNodeWithTag("editor-title").assertTextContains("Zubař")
-        rule.onNodeWithTag("editor-start").assertTextContains("09:00", substring = true)
+        rule.onNodeWithTag("editor-start-time").assertTextContains("09:00", substring = true)
     }
 
     /** The line is for capturing something new; on an edit it would overwrite the fields. */
@@ -165,8 +165,8 @@ class EditorEditTest {
     @Test fun aRepeatingEventOpensOnTheOccurrenceYouTapped() {
         editing(series)
 
-        rule.onNodeWithTag("editor-start").assertTextContains("2.", substring = true)
-        rule.onNodeWithTag("editor-start").assertTextContains("18:00", substring = true)
+        rule.onNodeWithTag("editor-start-date").assertTextContains("2.", substring = true)
+        rule.onNodeWithTag("editor-start-time").assertTextContains("18:00", substring = true)
     }
 
     @Test fun savingARepeatingEventAsksWhichOnes() {

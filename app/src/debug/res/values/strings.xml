@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    What the debug build calls itself.
+
+    The debug variant has its own application id (`.debug`), so it installs beside the real app
+    and the two are separate installs with separate settings. Until this file existed they were
+    also the same word on the home screen, and Olda had two icons saying "Do-day" with no way to
+    tell which was his and which was the one the instrumentation tests reinstall.
+
+    Overridden in the debug source set rather than through a manifest placeholder, so the name
+    stays where every other word the app says to him lives.
+-->
+<resources>
+    <string name="app_name">Do-day (test)</string>
+</resources>

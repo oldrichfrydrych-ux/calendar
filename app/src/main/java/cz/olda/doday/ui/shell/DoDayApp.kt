@@ -573,6 +573,9 @@ fun DoDayApp(
                             onOpenSettings = { settingsOpen = true },
                             slim = slimming.slim,
                             holidays = holidays,
+                            ghostsOn = { day -> ghosts.filter { it.at.toLocalDate() == day } },
+                            onAcceptGhost = { ghost -> acceptGhost(ghost) },
+                            onDismissGhost = { ghost -> dismissed = dismissed + ghost.goalId },
                             // The bar floats over the list, so the last row has to clear it.
                             contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                         )

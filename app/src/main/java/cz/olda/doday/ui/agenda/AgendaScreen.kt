@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
@@ -76,6 +77,9 @@ fun AgendaScreen(
     onOpenSettings: () -> Unit = {},
     slim: Boolean = false,
     holidays: Map<LocalDate, String> = emptyMap(),
+    ghostsOn: (LocalDate) -> List<Ghost> = { emptyList() },
+    onAcceptGhost: (Ghost) -> Unit = {},
+    onDismissGhost: (Ghost) -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
 
@@ -122,7 +126,10 @@ fun AgendaScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             ) {
-                items(days, today, store, choices, onOpenEvent, holidays)
+                items(
+                    days, today, store, choices, onOpenEvent, holidays,
+                    ghostsOn, onAcceptGhost, onDismissGhost,
+                )
             }
         }
 
@@ -173,25 +180,46 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
     choices: CalendarChoices,
     onOpenEvent: (EventInstance, LocalDate) -> Unit,
     holidays: Map<LocalDate, String>,
+    ghostsOn: (LocalDate) -> List<Ghost>,
+    onAcceptGhost: (Ghost) -> Unit,
+    onDismissGhost: (Ghost) -> Unit,
 ) {
     for (day in days) {
         item(key = "day-${day.date}") {
             Column(modifier = Modifier.fillMaxWidth().testTag("day-${day.date}")) {
                 DayHeader(day.date, today, holidays[day.date])
-                if (day.events.isEmpty()) {
+                val offers = ghostsOn(day.date)
+                if (day.events.isEmpty() && offers.isEmpty()) {
                     EmptyDay()
                 } else {
-                    for (event in day.events) {
-                        EventRow(
-                            instance = event,
-                            color = store.colorFor(event, choices),
-                            day = day.date,
-                            // The day this row is drawn under, not the event's first day: it is
-                            // half of the shared element's key, and a multi-day event has a row
-                            // under every day it covers.
-                            onClick = { onOpenEvent(event, day.date) },
-                            modifier = Modifier.testTag("event-${event.eventId}-${day.date}"),
-                        )
+                    // The events and the offers in one order, by the hour they happen at: a
+                    // suggestion is only useful where he would read it, between what is
+                    // already before and after it.
+                    val rows = (day.events.map { it.start to it } + offers.map { it.at to it })
+                        .sortedBy { (at, row) ->
+                            // All-day events describe the whole day, so they stay on top.
+                            if (row is EventInstance && row.allDay) at.toLocalDate().atStartOfDay()
+                            else at
+                        }
+                    for ((_, row) in rows) {
+                        when (row) {
+                            is EventInstance -> EventRow(
+                                instance = row,
+                                color = store.colorFor(row, choices),
+                                day = day.date,
+                                // The day this row is drawn under, not the event's first day:
+                                // it is half of the shared element's key, and a multi-day
+                                // event has a row under every day it covers.
+                                onClick = { onOpenEvent(row, day.date) },
+                                modifier = Modifier.testTag("event-${row.eventId}-${day.date}"),
+                            )
+
+                            is Ghost -> GhostRow(
+                                ghost = row,
+                                onAccept = { onAcceptGhost(row) },
+                                onDismiss = { onDismissGhost(row) },
+                            )
+                        }
                     }
                 }
             }

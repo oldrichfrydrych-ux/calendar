@@ -81,6 +81,7 @@
     <string name="move_done">Přesunuto</string>
     <string name="ghost_accept">Naplánovat</string>
     <string name="ghost_dismiss">Teď ne</string>
+    <string name="agenda_ghost_from_inbox">z Inboxu</string>
     <string name="plan_back">Předchozí den</string>
     <string name="plan_forward">Další den</string>
 

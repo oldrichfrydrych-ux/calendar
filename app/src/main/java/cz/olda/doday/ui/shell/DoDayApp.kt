@@ -87,6 +87,7 @@ import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
 import cz.olda.doday.ui.editor.ScopeDialog
 import cz.olda.doday.ui.editor.NO_REMINDER
+import cz.olda.doday.ui.editor.movedStart
 import cz.olda.doday.ui.editor.onOccurrence
 import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
@@ -268,6 +269,34 @@ fun DoDayApp(
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
+    // An event carried to another hour, waiting for the scope question; and the draft that
+    // would put a one-off back where it was.
+    var moving by remember { mutableStateOf<Pair<EventInstance, LocalDateTime>?>(null) }
+    var movedUndo by remember { mutableStateOf<Pair<EventDraft, Long>?>(null) }
+
+    /**
+     * Moves an event to another hour, keeping its length.
+     *
+     * A one-off is written at once and can be put back, which is all an undo of a move is. A
+     * repeating one asks first and then stands: `OCCURRENCE` leaves an exception row behind and
+     * `THIS_AND_FOLLOWING` splits the series in two, and neither is reversed by writing the old
+     * time back. An Undo bar that left a mangled series would be worse than no bar at all, and
+     * the scope question is already a deliberate question with a cancel.
+     */
+    fun writeMove(instance: EventInstance, to: LocalDateTime, editScope: EditScope?) {
+        moving = null
+        deleteScope.launch {
+            val series = runCatching { writer.loadDraft(instance.eventId) }.getOrNull()
+                ?: return@launch
+            val here = series.onOccurrence(instance.start)
+            val (start, end) = movedStart(here.start, here.end, to)
+            val scope = editScope ?: EditScope.ALL
+            runCatching {
+                writer.save(here.copy(start = start, end = end), scope, instance.beginMillis)
+            }
+            if (editScope == null) movedUndo = here to instance.beginMillis
+        }
+    }
 
     fun writeResize(request: Resizing, editScope: EditScope) {
         resizing = null
@@ -603,6 +632,12 @@ fun DoDayApp(
                                 // lifted; a one-off event just takes its new length.
                                 if (instance.recurring) resizing = request
                                 else writeResize(request, EditScope.ALL)
+                            },
+                            onMove = { instance, to ->
+                                // Same shape as a resize: a series asks which occurrences once
+                                // the finger has lifted, a one-off simply moves.
+                                if (instance.recurring) moving = instance to to
+                                else writeMove(instance, to, editScope = null)
                             },
                         )
                             }
@@ -963,6 +998,35 @@ fun DoDayApp(
             if (askingWhere != null) {
                 calendars = runCatching { store.calendars() }.getOrDefault(calendars)
             }
+        }
+
+        // Which occurrences a carried event changes, asked once the finger has lifted.
+        ScopeDialog(
+            visible = moving != null,
+            onPick = { scope -> moving?.let { (instance, to) -> writeMove(instance, to, scope) } },
+            onDismiss = { moving = null },
+        )
+
+        // Five seconds to put a one-off back where it was. A scoped move gets no bar: see
+        // `writeMove`.
+        movedUndo?.let { (before, occurrence) ->
+            LaunchedEffect(before.eventId, occurrence) {
+                delay(UNDO_MILLIS)
+                movedUndo = null
+            }
+            UndoBar(
+                text = stringResource(R.string.move_done),
+                onUndo = {
+                    movedUndo = null
+                    deleteScope.launch {
+                        runCatching { writer.save(before, EditScope.ALL, occurrence) }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
+            )
         }
 
         // Five seconds to take back a planned thing. Written at once, unlike a delete — the

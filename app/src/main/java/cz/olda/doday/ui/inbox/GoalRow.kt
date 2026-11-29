@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
+import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.format.czechCount
@@ -111,8 +112,7 @@ fun GoalRow(
             when {
                 met -> Unit
                 slot != null -> Text(
-                    text = DayFormats.weekdayShort(slot.toLocalDate()) + " " +
-                        DayFormats.time(slot.toLocalTime()),
+                    text = slot.saying(),
                     style = DoDayType.timeSmall,
                     color = colors.accentText,
                     modifier = Modifier
@@ -124,7 +124,7 @@ fun GoalRow(
                 )
 
                 else -> Text(
-                    text = stringResource(R.string.inbox_no_slot),
+                    text = stringResource(R.string.inbox_no_slot, stringResource(goal.saying())),
                     style = DoDayType.small,
                     color = colors.textSecondary,
                 )
@@ -144,8 +144,7 @@ fun GoalRow(
             ) {
                 for (instance in done) {
                     Text(
-                        text = DayFormats.weekdayShort(instance.start.toLocalDate()) + " " +
-                            DayFormats.time(instance.start.toLocalTime()) + " · " + instance.title,
+                        text = instance.start.saying() + " · " + instance.title,
                         style = DoDayType.small,
                         color = colors.textSecondary,
                         maxLines = 1,
@@ -181,6 +180,33 @@ private fun Goal.counting(done: Int): String = stringResource(
     },
     done,
     timesPerPeriod,
+    stringResource(saying()),
+)
+
+/**
+ * The stretch this goal is counted over: "tento týden" or "tento měsíc".
+ *
+ * The count and the "nevejde se" line both used to say the week whatever the goal's period was,
+ * so a monthly goal showed a month's number under a sentence about this week.
+ */
+private fun Goal.saying(): Int = when (period) {
+    GoalPeriod.WEEK -> R.string.inbox_this_week
+    GoalPeriod.MONTH -> R.string.inbox_this_month
+}
+
+/**
+ * "čt 3. 18:00" — a weekday, the day of month and a time.
+ *
+ * The day of month because a weekday alone repeats: a monthly goal's chip can be three weeks
+ * out, and its counted events can be four Thursdays, which "čt 18:00" four times over does not
+ * tell apart. Telling them apart is the whole reason the row opens.
+ */
+@Composable
+private fun LocalDateTime.saying(): String = stringResource(
+    R.string.inbox_when,
+    DayFormats.weekdayShort(toLocalDate()),
+    DayFormats.dayOfMonth(toLocalDate()),
+    DayFormats.time(toLocalTime()),
 )
 
 /**

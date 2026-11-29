@@ -33,15 +33,20 @@
     <string name="inbox_regularly">Pravidelně</string>
     <string name="inbox_someday">Někdy</string>
     <string name="inbox_new_goal">Nový cíl</string>
-    <string name="inbox_no_slot">nevejde se tento týden</string>
+    <string name="inbox_no_slot">nevejde se %1$s</string>
+    <!-- The stretch a goal is counted over, which goes into the two strings above and below. -->
+    <string name="inbox_this_week">tento týden</string>
+    <string name="inbox_this_month">tento měsíc</string>
     <!--
         How a goal's progress reads. Three forms because the preposition follows the number it
         stands before: "z 1", but "ze 2" and "ze 7". Chosen by `czechCount` on the target, which
         is why FEW and MANY read the same today — nothing else in the phrase changes with it.
     -->
-    <string name="inbox_goal_count_one">%1$d z %2$d tento týden</string>
-    <string name="inbox_goal_count_few">%1$d ze %2$d tento týden</string>
-    <string name="inbox_goal_count_many">%1$d ze %2$d tento týden</string>
+    <string name="inbox_goal_count_one">%1$d z %2$d %3$s</string>
+    <string name="inbox_goal_count_few">%1$d ze %2$d %3$s</string>
+    <string name="inbox_goal_count_many">%1$d ze %2$d %3$s</string>
+    <!-- A day and a time: "čt 3. 18:00". The day of month, because a weekday alone repeats. -->
+    <string name="inbox_when">%1$s %2$s. %3$s</string>
     <string name="goal_sheet_new">Nový cíl</string>
     <string name="goal_sheet_edit">Upravit cíl</string>
     <string name="goal_title">Název</string>

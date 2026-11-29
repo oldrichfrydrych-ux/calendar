@@ -341,11 +341,22 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
   offering him the gym on the day he flies out is the one suggestion that would make the screen
   untrustworthy.
 - **A preferred hour is the median of the past four weeks** of a goal's own occurrences, with
-  all-day ones left out. Four weeks is the window the screen reads anyway; a goal with nothing
-  behind it gets the earliest evening gap instead.
+  all-day ones left out — and the spec's "last eight occurrences" is not enforced, because four
+  weeks of a twice-weekly goal is the same set. It would start to matter only if the window ever
+  widened. A goal with nothing behind it gets five in the afternoon in the earliest gap that can
+  hold it, and a hour that snaps past midnight is ignored rather than used.
 - **One slot per goal, and the order between goals is fixed**: the goals with least room left to
-  catch up go first, then the longest. Two goals are never sent to the same minute, but nothing
-  rearranges what he has already accepted.
+  catch up go first, then the longest. A slot handed out is held as booked for the rest of the
+  pass, so two chips never overlap — but nothing rearranges what he has already accepted.
+- **The Motion table's "Accept a suggestion" row is still owed.** The ghost capsule filling from
+  the +, its border going solid and the count rolling down belong to the ghost capsules in Agenda
+  and Den, which are Phase 5's. Accepting a chip here opens the editor on the usual Move.
+- **A ticked holiday calendar could blank a holiday out.** The suggester refuses any day
+  carrying a non-routine all-day event, and Google's holiday feeds write individual all-day
+  events with no RRULE. Birthdays are safe — Contacts writes them yearly, so they read as
+  routine — but if Olda has a holiday calendar ticked and not marked routine, no slot will land
+  on a public holiday, which is prime gym time. Mark that calendar as routine in Nastavení if so;
+  it is on his list to check.
 - **Found on the way and fixed**: a prefilled draft bypassed his reminder default from
   Nastavení. The editor read the draft's own reminder, and a draft nobody has given one carries
   `EventDraft`'s inherited ten minutes — so every captured Inbox line saved since Phase 3 went in

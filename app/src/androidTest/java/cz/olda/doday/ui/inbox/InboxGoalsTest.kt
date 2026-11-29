@@ -132,7 +132,7 @@ class InboxGoalsTest {
 
         rule.onNodeWithTag("goal-count-g1", useUnmergedTree = true).assertTextContains("2 ze 2", substring = true)
         rule.onNodeWithTag("goal-slot-g1").assertDoesNotExist()
-        rule.onNodeWithText(context.getString(R.string.inbox_no_slot)).assertDoesNotExist()
+        rule.onNodeWithText(noSlotFor(R.string.inbox_this_week)).assertDoesNotExist()
     }
 
     /** A full week says so rather than offering a slot that is not there. */
@@ -144,7 +144,43 @@ class InboxGoalsTest {
         shell(full)
 
         rule.onNodeWithTag("goal-slot-g1").assertDoesNotExist()
-        rule.onNodeWithText(context.getString(R.string.inbox_no_slot)).assertIsDisplayed()
+        rule.onNodeWithText(noSlotFor(R.string.inbox_this_week)).assertIsDisplayed()
+    }
+
+    /** "nevejde se tento týden" — the line a goal with nowhere to go shows. */
+    private fun noSlotFor(period: Int): String =
+        context.getString(R.string.inbox_no_slot, context.getString(period))
+
+    /**
+     * A monthly goal counts a month, so it must not say "tento týden".
+     *
+     * The count, the "nevejde se" line and the chip were all written for a week. A goal counting
+     * the month while the row says "this week" is the one thing Phase 4 must never do: the
+     * number would be right and the sentence under it wrong.
+     */
+    @Test fun aMonthGoalSaysTheMonth() {
+        val monthly = Goal("m1", "Audit", 60, 1, GoalPeriod.MONTH)
+        shell(goals = listOf(monthly))
+
+        rule.onNodeWithTag("goal-count-m1", useUnmergedTree = true)
+            .assertTextContains(context.getString(R.string.inbox_this_month), substring = true)
+    }
+
+    /**
+     * The events a row opens to have to say which day they were.
+     *
+     * A monthly goal's evidence can be four Thursdays, and "čt 18:00" four times over does not
+     * tell him which one counted — which is the whole point of opening the row.
+     */
+    @Test fun theEvidenceSaysWhichDay() {
+        val day = monday.plusDays(1)
+        shell(listOf(event(day, LocalTime.of(18, 0), id = 5)))
+
+        rule.onNodeWithTag("goal-g1").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("goal-counted-5", useUnmergedTree = true)
+            .assertTextContains("${day.dayOfMonth}.", substring = true)
     }
 
     @Test fun theBarsAreOnePerDayOfTheWeek() {

@@ -328,10 +328,18 @@ fun DoDayApp(
         capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
     }
 
-    // The Inbox's own clock, frozen when the tab is entered, for the same reason `EditorSheet`
+    // Whether the Inbox is the thing on screen. Its window is two months wide, so it is read
+    // when he opens the tab and not at every launch: the design asks this screen once.
+    val onInbox = selected == Destination.INBOX
+
+    // The Inbox's own clock, frozen while he reads the tab, for the same reason `EditorSheet`
     // freezes its own: every number on the screen — the week, the counts, where a day is still
     // free — has to be about one moment, or the bars and the counts describe different Tuesdays.
-    val inboxNow = remember(selected) { now }
+    //
+    // Re-read when he comes back to the tab and, failing that, at the top of every hour. A clock
+    // frozen once and never again described yesterday's week after a night asleep, and offered
+    // an hour that had already gone after an evening's reading.
+    val inboxNow = remember(selected, now.hour, now.toLocalDate()) { now }
     // One window of events for the whole screen: the week for the bars, the month for a month
     // goal, four weeks back for a preferred hour. Read once here, counted per goal below.
     val inboxWindow = remember(inboxNow.toLocalDate()) { inboxWeek(inboxNow.toLocalDate()) }
@@ -345,15 +353,18 @@ fun DoDayApp(
             choices?.let { store.cached(inboxWindow.from, inboxWindow.toExclusive, it) }.orEmpty(),
         )
     }
-    LaunchedEffect(inboxWindow, choices) {
-        if (choices != null) {
+    // Nothing asks the provider anything before Olda has allowed it: a query without
+    // READ_CALENDAR throws, and this sits above the permission screen, so the app used to die on
+    // the one screen that could have granted it.
+    LaunchedEffect(inboxWindow, choices, permission.granted, onInbox) {
+        if (choices != null && permission.granted && onInbox) {
             goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
         }
     }
     // The same watch Týden keeps. Without it a count would go on describing the week as it was
     // when the tab was opened, while the event he just saved sat beside it uncounted.
-    LaunchedEffect(inboxWindow, choices) {
-        if (choices == null) return@LaunchedEffect
+    LaunchedEffect(inboxWindow, choices, permission.granted, onInbox) {
+        if (choices == null || !permission.granted || !onInbox) return@LaunchedEffect
         store.changes().collect {
             goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
         }

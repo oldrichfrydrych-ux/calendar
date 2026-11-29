@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -120,6 +121,11 @@ fun GoalSheet(
                     .testTag("goal-sheet")
                     .clip(DoDayShape.sheet)
                     .background(colors.surface)
+                    // The keyboard and the sheet move together, as the Motion table asks and as
+                    // `EditorSheet` does it. Without this the window is edge to edge, so the
+                    // keyboard covers the sheet: he types a name and Uložit is behind it, with
+                    // nothing to scroll because the content already fits.
+                    .imePadding()
                     .navigationBarsPadding()
                     .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState())

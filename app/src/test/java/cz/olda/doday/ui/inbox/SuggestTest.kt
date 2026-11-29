@@ -16,6 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The one slot Do-day offers a goal that is behind.
@@ -224,6 +225,59 @@ class SuggestTest {
 
         assertEquals(LocalDateTime.of(sunday, LocalTime.of(20, 0)), found["g"])
         assertNull(found["b"])
+    }
+
+    /**
+     * A goal he has only ever done late at night must not take the app down with it.
+     *
+     * A preferred hour is the median of what is in his calendar and nothing clamps it, so one
+     * event at five to midnight snapped to the quarter is 1440 minutes — a time of day that does
+     * not exist. It was built before the guard that would have refused it, and `slots` runs in
+     * the shell's own composition, so the whole app went down from every tab.
+     */
+    @Test fun aLateNightHabitDoesNotOverflowTheDay() {
+        val instances = history(LocalTime.of(23, 55))
+
+        val slot = suggest(gym, listOf(wednesday), instances, choices, emptyList(), from, window)
+
+        assertNotNull(slot)
+        assertTrue(
+            slot.toLocalTime() >= LocalTime.of(6, 0) && slot.toLocalTime() <= LocalTime.of(22, 0),
+            "offered outside his window: ${slot.toLocalTime()}",
+        )
+    }
+
+    /**
+     * Two goals must not be offered hours that overlap, not merely hours that differ.
+     *
+     * A slot handed out is ninety minutes of his evening, not a minute: the second goal has to
+     * see it as booked, or accepting both chips double-books him.
+     */
+    @Test fun twoGoalsAreNeverOfferedOverlappingHours() {
+        val beh = Goal("b", "Běh", 60, 2, GoalPeriod.WEEK)
+        val instances = history(LocalTime.of(18, 0)) +
+            history(LocalTime.of(18, 30), "Běh") +
+            blocked(today, LocalTime.of(9, 0)) +
+            listOf(thursday, LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 5), sunday)
+                .map { blocked(it) }
+
+        val found = slots(listOf(gym, beh), { 1 }, instances, choices, from, window)
+
+        assertEquals(LocalDateTime.of(wednesday, LocalTime.of(18, 0)), found["g"])
+        assertEquals(LocalDateTime.of(wednesday, LocalTime.of(17, 0)), found["b"])
+    }
+
+    /**
+     * A wide-open day is one long gap, and its start is six in the morning.
+     *
+     * Preferring a gap that *starts* in the evening answers the question only on a day that is
+     * already busy; on an empty day — which is every day for a goal he has just typed — it
+     * offered him the gym at six. The preference has to be about where in the gap the slot goes.
+     */
+    @Test fun withNoHistoryAWideOpenDayIsStillAnEvening() {
+        val slot = suggest(gym, listOf(wednesday), emptyList(), choices, emptyList(), from, window)
+
+        assertEquals(LocalDateTime.of(wednesday, LocalTime.of(17, 0)), slot)
     }
 
     @Test fun aMetGoalGetsNoSlotFromSlots() {

@@ -3,6 +3,7 @@ package cz.olda.doday.ui.inbox
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
+import cz.olda.doday.ui.day.MINUTES_IN_A_DAY
 import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.isRoutine
@@ -101,27 +102,46 @@ fun suggest(
     if (goal.lengthMinutes <= 0) return null
     val preferred = preferredHour(counted(goal, instances, EVER), from)
         ?.let { snappedMinute(minutesOf(it)) }
+        // Snapping a quarter to nine at night rounds up past midnight, and 1440 is not a time of
+        // day. A goal he has only ever done that late has no preferred hour inside his window
+        // anyway, so dropping it is the same answer without the crash.
+        ?.takeIf { it in 0 until MINUTES_IN_A_DAY }
     val open = days.sorted().filter { day -> !isAway(day, instances, choices) }
 
     if (preferred != null) {
         for (day in open) {
             val holds = roomyGaps(day, instances, from, window, goal.lengthMinutes)
                 .any { (start, end) -> preferred >= start && preferred + goal.lengthMinutes <= end }
+            if (!holds) continue
             val slot = LocalDateTime.of(day, at(preferred))
-            if (holds && slot !in taken) return slot
+            if (slot !in taken) return slot
         }
     }
 
     for (day in open) {
-        val roomy = roomyGaps(day, instances, from, window, goal.lengthMinutes)
-        val evenings = roomy.filter { it.first >= EVENING } + roomy.filter { it.first < EVENING }
-        for ((start, end) in evenings) {
-            val wanted = preferred?.takeIf { it >= start && it + goal.lengthMinutes <= end }
-            val slot = LocalDateTime.of(day, at(wanted ?: start))
+        val wanted = roomyGaps(day, instances, from, window, goal.lengthMinutes)
+            .map { (start, end) -> startIn(start, end, goal.lengthMinutes, preferred) }
+        // An evening slot first, then the earliest there is. On the gap's chosen start rather
+        // than the gap's own start: a wide-open day is one gap beginning at six in the morning,
+        // and preferring gaps that *start* late would offer him the gym at six.
+        for (minute in wanted.filter { it >= EVENING } + wanted.filter { it < EVENING }) {
+            val slot = LocalDateTime.of(day, at(minute))
             if (slot !in taken) return slot
         }
     }
     return null
+}
+
+/**
+ * Where in a gap the slot goes: the hour it usually has, else the evening, else the gap's start.
+ *
+ * The evening rather than the beginning, because a goal is something he does after the day is
+ * over — but only when it still fits before the gap closes.
+ */
+private fun startIn(gapStart: Int, gapEnd: Int, length: Int, preferred: Int?): Int {
+    if (preferred != null && preferred >= gapStart && preferred + length <= gapEnd) return preferred
+    val evening = maxOf(gapStart, EVENING)
+    return if (evening + length <= gapEnd) evening else gapStart
 }
 
 /**
@@ -153,22 +173,50 @@ fun slots(
         .sortedWith(compareBy({ it.timesPerPeriod - counted(it) }, { -it.lengthMinutes }))
 
     val taken = mutableListOf<LocalDateTime>()
+    // A slot handed out is an hour and a half of his evening, not a minute. Held as something
+    // booked so the next goal's gaps close around it: two goals offered 18:00 and 18:30 differ
+    // by the letter of "never the same minute" and double-book him if he accepts both.
+    val held = mutableListOf<EventInstance>()
     val answer = LinkedHashMap<String, LocalDateTime?>()
     for (goal in behind) {
         val slot = suggest(
             goal = goal,
             days = daysOf(today, periodOf(goal, today).endInclusive),
-            instances = instances,
+            instances = instances + held,
             choices = choices,
             taken = taken,
             from = from,
             window = window,
         )
-        if (slot != null) taken += slot
+        if (slot != null) {
+            taken += slot
+            held += holding(goal, slot)
+        }
         answer[goal.id] = slot
     }
     return answer
 }
+
+/**
+ * A slot already offered, as an event that takes its time up.
+ *
+ * Deliberately untitled: a goal is matched on its title, and a held slot carrying the goal's own
+ * word would turn up in the next goal's history and move its preferred hour. No needle matches
+ * the empty string, because `counted` refuses a blank one.
+ */
+private fun holding(goal: Goal, at: LocalDateTime) = EventInstance(
+    eventId = 0,
+    calendarId = 0,
+    title = "",
+    location = null,
+    description = null,
+    allDay = false,
+    start = at,
+    end = at.plusMinutes(goal.lengthMinutes.toLong()),
+    color = 0,
+    recurring = false,
+    beginMillis = 0,
+)
 
 /** Every goal occurrence there has ever been, which is what a preferred hour is read from. */
 private val EVER: ClosedRange<LocalDate> = LocalDate.MIN..LocalDate.MAX

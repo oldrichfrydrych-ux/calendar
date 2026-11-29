@@ -218,7 +218,11 @@ The reviewer's other two questions were his, and he answered both:
   one addition: the red lives in `MonthCell.kt` today as two private constants, outside the palette
   and outside `docs/design.md` → Look, and it has to come out of there into the palette so the
   widget and Měsíc read one value. That is a row added to the Look table and a small change inside
-  Měsíc, and it is what lets the widget's colour test cover the colour most likely to drift.
+  Měsíc, and it is what lets the widget's colour test cover the colour most likely to drift. One
+  consequence settled while planning: an observance's only marking *is* a colour, so losing one of
+  its own would mean losing the dot — and deleting a marking is "changing what the widget shows",
+  which is a non-goal. So the observance dot stays and is drawn in `textSecondary`: still there,
+  no colour invented for it, and not mistakable for an event's own dot in `accent`.
 
 ## Left to the builder
 

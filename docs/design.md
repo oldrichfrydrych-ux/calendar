@@ -390,13 +390,24 @@ week planned in under five minutes.
 - **A planned thing carries nothing but its word, its time and his reminder.** No note saying it
   came from the Inbox, no colour of its own: it is an event like any other, which is the whole
   point of not keeping a second record.
-- **Known, not fixed: the very first drag on Plán's opening day can be refused.** Open the tab
-  and drag a chip straight onto a free stretch and the ghost may stay its travelling size and
-  nothing is written; tap either arrow once — even forward and back — and every drag from then on
-  works. It survived four attempts at a cause (the drop target's ownership, re-registration
-  order, reading the latest values, and where the screen's measurement is remembered), each of
-  which fixed something real without fixing this. It is the first thing a person tries, so it is
-  the first thing to chase next. The workaround is one tap.
+- ~~Known, not fixed: the very first drag on Plán's opening day can be refused.~~ **Fixed on 29
+  November, and it was three things at once.** The one that made it look like the opening day:
+  the chip's lift is a `graphicsLayer` that scales it by eight per cent, and it sat *outside* the
+  gesture — so Compose handed the gesture coordinates in the layer's own scale and every drag
+  arrived 8 % short. On the opening day the only free stretch is the evening, which is the
+  longest drag on the screen, and 8 % of it is most of an hour: the drop landed before the
+  stretch and was refused. Walk to tomorrow, where the whole window is free, and the same error
+  lands inside a gap, which is why no test and no arrow tap ever saw it. The gesture now sits
+  above the lift and reads the finger's own position instead of adding up deltas. The other two
+  were in `dropAt`, and both made a lit outline refuse: the quarter-hour snap was applied before
+  the stretch was looked up, so the top of any stretch that begins off the quarter rounded
+  backwards out of it — and on today every stretch begins at the clock; and a point too near a
+  stretch's end was refused rather than slid back to the last minute that fits. A lit outline now
+  takes the thing anywhere inside it, and the ghost shows the slot for the whole drag, so what he
+  lets go of is what he was looking at. The four earlier attempts (drop-target ownership,
+  re-registration order, reading the latest values, where the measurement is remembered) each
+  fixed something real and none of them was this; what found it was logging the numbers on the
+  phone rather than reasoning about the code.
 
 ## Open questions
 

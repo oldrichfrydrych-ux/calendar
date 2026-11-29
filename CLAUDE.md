@@ -26,7 +26,7 @@ Olda's personal Android calendar, the companion of his task app (`oldrichfrydryc
 - Test first: write the failing test, run it, implement, run again.
 - Commands (Windows: `gradlew.bat` instead of `./gradlew`):
   - unit tests: `./gradlew testDebugUnitTest`
-  - device tests (phone connected): `./gradlew connectedDebugAndroidTest` — the test runner holds the screen on for the whole run, because a phone that sleeps or dozes part way through fails nearly every test after it with "no compose hierarchies found". A PIN on the lock screen still needs unlocking by hand.
+  - device tests (phone connected): `./gradlew connectedDebugAndroidTest` — the test runner holds the screen on for the whole run, because a phone that sleeps or dozes part way through fails nearly every test after it with "no compose hierarchies found". A PIN on the lock screen still needs unlocking by hand. Don't hold the screen on yourself with `adb shell svc power stayon true`: it fights the runner's own screen handling and produces that same error in a handful of tests per run, scattered differently each time.
   - install on the phone: `./gradlew installDebug`
   - smoothness check: `./gradlew installRelease` (signed with the debug key when there is no `keystore.properties`)
 - Small files with one job each. Keep the codebase easy to follow.

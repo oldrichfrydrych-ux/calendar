@@ -84,7 +84,9 @@ fun PlanScreen(
     colorOf: (EventInstance) -> CalendarColor = { CalendarColor.WORK },
     /** What is in the air: it decides which stretches can take it, and what a drop means. */
     carrying: Plannable? = null,
+    /** Lifted, with where the finger is in root coordinates — not a delta, the position. */
     onCarry: (Plannable, Offset) -> Unit = { _, _ -> },
+    /** Carried, with where the finger is now. Also the position, for the same reason. */
     onCarryMove: (Offset) -> Unit = {},
     onCarryEnd: () -> Unit = {},
 ) {
@@ -186,9 +188,11 @@ fun PlanScreen(
                 rows = rows,
                 modifier = Modifier.width(StripWidth).fillMaxSize(),
                 chip = { row ->
-                    // Where this chip is on the screen, so the ghost starts under the finger
-                    // rather than at the corner of the strip.
-                    var centre by remember(row.id) { mutableStateOf(Offset.Zero) }
+                    // Where this chip's own corner is on the screen. A gesture reports where
+                    // the finger is inside the chip, so this is what turns that into a point on
+                    // the day — and the ghost then starts under the finger rather than at the
+                    // corner of the strip.
+                    var origin by remember(row.id) { mutableStateOf(Offset.Zero) }
                     // The Motion table's lift: bigger and deeper, on Quick, so picking a thing
                     // up is something he sees as well as feels.
                     val lifted by animateFloatAsState(
@@ -197,9 +201,27 @@ fun PlanScreen(
                         label = "lift",
                     )
                     Modifier
-                        .onGloballyPositioned {
-                            centre = it.positionInRoot() +
-                                Offset(it.size.width / 2f, it.size.height / 2f)
+                        .onGloballyPositioned { origin = it.positionInRoot() }
+                        // Above the lift, and that order is the whole of a bug Olda met on his
+                        // phone: a `graphicsLayer` outside a gesture hands it coordinates in the
+                        // layer's own scale, so every eight per cent the chip grew by was eight
+                        // per cent the finger moved and the ghost did not. Over a drag down to
+                        // the evening — the one stretch today has left, and the longest drag on
+                        // the screen — that is the better part of an hour, which put the drop
+                        // before the stretch and had Plán refuse it. Tomorrow, where the whole
+                        // window is free, the same error landed in the gap and nothing showed.
+                        .pointerInput(row.id) {
+                            detectDragGesturesAfterLongPress(
+                                // Where the finger is, every time, rather than a position
+                                // carried forward by adding up deltas: nothing can drift.
+                                onDragStart = { at -> onCarry(row, origin + at) },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    onCarryMove(origin + change.position)
+                                },
+                                onDragEnd = onCarryEnd,
+                                onDragCancel = onCarryEnd,
+                            )
                         }
                         .graphicsLayer {
                             scaleX = 1f + 0.08f * lifted
@@ -207,17 +229,6 @@ fun PlanScreen(
                             shadowElevation = 10.dp.toPx() * lifted
                             shape = DoDayShape.chip
                             clip = false
-                        }
-                        .pointerInput(row.id) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { onCarry(row, centre) },
-                                onDrag = { change, delta ->
-                                    change.consume()
-                                    onCarryMove(delta)
-                                },
-                                onDragEnd = onCarryEnd,
-                                onDragCancel = onCarryEnd,
-                            )
                         }
                 },
             )

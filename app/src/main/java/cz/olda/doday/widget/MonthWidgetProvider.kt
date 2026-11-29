@@ -24,11 +24,13 @@ import androidx.core.content.res.ResourcesCompat
 import cz.olda.doday.MainActivity
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarRepository
+import cz.olda.doday.data.DarkMode
 import cz.olda.doday.data.HolidayKind
 import cz.olda.doday.data.HolidayRepository
 import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.theme.darkTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -99,6 +101,14 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val eventDays: Set<LocalDate>,
         val publicHolidays: Set<LocalDate>,
         val observances: Set<LocalDate>,
+        /**
+         * Olda's own light-or-dark choice, not the phone's.
+         *
+         * Read here because this is where the settings are already read. Set LIGHT on a dark
+         * phone and the widget used to stay dark beside a light app, which is the home screen
+         * disagreeing with the thing it is a window onto.
+         */
+        val darkMode: DarkMode,
     )
 
     private suspend fun load(context: Context): Data {
@@ -128,12 +138,19 @@ class MonthWidgetProvider : AppWidgetProvider() {
             month, DayFormats.weekStart(), eventDays,
             holidays.filter { it.kind == HolidayKind.PUBLIC }.map { it.date }.toSet(),
             holidays.filter { it.kind == HolidayKind.OBSERVANCE }.map { it.date }.toSet(),
+            settings.theme.darkMode,
         )
     }
 
     private fun draw(context: Context, d: Data, w: Int, h: Int): Bitmap {
-        val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val c = Colors.resolve(context, dark)
+        // His setting first, the phone's night mode only where his setting says to follow it —
+        // the same one function the app resolves this with, so the two cannot disagree.
+        val dark = darkTheme(
+            mode = d.darkMode,
+            systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES,
+        )
+        val c = WidgetPalette.of(dark)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val font = runCatching { ResourcesCompat.getFont(context, R.font.nunito_family) }.getOrNull() ?: Typeface.DEFAULT
@@ -143,14 +160,14 @@ class MonthWidgetProvider : AppWidgetProvider() {
 
         // Card
         val radius = dp(context, 28).toFloat()
-        paint.color = c.surface
+        paint.color = c.background
         canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
 
         val pad = dp(context, 14).toFloat()
         val titleSize = min(w, h) * .10f
-        paint.typeface = bold; paint.textSize = titleSize; paint.color = c.onSurface
+        paint.typeface = bold; paint.textSize = titleSize; paint.color = c.text
         canvas.drawText(d.month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()), pad + 4, pad + titleSize, paint)
-        paint.color = c.primary; paint.typeface = regular; paint.textSize = titleSize * .62f
+        paint.color = c.accent; paint.typeface = regular; paint.textSize = titleSize * .62f
         val yearText = d.month.year.toString()
         canvas.drawText(yearText, w - pad - paint.measureText(yearText) - 4, pad + titleSize, paint)
 
@@ -159,8 +176,8 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val order = (0..6).map { d.firstDay.plus(it.toLong()) }
         paint.textSize = cellW * .28f; paint.typeface = bold
         order.forEachIndexed { i, dow ->
-            val weekend = dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY
-            paint.color = if (weekend) c.tertiary else c.onSurfaceVariant
+            // Every letter the same: Mesic marks no weekend, and the widget says what Mesic says.
+            paint.color = c.textSecondary
             val s = dow.getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault())
             canvas.drawText(s, pad + cellW * i + (cellW - paint.measureText(s)) / 2, top + paint.textSize, paint)
         }
@@ -178,27 +195,24 @@ class MonthWidgetProvider : AppWidgetProvider() {
             val cy = gridTop + cellH * (i / 7) + cellH / 2
             val inMonth = day.month == d.month.month
             val r = min(cellW, cellH) * .44f
-            if (day in d.publicHolidays) {
-                paint.color = c.tertiaryContainer
-                canvas.drawRoundRect(RectF(cx - cellW / 2 + 2, cy - cellH / 2 + 2, cx + cellW / 2 - 2, cy + cellH / 2 - 2), r * .5f, r * .5f, paint)
-            }
             if (day == today) {
-                paint.color = c.primary
+                paint.color = c.accent
                 canvas.drawPath(cookie(cx, cy, r, 9), paint)
             }
             paint.typeface = if (day == today) bold else regular
             paint.textSize = numSize
             paint.color = when {
-                day == today -> c.onPrimary
-                day in d.publicHolidays -> c.onTertiaryContainer
-                else -> c.onSurface
+                day == today -> c.onAccent
+                // A red number, the way Mesic marks one, instead of a pill of its own.
+                day in d.publicHolidays -> c.holiday
+                else -> c.text
             }
             paint.alpha = if (inMonth) 255 else 90
             val s = day.dayOfMonth.toString()
             canvas.drawText(s, cx - paint.measureText(s) / 2, cy + numSize * .35f, paint)
             val dots = listOfNotNull(
-                if (day in d.eventDays) (if (day == today) c.onPrimary else c.primary) else null,
-                if (day in d.observances && day !in d.publicHolidays) c.tertiary else null,
+                if (day in d.eventDays) (if (day == today) c.onAccent else c.accent) else null,
+                if (day in d.observances && day !in d.publicHolidays) c.textSecondary else null,
             )
             dots.forEachIndexed { k, col ->
                 paint.color = col; paint.alpha = if (inMonth) 255 else 90
@@ -223,36 +237,6 @@ class MonthWidgetProvider : AppWidgetProvider() {
         }
         p.close()
         return p
-    }
-
-    private class Colors(
-        val surface: Int, val onSurface: Int, val onSurfaceVariant: Int,
-        val primary: Int, val onPrimary: Int,
-        val tertiary: Int, val tertiaryContainer: Int, val onTertiaryContainer: Int,
-    ) {
-        companion object {
-            fun resolve(ctx: Context, dark: Boolean): Colors {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    fun col(id: Int) = ctx.getColor(id)
-                    return if (dark) Colors(
-                        col(android.R.color.system_neutral1_900), col(android.R.color.system_neutral1_100), col(android.R.color.system_neutral2_200),
-                        col(android.R.color.system_accent1_200), col(android.R.color.system_accent1_800),
-                        col(android.R.color.system_accent3_200), col(android.R.color.system_accent3_700), col(android.R.color.system_accent3_100),
-                    ) else Colors(
-                        col(android.R.color.system_neutral1_10), col(android.R.color.system_neutral1_900), col(android.R.color.system_neutral2_700),
-                        col(android.R.color.system_accent1_600), col(android.R.color.system_accent1_0),
-                        col(android.R.color.system_accent3_600), col(android.R.color.system_accent3_100), col(android.R.color.system_accent3_900),
-                    )
-                }
-                return if (dark) Colors(
-                    0xFF0E1415.toInt(), 0xFFDEE3E5.toInt(), 0xFFBFC8CA.toInt(), 0xFF4FD8EB.toInt(), 0xFF00363D.toInt(),
-                    0xFFB5CCC5.toInt(), 0xFF374A45.toInt(), 0xFFD1E8E1.toInt(),
-                ) else Colors(
-                    0xFFF5FAFB.toInt(), 0xFF171D1E.toInt(), 0xFF3F484A.toInt(), 0xFF006874.toInt(), 0xFFFFFFFF.toInt(),
-                    0xFF4F635D.toInt(), 0xFFD1E8E1.toInt(), 0xFF0C1F1B.toInt(),
-                )
-            }
-        }
     }
 
     companion object {

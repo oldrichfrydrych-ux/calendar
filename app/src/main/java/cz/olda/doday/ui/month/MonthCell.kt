@@ -35,10 +35,6 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
 import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
 import java.time.LocalDate
 
-/** The red a holiday's date wears. Not a calendar colour: it is not a calendar. */
-private val HolidayRed = Color(0xFFC62828)
-private val HolidayRedDark = Color(0xFFFF8A80)
-
 /** How tall a cell is at the phone's own font size. Six of these is the grid. */
 private val CellHeight = 58.dp
 
@@ -106,7 +102,7 @@ fun MonthCell(
                 color = when {
                     isToday -> colors.onAccent
                     !inMonth || spent -> colors.textSecondary.copy(alpha = 0.5f)
-                    holiday -> if (dark) HolidayRedDark else HolidayRed
+                    holiday -> colors.holiday
                     else -> colors.text
                 },
                 maxLines = 1,

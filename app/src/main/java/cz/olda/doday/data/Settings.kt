@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeWindowOf
+import cz.olda.doday.widget.MonthWidgetProvider
+import cz.olda.doday.widget.widgetNeedsRefresh
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.Locale
@@ -116,7 +118,12 @@ class SettingsStore(private val context: Context) : SettingsSource {
     }
 
     override suspend fun save(s: CalendarSettings) {
-        context.store.edit { it.write(s) }
+        var before: CalendarSettings? = null
+        context.store.edit {
+            before = it.toSettings()
+            it.write(s)
+        }
+        pokeTheWidget(before, s)
     }
 
     /**
@@ -129,7 +136,27 @@ class SettingsStore(private val context: Context) : SettingsSource {
      * preferences Olda has authored.
      */
     override suspend fun update(transform: (CalendarSettings) -> CalendarSettings) {
-        context.store.edit { it.write(transform(it.toSettings())) }
+        var before: CalendarSettings? = null
+        var after: CalendarSettings? = null
+        context.store.edit {
+            before = it.toSettings()
+            after = transform(before)
+            it.write(after)
+        }
+        pokeTheWidget(before, after)
+    }
+
+    /**
+     * Tell the home screen, when the change is one it draws.
+     *
+     * Here rather than in the Settings sheet because this is the one place every settings change
+     * passes through — the sheet, the plan-calendar question, and whatever comes next. A poke the
+     * sheet has to remember is a poke that gets forgotten, and the symptom is a widget quietly
+     * showing yesterday's answer until midnight.
+     */
+    private fun pokeTheWidget(before: CalendarSettings?, after: CalendarSettings?) {
+        if (before == null || after == null) return
+        if (widgetNeedsRefresh(before, after)) MonthWidgetProvider.refresh(context)
     }
 
     private fun MutablePreferences.write(s: CalendarSettings) {

@@ -25,6 +25,13 @@ data class DoDayColors(
     val onAccent: Color,
     /** Accent-coloured words, which need more contrast than `accent` itself has. */
     val accentText: Color,
+    /**
+     * The red a public holiday's date wears. Not a calendar colour: it is not a calendar.
+     *
+     * A role rather than two constants inside Měsíc, because the home-screen widget marks a red
+     * day too and the two must not disagree about which red. `WidgetPaletteTest` holds them to it.
+     */
+    val holiday: Color,
 )
 
 /** The light theme, straight from the mockups. */
@@ -38,6 +45,7 @@ val LightColors = DoDayColors(
     accent = Color(0xFF5B3FD1),
     onAccent = Color(0xFFFFFFFF),
     accentText = Color(0xFF432CA6),
+    holiday = Color(0xFFC62828),
 )
 
 /** The dark theme: the same roles, re-pitched for a dark screen. Confirmed on the phone in Task 7. */
@@ -51,4 +59,5 @@ val DarkColors = DoDayColors(
     accent = Color(0xFF9F8CFF),
     onAccent = Color(0xFF1B1430),
     accentText = Color(0xFFC3B8FF),
+    holiday = Color(0xFFFF8A80),
 )

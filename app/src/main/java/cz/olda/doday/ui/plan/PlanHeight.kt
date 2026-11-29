@@ -5,10 +5,16 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.ui.free.FreeWindow
 
 /**
- * The shortest an hour may be drawn and still be honest to drop on.
+ * The smallest hour a thumb can comfortably mean: a quarter of it is seven dp.
  *
- * A quarter of an hour is a quarter of this, and seven dp is about as small a target as a thumb
- * can mean. Below it the timeline scrolls rather than squeezing further.
+ * Not a floor. A window wide enough to go under it is drawn smaller anyway, because the
+ * alternative is hours that are off the screen — and an hour off the screen cannot be aimed at
+ * at all, while a small one can. What a finger aims at is a free stretch's outline rather than a
+ * single hour, and the drop snaps to the quarter once it lands, so aiming survives a cramped day
+ * in a way it does not survive a clipped one.
+ *
+ * It stands as the answer for a window with no hours in it, and as the number to compare against
+ * when wondering whether a day has become too tight to plan on.
  */
 val PlanMinHourHeight: Dp = 28.dp
 
@@ -20,12 +26,14 @@ val PlanMinHourHeight: Dp = 28.dp
  * exactly the hours `planGaps` will offer. With sixteen hours and a phone's worth of space that
  * lands near 38 dp, which is what the approved mockup draws.
  *
- * [PlanMinHourHeight] is the floor, for a window of twenty-three hours or a very small screen.
- * Below it the hours would be too small to aim at, so the timeline scrolls instead — the
- * documented fallback, not the normal case.
+ * So the window always divides the room it has, with no floor under it. There used to be one, and
+ * because nothing here scrolls it did not hold the hours back — it pushed them off the bottom of
+ * the screen, where they were drawn and measured but never seen and never droppable. Sixteen
+ * hours at 28 dp is 448, which is more than a phone has at the largest display size: his own
+ * window, on his own phone, with his own eyesight setting. That was the bug, and it was quiet.
  */
 fun planHourHeight(available: Dp, window: FreeWindow): Dp {
     val hours = window.minutes / 60
     if (hours <= 0) return PlanMinHourHeight
-    return maxOf(available / hours, PlanMinHourHeight)
+    return available / hours
 }

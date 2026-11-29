@@ -16,3 +16,17 @@ private const val WIDEST_SCALE = 2f
  * tight that the next thing to widen breaks it.
  */
 fun scaledWidth(base: Dp, fontScale: Float): Dp = base * fontScale.coerceIn(1f, WIDEST_SCALE)
+
+/**
+ * How far text follows the phone's text size on a screen that has to fit and cannot scroll.
+ *
+ * Olda's call on 29 November, when the choice was this or making Plán scroll: he kept the day
+ * whole. Above 140 % the text on such a screen stops growing with the setting, because a day
+ * whose hours have grown over each other is not a day he can read, and a day that no longer fits
+ * is a day with hours he cannot drop on.
+ *
+ * It is the house answer, not a local trick: Měsíc's cells have followed it since Phase 2 and
+ * Plán's hour labels follow it now. A screen that *can* grow — Agenda, the editor — should grow
+ * instead, and use [scaledWidth] for any column of a fixed width.
+ */
+const val MOST_FONT_SCALE = 1.4f

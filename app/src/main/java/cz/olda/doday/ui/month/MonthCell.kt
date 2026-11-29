@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.layout.MOST_FONT_SCALE
 import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
@@ -40,14 +41,6 @@ private val CellHeight = 58.dp
 
 /** The circle the date number sits in, which is also the today marker. */
 private val NumberSize = 30.dp
-
-/**
- * How far the cell follows the font, below what [scaledWidth] would allow.
- *
- * Six rows at twice the height would leave the day list under the grid nothing at all, so the
- * cell grows by less than the text does. The number still has room not to be cut through.
- */
-private const val MOST_SCALE = 1.4f
 
 /**
  * One day in the month grid: its number, and a dot for each thing on it that is not routine.
@@ -73,7 +66,7 @@ fun MonthCell(
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
-    val scale = LocalDensity.current.fontScale.coerceAtMost(MOST_SCALE)
+    val scale = LocalDensity.current.fontScale.coerceAtMost(MOST_FONT_SCALE)
 
     Column(
         modifier = modifier

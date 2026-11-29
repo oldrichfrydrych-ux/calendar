@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.day.PositionedEvent
 import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.layout.MOST_FONT_SCALE
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
@@ -105,6 +108,22 @@ fun PlanTimeline(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val hourHeight = planHourHeight(maxHeight, window)
+        // How far the words on this screen may follow his text size.
+        //
+        // Two limits, and the day wins both. The first is the house cap, which is Olda's answer
+        // from 29 November to a screen that must fit and cannot scroll. The second is the hour
+        // itself: a number taller than the hour it names is written over its neighbour, and at
+        // the largest display size an hour is thinner than a 13 sp line even before the font is
+        // touched. Never below 1, so a phone set to smaller text is not a reason to shrink them.
+        val labelScale = minOf(
+            density.fontScale.coerceAtLeast(1f),
+            MOST_FONT_SCALE,
+            // A tenth of headroom over the declared line height: a single line's box comes out a
+            // little taller than that, because the font's own ascent and descent win when they
+            // exceed it. Measured at 17.9 for a 17 sp line.
+            hourHeight.value / (DoDayType.timeSmall.lineHeight.value * 1.1f),
+        )
+        val labelDensity = Density(density.density, labelScale)
         val hours = window.minutes / 60
         val trackWidth = maxWidth - GutterWidth
         val hourPx = with(density) { hourHeight.toPx() }
@@ -187,6 +206,7 @@ fun PlanTimeline(
                         .background(colors.hairline),
                 )
                 if (hour < hours) {
+                  CompositionLocalProvider(LocalDensity provides labelDensity) {
                     Text(
                         text = (window.start.hour + hour).toString(),
                         style = DoDayType.timeSmall,
@@ -197,6 +217,7 @@ fun PlanTimeline(
                             .padding(end = 6.dp)
                             .testTag("plan-hour-${window.start.hour + hour}"),
                     )
+                  }
                 }
             }
 
@@ -229,13 +250,17 @@ fun PlanTimeline(
                         .dashed(colors.accent, lit),
                     contentAlignment = Alignment.TopStart,
                 ) {
-                    Text(
-                        text = freeSaying(gap.minutes),
-                        style = DoDayType.small,
-                        color = if (dim) colors.textSecondary else colors.accentText,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                    )
+                    // Capped with the hours, and for the same reason: "Volno 1,5 h" taller than
+                    // the stretch it is written in says nothing about the stretch.
+                    CompositionLocalProvider(LocalDensity provides labelDensity) {
+                        Text(
+                            text = freeSaying(gap.minutes),
+                            style = DoDayType.small,
+                            color = if (dim) colors.textSecondary else colors.accentText,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
                 }
             }
 

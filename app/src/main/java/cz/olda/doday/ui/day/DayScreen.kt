@@ -108,6 +108,7 @@ fun DayScreen(
     onResize: (EventInstance, LocalDateTime) -> Unit = { _, _ -> },
     /** A long press on the grid, as the instant it was pressed at. */
     onPickTime: (LocalDateTime) -> Unit = {},
+    onMove: (EventInstance, LocalDateTime) -> Unit = { _, _ -> },
 ) {
     val colors = LocalDoDayColors.current
     val pagerState = rememberPagerState(
@@ -167,6 +168,7 @@ fun DayScreen(
                 contentPadding = contentPadding,
                 onResize = onResize,
                 onPickTime = onPickTime,
+                onMove = onMove,
                 settled = pagerState.settledPage == page,
             )
         }
@@ -252,6 +254,7 @@ private fun DayPage(
     contentPadding: PaddingValues,
     onResize: (EventInstance, LocalDateTime) -> Unit,
     onPickTime: (LocalDateTime) -> Unit,
+    onMove: (EventInstance, LocalDateTime) -> Unit,
     /** Whether the pager has settled on this page; only that one answers a dropped +. */
     settled: Boolean,
 ) {
@@ -356,6 +359,12 @@ private fun DayPage(
                 onResize(
                     instance,
                     LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(endMinute.toLong()),
+                )
+            },
+            onMove = { instance, startMinute ->
+                onMove(
+                    instance,
+                    LocalDateTime.of(day, LocalTime.MIDNIGHT).plusMinutes(startMinute.toLong()),
                 )
             },
         )

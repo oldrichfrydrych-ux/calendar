@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.runtime.Composable
@@ -79,9 +80,17 @@ fun HourGrid(
     onResize: (EventInstance, Int) -> Unit = { _, _ -> },
     /** A long press on the grid itself, as minutes from midnight, snapped. */
     onPickTime: (Int) -> Unit = {},
+    /** Reports the event and its new start in minutes from midnight, snapped, once lifted. */
+    onMove: (EventInstance, Int) -> Unit = { _, _ -> },
 ) {
     // Which event is being dragged and where its end is now; null when nobody is dragging.
     var dragging by remember { mutableStateOf<Pair<Long, Int>?>(null) }
+    // Which event is being carried to another hour, and where its start is now. Kept as a
+    // float so a slow finger is not thrown away a fifteenth of an hour at a time.
+    var moving by remember { mutableStateOf<Long?>(null) }
+    var movedTo by remember { mutableStateOf(0f) }
+    var movedTick by remember { mutableStateOf<Int?>(null) }
+    var movedAny by remember { mutableStateOf(false) }
     // The last snapped end the thumb was told about, so a tick is one per step, not per frame.
     var ticked by remember { mutableStateOf<Int?>(null) }
     val haptics = LocalHapticFeedback.current
@@ -155,6 +164,47 @@ fun HourGrid(
                             .clip(DoDayShape.capsule(HourHeight * (minutes / 60f)))
                             .background(color.capsule(dark))
                             .clickable { onOpenEvent(placed.instance, day) }
+                            // Picking the event up. Beside the tap rather than instead of it,
+                            // as the + does it: the tap opens, the long press moves, and the
+                            // handle below still stretches because a child is asked first.
+                            // Only what can be resized can be moved — an all-day event has no
+                            // hour to move to, and one spanning days has two ends.
+                            .then(
+                                if (!canResize(placed.instance)) Modifier
+                                else Modifier.pointerInput(placed.instance.eventId, placed.startMinute) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            moving = placed.instance.eventId
+                                            movedTo = placed.startMinute.toFloat()
+                                            movedTick = placed.startMinute
+                                            movedAny = false
+                                        },
+                                        onDragCancel = { moving = null },
+                                        onDragEnd = {
+                                            // A long press put down where it was picked up is
+                                            // him changing his mind, which Compose reports as
+                                            // an ordinary end — Phase 3 learned it on the +.
+                                            if (moving != null && movedAny) {
+                                                onMove(placed.instance, snappedMove(placed, movedTo))
+                                            }
+                                            moving = null
+                                        },
+                                        onDrag = { change, delta ->
+                                            change.consume()
+                                            if (moving == null) return@detectDragGesturesAfterLongPress
+                                            movedAny = true
+                                            // Vertical only: changing the day belongs to a
+                                            // screen that shows more than one.
+                                            movedTo += delta.y / hourPx * 60f
+                                            val step = snappedMove(placed, movedTo)
+                                            if (step != movedTick) {
+                                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                            }
+                                            movedTick = step
+                                        },
+                                    )
+                                },
+                            )
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -327,4 +377,15 @@ fun AllDayStrip(
             }
         }
     }
+}
+
+/**
+ * Where a carried event's start lands: snapped to the quarter, and never off the end of the day.
+ *
+ * Its length is what bounds it. A move is not a resize, so an event cannot be pushed past
+ * midnight by being dragged there — it stops with its own end against it.
+ */
+private fun snappedMove(placed: PositionedEvent, to: Float): Int {
+    val length = placed.endMinute - placed.startMinute
+    return snappedMinute(to.toInt()).coerceIn(0, MINUTES_IN_A_DAY - length)
 }

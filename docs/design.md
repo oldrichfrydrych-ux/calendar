@@ -60,7 +60,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, long-press the grid or drop the + on it to make an event at that time, accept or dismiss ghosts |
 | Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
-| Plán | The day's timeline on the left, the Inbox as a strip on the right | long-press an Inbox item and drag it into a free slot |
+| Plán | The day drawn as the free window, whole and without scrolling, with each free stretch marked by its length; the Inbox as a strip on the right, holding goals that are behind and someday items together | arrows to walk the day, long-press a chip and drag it into a free stretch, undo for five seconds |
 | Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit and delete a goal, open a row to see which events were counted, accept a suggested time |
 | Event detail | The event full screen: time, calendar, place, notes, reminder | edit, delete, move to another calendar |
 | Editor sheet | Rises from +: a quick-add line ("zítra v 15 porada #práce na 1 h"), what it understood, and the fields | type it, check it, save |
@@ -100,7 +100,7 @@ Every animation has one job: show where something came from and where it went. M
 | Drag + | A long press picks the + up; a ghost capsule follows the finger on Quick — stiff enough to sit under it rather than chase it — and the same spring carries the fifteen-minute snap, with a tick per step. Dropped on a time, the sheet grows from where it was let go; dropped anywhere that is not a time, or let go without ever moving, the ghost simply goes and nothing opens. (A spring back to the button on Playful is still to do) | `detectDragGesturesAfterLongPress` beside the button's own `clickable`, the shell's overlay, `DropTarget` |
 | Edit | The same sheet, grown out of the detail screen's Upravit button, with the event already in it and no quick-add line. For a repeating event, saving raises the three-way question — just this one, this and all following, all of them — with the first chosen; nothing is written until it is answered | the editor sheet, `ScopeDialog` |
 | Typing a quick-add | Recognised words get a colour with a small pop (to 106 % and back); tapping one fades it back to plain text | `animateColorAsState`, Playful spring |
-| Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction, `AnimatedContent` for the number |
+| Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction on Move, `GhostCapsule` in `ui/day/GhostCapsule.kt`. Built in Phase 5; the fill is a flourish and never a gate, so the write goes out on the tap |
 | Drag from the Inbox (Plán) | Long-press lifts the chip (bigger, deeper shadow, vibration); free slots light up; neighbours make room; drop snaps in with Playful + a tick; letting go outside flies it home | long-press drag, `graphicsLayer`, haptic feedback |
 | Change an event's length | Drag its bottom edge; it stretches with the finger and snaps to 15-minute steps with a tick per step | draggable edge, haptics per step |
 | Tick a task | Circle fills, a check draws itself, the title strikes through; after a short pause the row folds away, with Undo | path animation, `animateItem` |
@@ -168,7 +168,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 2 · Week + Month | week bands, month grid, zoom between views | 2 weekends | A free evening found in two taps; Month → Day → Month feels like one surface |
 | 3 · Create + edit | editor sheet from +, Czech/English quick-add, drag to resize, reminders | 2–3 weekends | A week of creating every event here; quick-add gets typical phrases right |
 | 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
-| 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | A week planned in under five minutes by dragging |
+| 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | **Built on 29 November.** A week planned in under five minutes by dragging is Olda's own acceptance and is still running |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
 | 7 · Polish | widget restyle, baseline profile, accessibility pass | 1–2 weekends | No stutter on first start; the widget matches the app; TalkBack reaches every action |
 
@@ -345,9 +345,7 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
 - **One slot per goal, and the order between goals is fixed**: the goals with least room left to
   catch up go first, then the longest. A slot handed out is held as booked for the rest of the
   pass, so two chips never overlap — but nothing rearranges what he has already accepted.
-- **The Motion table's "Accept a suggestion" row is still owed.** The ghost capsule filling from
-  the +, its border going solid and the count rolling down belong to the ghost capsules in Agenda
-  and Den, which are Phase 5's. Accepting a chip here opens the editor on the usual Move.
+- ~~The Motion table's "Accept a suggestion" row is still owed.~~ **Built in Phase 5**, with the ghost capsules in Agenda and Den.
 - **A ticked holiday calendar would blank a holiday out.** Any day carrying a non-routine
   all-day event now costs its hours, and Google's holiday feeds write individual all-day events
   with no RRULE — so a ticked, non-routine holiday calendar would read a public holiday as a day
@@ -359,6 +357,39 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
   `EventDraft`'s inherited ten minutes — so every captured Inbox line saved since Phase 3 went in
   with ten minutes. The builder check predicted it; the fix is one line in `EditorState` and
   covers both paths.
+
+## Carried out of Phase 5
+
+Built on 29 November, to the approved "Plánovat" mockup. Olda's own checks on the phone — a real
+week emptied out of his store and timed, a planned thing found in the calendar he chose, a
+refusal, an undo, the move gesture on a one-off and on a series, the ghosts in Agenda and Den,
+and all of it in a release build — are still to come, and so is the roadmap's acceptance of a
+week planned in under five minutes.
+
+- **Den still has no edge auto-scroll.** Moving an event from the morning to the evening there
+  means scrolling first, then dragging. Plán is where long moves are made now, because it draws
+  the whole window without scrolling; that is why the gesture could ship without it.
+- **No dragging across days in Plán.** The screen shows one day and the arrows change it.
+  Dragging a chip to "next Tuesday" would need a week on screen, which the mockup does not have.
+- **The arrows are bounded** to the window the events are loaded for — the current month plus
+  the week around it. Past that the screen would draw a day whose events were never fetched.
+- **No automatic planning.** Nothing arranges the week; "Najít čas" stays cut.
+- **A scoped move cannot be undone, and does not offer to be.** A one-off move is taken back by
+  writing the old time; "this one" leaves an exception row behind and "this and the rest" splits
+  the series in two, and neither is reversed that way. The scope question is the deliberate step
+  there instead.
+- **"Neighbours make room" was not built.** The Motion table asks for it when a chip is lifted;
+  doing it would mean re-laying out the grid on every frame, which the design's own rule
+  forbids. What the grid does instead is dim the stretches that cannot take what is in the air.
+- **A goal's count on Plán is read against the day on screen**, not today, so walking into next
+  week shows next week's number. The Inbox's rows still count against today, because that is the
+  week they are about.
+- **The wide window is no longer gated on a tab.** Four screens read it now, so it is loaded once
+  the calendar permission is granted — which is also the gate that keeps a query from reaching
+  the provider before Olda has said yes.
+- **A planned thing carries nothing but its word, its time and his reminder.** No note saying it
+  came from the Inbox, no colour of its own: it is an event like any other, which is the whole
+  point of not keeping a second record.
 
 ## Open questions
 

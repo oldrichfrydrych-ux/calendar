@@ -136,12 +136,18 @@ fun HourGrid(
         // Suggestions, behind the capsules in the tree so a real event is never covered by an
         // offer. Placed by offset rather than through the Layout below, which measures only
         // what is really on the day.
+        //
+        // The gutter is kept with padding and not with `offset(x = …)`: an offset moves a child
+        // without narrowing it, so the capsule was measured at the full width of the grid and
+        // then pushed right, which put its + about two pixels on screen. The capsules below do
+        // it the same way.
         for (ghost in ghosts) {
             val minute = ghost.at.hour * 60 + ghost.at.minute
             Box(
                 modifier = Modifier
-                    .offset(x = gutter, y = HourHeight * (minute / 60f))
-                    .padding(end = 4.dp)
+                    .offset(y = HourHeight * (minute / 60f))
+                    .fillMaxWidth()
+                    .padding(start = gutter, end = 4.dp)
                     .height(maxOf(HourHeight * (ghost.lengthMinutes / 60f), 34.dp)),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -149,6 +155,26 @@ fun HourGrid(
                     ghost = ghost,
                     onAccept = { onAcceptGhost(ghost) },
                     onDismiss = { onDismissGhost(ghost) },
+                )
+            }
+        }
+
+        // Where a carried event would land, drawn while the finger is still down. Without it he
+        // drags blind and the event jumps on release, which is this phase's own anti-goal: a
+        // slot off by an hour is worse than no gesture at all.
+        moving?.let { id ->
+            events.firstOrNull { it.instance.eventId == id }?.let { placed ->
+                val minute = snappedMove(placed, movedTo)
+                val minutes = placed.endMinute - placed.startMinute
+                Box(
+                    modifier = Modifier
+                        .offset(y = HourHeight * (minute / 60f))
+                        .fillMaxWidth()
+                        .padding(start = gutter, end = 4.dp)
+                        .height(maxOf(HourHeight * (minutes / 60f), 20.dp))
+                        .testTag("move-ghost")
+                        .clip(DoDayShape.capsule(HourHeight * (minutes / 60f)))
+                        .background(colors.accent.copy(alpha = 0.35f)),
                 )
             }
         }

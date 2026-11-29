@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -18,6 +19,11 @@ import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.FakeEventWriter
+import cz.olda.doday.data.FakeInbox
+import cz.olda.doday.data.FakeSettings
+import cz.olda.doday.data.CalendarSettings
+import cz.olda.doday.data.Goal
+import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.permission.CalendarPermissionState
@@ -85,7 +91,7 @@ class MoveEventTest {
         repeat = if (it.recurring) Repeat.WEEKLY else Repeat.NONE,
     )
 
-    private fun shell(events: List<EventInstance>) {
+    private fun shell(events: List<EventInstance>, withAGoal: Boolean = false) {
         writer = FakeEventWriter(drafts = events.associate { it.eventId to draftOf(it) })
         rule.setContent {
             DoDayTheme {
@@ -94,6 +100,14 @@ class MoveEventTest {
                     store = CalendarStore(FakeEventSource(events, listOf(mine))),
                     writer = writer,
                     choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
+                    inbox = FakeInbox(
+                        initialGoals = if (withAGoal) {
+                            listOf(Goal("g1", "Gym", 90, 2, GoalPeriod.MONTH))
+                        } else {
+                            emptyList()
+                        },
+                    ),
+                    settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
                 )
             }
         }
@@ -229,6 +243,47 @@ class MoveEventTest {
 
         assertEquals(1, writer.saved.size)
         rule.onNodeWithTag("undo-bar").assertDoesNotExist()
+    }
+
+    /**
+     * The capsule shows where it will land while the finger is still down.
+     *
+     * Without it he drags blind and the event jumps on release — against this phase's own
+     * anti-goal, that a slot off by an hour is worse than no gesture at all.
+     */
+    @Test fun aCarriedEventShowsWhereItWillLand() {
+        shell(listOf(instance(1, LocalTime.of(9, 0))))
+        rule.onNodeWithTag("capsule-1").performScrollTo()
+        rule.waitForIdle()
+        val b = rule.onNodeWithTag("capsule-1").getUnclippedBoundsInRoot()
+        val at = Offset(((b.left + b.right) / 2).value, ((b.top + b.bottom) / 2).value)
+
+        rule.onRoot().performTouchInput {
+            down(Offset(at.x.dp.toPx(), at.y.dp.toPx()))
+            advanceEventTime(800)
+            moveBy(Offset(0f, 60.dp.toPx()))
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("move-ghost").assertExists()
+    }
+
+    /**
+     * One Undo bar, whatever he has just done.
+     *
+     * Three kinds of undoable action each drew their own bar at the same place: the later one
+     * covered the earlier, took the tap, and the hidden one's five seconds ran out in silence.
+     */
+    @Test fun onlyOneUndoBarIsEverOnScreen() {
+        shell(listOf(instance(1, LocalTime.of(9, 0))), withAGoal = true)
+
+        // Two different kinds of undoable thing, one after the other.
+        rule.onNodeWithTag("ghost-accept-g1", useUnmergedTree = true)
+            .performScrollTo().performClick()
+        rule.waitForIdle()
+        dragCapsule("capsule-1", byHours = 2f)
+
+        assertEquals(1, rule.onAllNodesWithTag("undo-bar").fetchSemanticsNodes().size)
     }
 
     @Test fun anAllDayEventCannotBeMoved() {

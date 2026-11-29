@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.plan
 
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -43,6 +45,7 @@ import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.periodOf
+import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
@@ -87,7 +90,13 @@ fun PlanScreen(
 ) {
     val colors = LocalDoDayColors.current
 
-    val placed = remember(instances, day) { layoutDay(instances, day) }
+    // Only what is inside his window. An event wholly outside it, clamped to the edge, became
+    // a stub capsule sitting on top of free time the same screen was offering.
+    val placed = remember(instances, day, window) {
+        layoutDay(instances, day).filter {
+            it.endMinute > window.startMinute && it.startMinute < window.endMinute
+        }
+    }
     val gaps = remember(instances, day, choices, now, window) {
         planGaps(day, instances, choices, now, window)
     }
@@ -180,10 +189,24 @@ fun PlanScreen(
                     // Where this chip is on the screen, so the ghost starts under the finger
                     // rather than at the corner of the strip.
                     var centre by remember(row.id) { mutableStateOf(Offset.Zero) }
+                    // The Motion table's lift: bigger and deeper, on Quick, so picking a thing
+                    // up is something he sees as well as feels.
+                    val lifted by animateFloatAsState(
+                        targetValue = if (carrying?.id == row.id) 1f else 0f,
+                        animationSpec = Motion.quick(),
+                        label = "lift",
+                    )
                     Modifier
                         .onGloballyPositioned {
                             centre = it.positionInRoot() +
                                 Offset(it.size.width / 2f, it.size.height / 2f)
+                        }
+                        .graphicsLayer {
+                            scaleX = 1f + 0.08f * lifted
+                            scaleY = 1f + 0.08f * lifted
+                            shadowElevation = 10.dp.toPx() * lifted
+                            shape = DoDayShape.chip
+                            clip = false
                         }
                         .pointerInput(row.id) {
                             detectDragGesturesAfterLongPress(

@@ -323,6 +323,9 @@ private fun DayPage(
         // and a level change composes Den beside Týden, so a page leaving must not clear a slot
         // it no longer holds — that is how the first drop after a swipe lands on yesterday.
         val target = LocalDropTarget.current
+        // This page's own identity rather than its date: Plán registers with the same target,
+        // and two screens showing the same day would otherwise be one owner.
+        val owner = remember { Any() }
         // Two different things, and conflating them cost twelve hours. `boundsInRoot` is
         // *clipped*: inside a scroll its top is the top of the visible viewport, not the grid's
         // own midnight. So the rectangle says what can be hit, and the unclipped position says
@@ -333,7 +336,7 @@ private fun DayPage(
         // mid-swipe is how the departing page came to own the slot and then dispose of it.
         DisposableEffect(target, day, hourPx, settled) {
             if (settled) {
-                target.register(day) { at ->
+                target.register(owner) { at ->
                     if (!gridSeen.contains(at)) return@register null
                     val minute = minuteAtY(at.y - gridTop, hourPx) ?: return@register null
                     Drop(
@@ -347,7 +350,7 @@ private fun DayPage(
                     )
                 }
             }
-            onDispose { target.unregister(day) }
+            onDispose { target.unregister(owner) }
         }
 
         HourGrid(

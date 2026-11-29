@@ -191,6 +191,10 @@ fun DoDayApp(
     // from every screen in the meantime. `deleting` is a series waiting to be asked about.
     val heldDelete = remember { HeldDelete() }
     var deleting by remember { mutableStateOf<DeleteRequest?>(null) }
+    // The one thing that can still be taken back. One piece of state and not three, because
+    // there is one bar in one place: three of them drew on top of each other, the newest took
+    // the tap, and the ones underneath ran out of their five seconds in silence.
+    var undoable by remember { mutableStateOf<Undoable?>(null) }
     val deleteScope = rememberCoroutineScope()
 
     fun writeDelete(request: DeleteRequest) {
@@ -201,6 +205,7 @@ fun DoDayApp(
 
     fun startDelete(request: DeleteRequest) {
         deleting = null
+        undoable = Undoable.Deleted
         // A second delete takes the Undo bar, so the first one can no longer be taken back —
         // which means writing it now rather than leaving its wait to find itself superseded and
         // write nothing at all. That left an event he had deleted in the calendar.
@@ -265,15 +270,12 @@ fun DoDayApp(
     // next drop's free stretches close around it: the change notice arrives long after the
     // finger has moved on, and two drops a second apart must not land on each other.
     var justPlanned by remember { mutableStateOf<List<EventInstance>>(emptyList()) }
-    // The planned thing that can still be taken back, and the row to put back with it.
-    var plannedUndo by remember { mutableStateOf<Pair<Long, InboxItem?>?>(null) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
     // An event carried to another hour, waiting for the scope question; and the draft that
     // would put a one-off back where it was.
     var moving by remember { mutableStateOf<Pair<EventInstance, LocalDateTime>?>(null) }
-    var movedUndo by remember { mutableStateOf<Pair<EventDraft, Long>?>(null) }
 
     /**
      * Moves an event to another hour, keeping its length.
@@ -295,7 +297,12 @@ fun DoDayApp(
             runCatching {
                 writer.save(here.copy(start = start, end = end), scope, instance.beginMillis)
             }
-            if (editScope == null) movedUndo = here to instance.beginMillis
+            undoable = if (editScope == null) {
+                Undoable.Moved(here, instance.beginMillis)
+            } else {
+                // A scoped move stands: see above.
+                null
+            }
         }
     }
 
@@ -451,7 +458,7 @@ fun DoDayApp(
      * undelete and a create has no such problem. It is also kept in `justPlanned` until the
      * store catches up, so the grid shows it and the next drop's free stretches close around it.
      */
-    fun plan(row: Plannable, at: LocalDateTime, calendarId: Long) {
+    fun plan(row: Plannable, at: LocalDateTime, calendarId: Long, goalId: String? = null) {
         val item = captured.firstOrNull { it.id == row.id }
         deleteScope.launch {
             val draft = plannedDraft(
@@ -480,7 +487,7 @@ fun DoDayApp(
             // A Někdy item has been given its time and leaves the store; a goal comes round
             // again, so it stays and the new event simply counts towards it.
             item?.let { inbox.remove(it.id) }
-            plannedUndo = id to item
+            undoable = Undoable.Planned(id, item, goalId)
         }
     }
 
@@ -491,9 +498,13 @@ fun DoDayApp(
     /** Taking a suggestion writes exactly what a drop writes, through the same one function. */
     fun acceptGhost(ghost: Ghost) {
         val goal = goals.firstOrNull { it.id == ghost.goalId } ?: return
+        // Off the screen at once. The offer would otherwise stand until the provider reported
+        // the event, which is long enough to accept it twice — and Agenda's row has no latch.
+        dismissed = dismissed + ghost.goalId
         val where = planCalendar
         val row = Plannable(goal.id, goal.title, goal.lengthMinutes, null, null)
-        if (where != null) plan(row, ghost.at, where) else askingWhere = row to ghost.at
+        if (where != null) plan(row, ghost.at, where, goalId = ghost.goalId)
+        else askingWhere = row to ghost.at
     }
 
     // Counted once per goal and reused by the row and by the suggester, rather than inside the
@@ -765,14 +776,12 @@ fun DoDayApp(
                         items = captured,
                         now = inboxNow,
                         window = window,
-                        // Clamped to the window the events were loaded for: walking past it
-                        // would draw a day whose own events were never fetched, and count a
-                        // goal against a period only half of which is in hand.
+                        // Never before the loaded window, and never more than a month ahead.
+                        // A month from today rather than the end of this one: the last days of
+                        // a month are exactly when a week needs planning, and a hard month
+                        // edge left the arrow doing nothing at all on the thirtieth.
                         onDayChange = { wanted ->
-                            planDay = wanted.coerceIn(
-                                inboxWindow.from,
-                                inboxWindow.toExclusive.minusDays(1),
-                            )
+                            planDay = wanted.coerceIn(inboxWindow.from, today.plusMonths(1))
                         },
                         colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
                         carrying = carrying,
@@ -781,6 +790,9 @@ fun DoDayApp(
                             carriedAt = centre
                             carriedMoved = false
                             carriedTick = dropTarget.drop(centre)?.at
+                            // The lift is felt as well as seen, which the Motion table has
+                            // asked for since it was written.
+                            haptics.performHapticFeedback(Tick)
                         },
                         onCarryMove = { delta ->
                             val moved = (carriedAt ?: return@PlanScreen) + delta
@@ -1040,62 +1052,45 @@ fun DoDayApp(
             onDismiss = { moving = null },
         )
 
-        // Five seconds to put a one-off back where it was. A scoped move gets no bar: see
-        // `writeMove`.
-        movedUndo?.let { (before, occurrence) ->
-            LaunchedEffect(before.eventId, occurrence) {
+        // One bar, for whatever he has just done. Five seconds, and then it is his.
+        undoable?.let { undo ->
+            LaunchedEffect(undo) {
                 delay(UNDO_MILLIS)
-                movedUndo = null
+                undoable = null
             }
             UndoBar(
-                text = stringResource(R.string.move_done),
+                text = stringResource(
+                    when (undo) {
+                        is Undoable.Planned -> R.string.plan_done
+                        is Undoable.Moved -> R.string.move_done
+                        Undoable.Deleted -> R.string.delete_done
+                    },
+                ),
                 onUndo = {
-                    movedUndo = null
-                    deleteScope.launch {
-                        runCatching { writer.save(before, EditScope.ALL, occurrence) }
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
-            )
-        }
+                    undoable = null
+                    when (undo) {
+                        is Undoable.Planned -> {
+                            justPlanned = justPlanned.filterNot { it.eventId == undo.eventId }
+                            undo.goalId?.let { dismissed = dismissed - it }
+                            store.hide(undo.eventId, from = null)
+                            deleteScope.launch {
+                                runCatching { writer.delete(undo.eventId, EditScope.ALL, null) }
+                                store.unhide()
+                                undo.item?.let { inbox.add(it) }
+                            }
+                        }
 
-        // Five seconds to take back a planned thing. Written at once, unlike a delete — the
-        // provider has no undelete, but it has always had a delete.
-        plannedUndo?.let { (eventId, item) ->
-            LaunchedEffect(eventId) {
-                delay(UNDO_MILLIS)
-                plannedUndo = null
-            }
-            UndoBar(
-                text = stringResource(R.string.plan_done),
-                onUndo = {
-                    plannedUndo = null
-                    justPlanned = justPlanned.filterNot { it.eventId == eventId }
-                    store.hide(eventId, from = null)
-                    deleteScope.launch {
-                        runCatching { writer.delete(eventId, EditScope.ALL, null) }
-                        store.unhide()
-                        item?.let { inbox.add(it) }
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
-            )
-        }
+                        is Undoable.Moved -> deleteScope.launch {
+                            runCatching {
+                                writer.save(undo.before, EditScope.ALL, undo.occurrenceStart)
+                            }
+                        }
 
-        // The five seconds in which it has not happened yet. Above the bar, so it is not hidden
-        // behind it, and gone the moment the write lands.
-        heldDelete.held?.let {
-            UndoBar(
-                text = stringResource(R.string.delete_done),
-                onUndo = {
-                    heldDelete.undo()
-                    store.unhide()
+                        Undoable.Deleted -> {
+                            heldDelete.undo()
+                            store.unhide()
+                        }
+                    }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

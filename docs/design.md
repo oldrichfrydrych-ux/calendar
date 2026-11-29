@@ -390,6 +390,13 @@ week planned in under five minutes.
 - **A planned thing carries nothing but its word, its time and his reminder.** No note saying it
   came from the Inbox, no colour of its own: it is an event like any other, which is the whole
   point of not keeping a second record.
+- **Known, not fixed: the very first drag on Plán's opening day can be refused.** Open the tab
+  and drag a chip straight onto a free stretch and the ghost may stay its travelling size and
+  nothing is written; tap either arrow once — even forward and back — and every drag from then on
+  works. It survived four attempts at a cause (the drop target's ownership, re-registration
+  order, reading the latest values, and where the screen's measurement is remembered), each of
+  which fixed something real without fixing this. It is the first thing a person tries, so it is
+  the first thing to chase next. The workaround is one tap.
 
 ## Open questions
 

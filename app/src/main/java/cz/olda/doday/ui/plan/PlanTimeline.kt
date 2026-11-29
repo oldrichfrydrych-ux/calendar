@@ -27,7 +27,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.shell.Drop
 import cz.olda.doday.ui.shell.LocalDropTarget
 import java.time.LocalDateTime
@@ -147,8 +146,9 @@ fun PlanTimeline(
                 val row = it.carrying ?: return@register null
                 if (!seen.contains(at)) return@register null
                 val raw = it.window.startMinute + ((at.y - gridTop) / it.hourPx * 60f).toInt()
-                val start = dropAt(snappedMinute(raw), row.lengthMinutes, it.gaps)
-                    ?: return@register null
+                // The raw minute, not a snapped one: `dropAt` snaps inside the stretch the
+                // finger is on, because snapping first can round a point out of its stretch.
+                val start = dropAt(raw, row.lengthMinutes, it.gaps) ?: return@register null
                 val top = gridTop + (start - it.window.startMinute) / 60f * it.hourPx
                 Drop(
                     at = LocalDateTime.of(it.day, LocalTime.of(start / 60, start % 60)),

@@ -4,6 +4,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.isAway
+import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.inbox.gaps
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -48,14 +49,28 @@ fun planGaps(
 fun holds(gap: PlanGap, lengthMinutes: Int): Boolean = gap.minutes >= lengthMinutes
 
 /**
- * The minute a thing dropped at [minute] would start at, or null when it does not fit.
+ * The minute a thing dropped on the raw [minute] would start at, or null when nothing can.
  *
- * It refuses rather than sliding the thing back to where it would fit. A slot that is not where
- * he let go of it is a slot he did not choose, and he would not notice until the reminder fired.
+ * Takes the minute the finger is really on and does the quarter-hour snap itself, because the
+ * snap and the stretch have to be decided together. Snapped first and looked up afterwards, a
+ * point in the first few minutes of a stretch rounded *backwards*, out of the stretch and into
+ * the event before it, and the drop was refused on the very top of the outline — on today, where
+ * every stretch starts at the clock rather than on a quarter, that is most of them.
+ *
+ * Inside the stretch he is pointing at, the start is kept where it can hold the whole thing: at
+ * the stretch's own start when the snap fell short of it, and at the last minute that fits when
+ * it fell too late. It used to refuse that instead, on the grounds that a slot he did not choose
+ * is one he would not notice until the reminder fired — but the ghost sits in the slot it will
+ * take for the whole of the drag, so what he lets go of is exactly what he has been looking at.
+ * A lit outline now takes the thing anywhere inside it, which is what being lit says.
+ *
+ * It still refuses a point in no free stretch at all, and a stretch too short for the thing —
+ * and that one is already dimmed before he lets go.
  */
 fun dropAt(minute: Int, lengthMinutes: Int, gaps: List<PlanGap>): Int? {
     val gap = gaps.firstOrNull { minute >= it.startMinute && minute < it.endMinute } ?: return null
-    return minute.takeIf { it + lengthMinutes <= gap.endMinute }
+    if (!holds(gap, lengthMinutes)) return null
+    return snappedMinute(minute).coerceIn(gap.startMinute, gap.endMinute - lengthMinutes)
 }
 
 private fun minutesOf(time: LocalTime): Int = time.hour * 60 + time.minute

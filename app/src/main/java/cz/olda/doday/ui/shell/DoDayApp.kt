@@ -794,8 +794,8 @@ fun DoDayApp(
                             // asked for since it was written.
                             haptics.performHapticFeedback(Tick)
                         },
-                        onCarryMove = { delta ->
-                            val moved = (carriedAt ?: return@PlanScreen) + delta
+                        onCarryMove = { moved ->
+                            if (carriedAt == null) return@PlanScreen
                             carriedAt = moved
                             carriedMoved = true
                             // One tick per snapped step: the ghost has arrived somewhere new.

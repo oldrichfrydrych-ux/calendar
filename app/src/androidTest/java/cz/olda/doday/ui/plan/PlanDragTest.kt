@@ -5,6 +5,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -30,6 +33,7 @@ import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -320,5 +324,115 @@ class PlanDragTest {
 
         assertTrue("landing on the day said nothing", landed >= 1)
         assertEquals(landed + 2, ticks.count)
+    }
+
+    /** Every `plan-gap-…` outline on screen, whatever minute it starts at. */
+    private fun freeStretches() = rule.onAllNodes(
+        SemanticsMatcher("a free stretch") { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag)
+                ?.startsWith("plan-gap-") == true
+        },
+    ).fetchSemanticsNodes()
+
+    /**
+     * The first drag on the day Plán opens on.
+     *
+     * Every other test here walks to tomorrow first — which is exactly the arrow tap Olda found
+     * he had to make before his first drag of a session would land. So the one case his hands
+     * meet first was the one case nothing covered.
+     *
+     * Skipped when the clock leaves today no room: today's only free stretch is the one between
+     * now and the end of his window.
+     */
+    @Test fun aDragWorksOnTheDayPlanOpensOn() {
+        shell(listOf(InboxItem(id = "a", title = "Lékárna", lengthMinutes = 30)), goTomorrow = false)
+        val hour = hourHeight()
+        // Read once, into a rectangle of its own: a stretch's tag carries the minute it starts
+        // at, so the clock ticking mid-test replaces the node and leaves a held one detached.
+        val gap = freeStretches().map { it.boundsInRoot }.firstOrNull { it.height >= hour }
+        assumeTrue("nothing free enough left today", gap != null)
+        val chip = rule.onNodeWithTag("plan-chip-a").fetchSemanticsNode().boundsInRoot
+
+        rule.onRoot().performTouchInput {
+            down(chip.center)
+            advanceEventTime(800)
+            // A quarter of an hour in, so half an hour still has room to the stretch's end.
+            moveTo(Offset(gap!!.center.x, gap.top + hour / 4))
+        }
+        rule.waitForIdle()
+
+        val ghost = rule.onNodeWithTag("plan-ghost").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "half an hour is " + hour / 2 + " but the ghost was " + ghost.height +
+                " chip=" + chip + " gap=" + gap + " asked=" + (gap!!.top + hour / 4) +
+                " ghostAt=" + ghost,
+            (ghost.height - hour / 2).let { it > -3f && it < 3f },
+        )
+    }
+
+    /**
+     * A stretch lit up as free takes it, wherever inside it he lets go.
+     *
+     * Ninety minutes free and an hour in the air: the outline stays lit, because the stretch
+     * can hold the thing — and then its middle refused, because an hour begun in the middle
+     * runs past the meeting at half past seven. The set of points the screen promises and the
+     * set the drop accepts have to be the same set, or the promise is a lie told in dashes.
+     */
+    @Test fun theMiddleOfALitStretchTakesIt() {
+        shell(listOf(zubar), listOf(event(tomorrow, LocalTime.of(7, 30), LocalTime.of(22, 0))))
+        val hour = hourHeight()
+        val gap = rule.onNodeWithTag("plan-gap-360").fetchSemanticsNode().boundsInRoot
+        val chip = rule.onNodeWithTag("plan-chip-a").fetchSemanticsNode().boundsInRoot
+
+        rule.onRoot().performTouchInput {
+            down(chip.center)
+            advanceEventTime(800)
+            moveTo(gap.center)
+        }
+        rule.waitForIdle()
+
+        assertAnHourTall(hour)
+    }
+
+    /**
+     * And its very start, even when that start is not on a quarter.
+     *
+     * A stretch begins where the last event ended, and events end at 9:07. The quarter-hour
+     * snap then rounds the top of the outline *backwards*, to nine o'clock, which is inside the
+     * meeting — so the drop was refused on the one place in the stretch he is most likely to
+     * aim at. Today every stretch starts off the quarter, because the first one starts at the
+     * clock: this is that bug where a test can hold the minute still.
+     */
+    @Test fun theTopOfAStretchThatBeginsOffTheQuarterTakesIt() {
+        shell(listOf(zubar), listOf(event(tomorrow, LocalTime.of(6, 0), LocalTime.of(9, 7))))
+        val hour = hourHeight()
+        val gap = rule.onNodeWithTag("plan-gap-547").fetchSemanticsNode().boundsInRoot
+        val chip = rule.onNodeWithTag("plan-chip-a").fetchSemanticsNode().boundsInRoot
+
+        rule.onRoot().performTouchInput {
+            down(chip.center)
+            advanceEventTime(800)
+            moveTo(Offset(gap.center.x, gap.top + 1f))
+        }
+        rule.waitForIdle()
+
+        assertAnHourTall(hour)
+    }
+
+    /** One hour on this day's grid, measured between two hour labels. */
+    private fun hourHeight(): Float =
+        rule.onNodeWithTag("plan-hour-7").fetchSemanticsNode().boundsInRoot.top -
+            rule.onNodeWithTag("plan-hour-6").fetchSemanticsNode().boundsInRoot.top
+
+    /**
+     * The ghost is the slot, not the finger: an hour tall means the timeline answered, and the
+     * fallback is the finger's own fixed size.
+     */
+    private fun assertAnHourTall(hour: Float) {
+        val ghost = rule.onNodeWithTag("plan-ghost").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "an hour is " + hour + " but the ghost was " + ghost.height,
+            (ghost.height - hour).let { it > -3f && it < 3f },
+        )
     }
 }

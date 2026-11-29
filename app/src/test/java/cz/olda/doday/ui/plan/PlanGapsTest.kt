@@ -123,9 +123,38 @@ class PlanGapsTest {
         assertEquals(1080, dropAt(1080, 90, listOf(PlanGap(1080, 1320))))
     }
 
-    /** It refuses rather than sliding the thing back to where it would fit. */
-    @Test fun dropAtRefusesWhenTheEndWouldOverrun() {
-        assertNull(dropAt(1260, 90, listOf(PlanGap(1080, 1320))))
+    /** The quarter-hour grain is the drop's own, not something the caller does to the minute. */
+    @Test fun dropAtSnapsToTheQuarterHour() {
+        assertEquals(1095, dropAt(1099, 90, listOf(PlanGap(1080, 1320))))
+    }
+
+    /**
+     * A stretch begins where the last event ended, and events end at 9:07.
+     *
+     * Snapping the point on its own rounds the top of such a stretch backwards, out of the
+     * stretch and into the meeting before it — and the drop was then refused on the one place in
+     * a free stretch he is most likely to aim at. Today every stretch starts off the quarter,
+     * because the first one starts at the clock.
+     */
+    @Test fun dropAtKeepsTheStartInsideAStretchThatBeginsOffTheQuarter() {
+        assertEquals(547, dropAt(547, 60, listOf(PlanGap(547, 1320))))
+    }
+
+    /**
+     * And at the other end it slides back to the last minute that fits.
+     *
+     * The outline lights up for a stretch that can hold the thing, so every point inside it has
+     * to take it. Refusing the lower half of a lit stretch is the screen promising what the drop
+     * will not do — and because the ghost sits in the slot it will take for the whole drag, what
+     * he lets go of is what he saw.
+     */
+    @Test fun dropAtSlidesBackToTheLastMinuteThatFits() {
+        assertEquals(1230, dropAt(1260, 90, listOf(PlanGap(1080, 1320))))
+    }
+
+    /** What it does refuse: a stretch that cannot hold the thing at all. */
+    @Test fun dropAtRefusesAStretchTooShortForTheThing() {
+        assertNull(dropAt(1100, 90, listOf(PlanGap(1080, 1120))))
     }
 
     @Test fun dropAtRefusesAMinuteInNoStretch() {

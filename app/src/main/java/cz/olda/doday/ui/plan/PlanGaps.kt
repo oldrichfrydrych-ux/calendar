@@ -49,6 +49,17 @@ fun planGaps(
 fun holds(gap: PlanGap, lengthMinutes: Int): Boolean = gap.minutes >= lengthMinutes
 
 /**
+ * Where a *tapped* chip goes: the start of the earliest stretch that can hold it, or null.
+ *
+ * The earliest rather than the best. A tap says "somewhere sensible, you choose", and the
+ * earliest free stretch is the only answer that needs no opinion about his day — anything
+ * cleverer would be the app rearranging a week he never asked it to read. Exactly here is what
+ * the drag is for, and [dropAt] is how that one answers.
+ */
+fun firstFit(gaps: List<PlanGap>, lengthMinutes: Int): Int? =
+    gaps.firstOrNull { holds(it, lengthMinutes) }?.startMinute
+
+/**
  * The minute a thing dropped on the raw [minute] would start at, or null when nothing can.
  *
  * Takes the minute the finger is really on and does the quarter-hour snap itself, because the

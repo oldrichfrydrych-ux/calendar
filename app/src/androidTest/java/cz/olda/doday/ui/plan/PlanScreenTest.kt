@@ -126,6 +126,9 @@ class PlanScreenTest {
     /** Olda's call: the window is drawn whole, so the day he can see is the day he can plan. */
     @Test fun theWholeWindowIsOnScreenWithoutScrolling() {
         shell()
+        // Tomorrow, not today: today's stretches start at the clock, and run late enough in the
+        // evening there are none — a day with nothing free draws no timeline and so no hours.
+        forward()
 
         rule.onNodeWithTag("plan-hour-6", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithTag("plan-hour-21", useUnmergedTree = true).assertIsDisplayed()

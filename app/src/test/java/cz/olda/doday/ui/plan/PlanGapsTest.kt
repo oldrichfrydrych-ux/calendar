@@ -164,4 +164,30 @@ class PlanGapsTest {
     @Test fun dropAtRefusesWhenNothingIsFree() {
         assertNull(dropAt(1080, 30, emptyList()))
     }
+
+    /**
+     * Where a tap puts something, as against where a drag puts it.
+     *
+     * The earliest stretch that can hold the thing, at that stretch's own start — "somewhere
+     * sensible", which is all a tap can mean. Putting it in the *best* stretch would be the app
+     * having an opinion about his day that he never asked for, and putting it exactly here is
+     * what the drag is for.
+     */
+    @Test fun firstFitTakesTheEarliestStretchThatHoldsIt() {
+        val gaps = listOf(PlanGap(360, 400), PlanGap(600, 800))
+        assertEquals(600, firstFit(gaps, 90))
+    }
+
+    @Test fun firstFitRefusesWhenNothingHoldsIt() {
+        assertNull(firstFit(listOf(PlanGap(360, 400)), 90))
+    }
+
+    @Test fun firstFitRefusesAnEmptyDay() {
+        assertNull(firstFit(emptyList(), 30))
+    }
+
+    /** A stretch exactly as long as the thing is a stretch that holds it, as `holds` has it. */
+    @Test fun firstFitTakesAStretchExactlyAsLongAsTheThing() {
+        assertEquals(360, firstFit(listOf(PlanGap(360, 450)), 90))
+    }
 }

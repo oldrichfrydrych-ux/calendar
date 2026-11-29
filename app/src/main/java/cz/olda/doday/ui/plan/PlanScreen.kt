@@ -53,6 +53,7 @@ import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** How wide the store is. Narrow on purpose: the day is what he is reading. */
 private val StripWidth = 116.dp
@@ -88,6 +89,8 @@ fun PlanScreen(
     onCarry: (Plannable, Offset) -> Unit = { _, _ -> },
     /** Carried, with where the finger is now. Also the position, for the same reason. */
     onCarryMove: (Offset) -> Unit = {},
+    /** Tapped rather than carried, with the minute this screen chose for it. */
+    onTapRow: (Plannable, LocalDateTime) -> Unit = { _, _ -> },
     onCarryEnd: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
@@ -187,6 +190,14 @@ fun PlanScreen(
             PlanStrip(
                 rows = rows,
                 modifier = Modifier.width(StripWidth).fillMaxSize(),
+                // The same gaps the outlines are drawn from, so a chip that says it fits is a
+                // chip the timeline beside it has room for.
+                canPlace = { row -> firstFit(gaps, row.lengthMinutes) != null },
+                onTap = { row ->
+                    firstFit(gaps, row.lengthMinutes)?.let { minute ->
+                        onTapRow(row, LocalDateTime.of(day, LocalTime.of(minute / 60, minute % 60)))
+                    }
+                },
                 chip = { row ->
                     // Where this chip's own corner is on the screen. A gesture reports where
                     // the finger is inside the chip, so this is what turns that into a point on

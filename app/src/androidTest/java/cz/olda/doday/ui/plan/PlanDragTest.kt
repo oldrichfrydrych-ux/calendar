@@ -346,6 +346,10 @@ class PlanDragTest {
      */
     @Test fun aDragWorksOnTheDayPlanOpensOn() {
         shell(listOf(InboxItem(id = "a", title = "Lékárna", lengthMinutes = 30)), goTomorrow = false)
+        // Before anything is measured: a day with nothing free draws no timeline at all, so
+        // there are no hour labels to measure an hour between. Late enough in the evening that
+        // is every day, and this test is about the drag, not about the clock.
+        assumeTrue("today is over", freeStretches().isNotEmpty())
         val hour = hourHeight()
         // Read once, into a rectangle of its own: a stretch's tag carries the minute it starts
         // at, so the clock ticking mid-test replaces the node and leaves a held one detached.

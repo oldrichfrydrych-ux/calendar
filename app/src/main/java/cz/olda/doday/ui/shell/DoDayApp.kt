@@ -803,6 +803,13 @@ fun DoDayApp(
                             if (at != null && at != carriedTick) haptics.performHapticFeedback(Tick)
                             carriedTick = at
                         },
+                        // A tap is the drag's twin and ends in the same one writer: the Někdy
+                        // item leaves the store, the Undo bar appears, and the one calendar
+                        // question is asked if it has never been answered.
+                        onTapRow = { row, at ->
+                            val where = planCalendar
+                            if (where != null) plan(row, at, where) else askingWhere = row to at
+                        },
                         onCarryEnd = {
                             // Only a chip that was actually carried somewhere. A long press
                             // released in place is him changing his mind, which Compose reports

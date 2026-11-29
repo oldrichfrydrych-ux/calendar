@@ -35,7 +35,10 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/do-day-$TAG.apk"
+          # Marked as CI's own: this one is signed with the runner's throwaway debug key, not
+          # Olda's, so it cannot be installed over the build on his phone without an
+          # uninstall first. The plain do-day-<tag>.apk on a release is the one he built.
+          cp app/build/outputs/apk/release/app-release.apk "dist/do-day-$TAG-ci.apk"
           (cd dist && sha256sum * > SHA256SUMS.txt)
 
       - name: Publish GitHub release

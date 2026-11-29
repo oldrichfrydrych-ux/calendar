@@ -1,8 +1,11 @@
 package cz.olda.doday.ui.day
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -27,6 +30,7 @@ import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -231,6 +235,41 @@ class GhostTest {
         }
 
         rule.onNodeWithTag("ghost-g1").assertDoesNotExist()
+    }
+
+    /**
+     * The + has to be on the screen.
+     *
+     * It was not: the ghost was placed with an offset, which shifts a child without narrowing
+     * it, so the capsule was measured at the full width of the grid and then pushed right by
+     * the hour gutter. A click in a test finds the two remaining pixels; a thumb does not.
+     */
+    @Test fun theAcceptButtonIsOnTheScreen() {
+        openOnTheSuggestion()
+
+        val plus = rule.onNodeWithTag("ghost-accept-g1", useUnmergedTree = true)
+            .performScrollTo().getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+
+        assertTrue("the + ran off the edge:  of ", plus.right <= screen.right)
+    }
+
+    /**
+     * One offer is one event.
+     *
+     * The ghost does not go until the provider has reported the write, which is long enough to
+     * tap the + twice — so the + stops answering the moment it is taken.
+     */
+    @Test fun acceptingTwiceWritesOneEvent() {
+        openOnTheSuggestion()
+        val plus = rule.onNodeWithTag("ghost-accept-g1", useUnmergedTree = true)
+
+        plus.performScrollTo().performClick()
+        rule.waitForIdle()
+
+        // The offer is gone the moment it is taken, so there is no second tap to make.
+        rule.onNodeWithTag("ghost-g1").assertDoesNotExist()
+        assertEquals(1, writer.saved.size)
     }
 
     @Test fun aGhostIsNotTappableAsAnEvent() {

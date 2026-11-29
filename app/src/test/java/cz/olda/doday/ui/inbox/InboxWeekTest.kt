@@ -30,7 +30,22 @@ class InboxWeekTest {
         val week = inboxWeek(today)
 
         assertEquals(LocalDate.of(2026, 11, 2), week.from)
-        assertEquals(LocalDate.of(2027, 1, 1), week.toExclusive)
+        assertEquals(LocalDate.of(2027, 1, 2), week.toExclusive)
+    }
+
+    /**
+     * And a month ahead, because that is as far as Plán's arrow walks.
+     *
+     * Stopping at the end of this month left the arrow doing nothing on the last days of one —
+     * exactly when the week that needs planning is in the next.
+     */
+    @Test fun theWindowReachesAMonthAhead() {
+        val week = inboxWeek(LocalDate.of(2026, 11, 30))
+
+        assertTrue(
+            week.toExclusive > LocalDate.of(2026, 12, 30),
+            "it stopped at " + week.toExclusive,
+        )
     }
 
     @Test fun aWeekStraddlingAMonthIsCoveredWhole() {

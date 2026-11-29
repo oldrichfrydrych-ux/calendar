@@ -22,6 +22,15 @@ data class InboxWeek(
 private const val HISTORY_WEEKS = 4L
 
 /**
+ * How far ahead Plán can be walked, and so how far the events have to be fetched.
+ *
+ * A month from today rather than to the end of this one: on the thirtieth of November the week
+ * that needs planning is almost entirely in December, and a window that stopped at the month's
+ * edge left Plán's forward arrow doing nothing.
+ */
+private const val PLANNING_MONTHS = 1L
+
+/**
  * The window around [today].
  *
  * Both ends take whichever reaches further, the month or the week, so a week that straddles a
@@ -33,6 +42,10 @@ fun inboxWeek(today: LocalDate): InboxWeek {
     return InboxWeek(
         days = days,
         from = minOf(today.withDayOfMonth(1), days.first().minusWeeks(HISTORY_WEEKS)),
-        toExclusive = maxOf(today.withDayOfMonth(today.lengthOfMonth()), days.last()).plusDays(1),
+        toExclusive = maxOf(
+            today.withDayOfMonth(today.lengthOfMonth()),
+            days.last(),
+            today.plusMonths(PLANNING_MONTHS),
+        ).plusDays(1),
     )
 }

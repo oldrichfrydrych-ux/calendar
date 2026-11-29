@@ -6,9 +6,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -19,7 +19,9 @@ import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.FakeEventWriter
+import cz.olda.doday.data.CalendarSettings
 import cz.olda.doday.data.FakeInbox
+import cz.olda.doday.data.FakeSettings
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.permission.CalendarPermissionState
@@ -82,6 +84,10 @@ class PlanDragTest {
     private fun shell(
         items: List<InboxItem>,
         events: List<EventInstance> = emptyList(),
+        /** Reach Plán from Kalendář, which is where the two screens fight over the drop slot. */
+        viaCalendar: Boolean = false,
+        /** Walk to tomorrow, so the whole window is ahead of the clock. */
+        goTomorrow: Boolean = true,
     ): Ticks {
         val ticks = Ticks()
         rule.setContent {
@@ -93,15 +99,26 @@ class PlanDragTest {
                         writer = FakeEventWriter(),
                         choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
                         inbox = FakeInbox(items),
+                        // Its own settings: without them these read the phone's real store,
+                        // so the free window was whatever another test last left there.
+                        settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
                     )
                 }
             }
         }
+        if (viaCalendar) {
+            rule.onNodeWithTag("tab-CALENDAR").performClick()
+            rule.waitForIdle()
+        }
         rule.onNodeWithTag("tab-PLAN").performClick()
         rule.waitForIdle()
-        // Tomorrow, so the whole window is still ahead whatever time the test runs at.
-        rule.onNodeWithTag("plan-forward").performClick()
-        rule.waitForIdle()
+        // Tomorrow, so the whole window is still ahead whatever time the test runs at. The
+        // tab-switch test needs the day left alone, since an arrow tap re-registers the slot
+        // and hides the very thing it is looking for.
+        if (goTomorrow) {
+            rule.onNodeWithTag("plan-forward").performClick()
+            rule.waitForIdle()
+        }
         return ticks
     }
 
@@ -220,6 +237,61 @@ class PlanDragTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("plan-gap-dim-360").assertExists()
+    }
+
+    /**
+     * The first drag after a tab switch must work.
+     *
+     * Plán and Den both register with the shell's one DropTarget, and both used the date they
+     * are showing as the key. Two screens are composed at once while a tab change crossfades,
+     * so the one leaving cleared the slot its successor had just taken — and the drop this
+     * whole phase exists for did nothing, with no sign of why.
+     */
+    @Test fun aDragWorksOnTheFirstTryAfterATabSwitch() {
+        // Today, booked solid until half past eight in the evening, so the one free stretch
+        // has a known start whatever hour the test runs at.
+        shell(
+            listOf(zubar),
+            emptyList(),
+            viaCalendar = true,
+        )
+        val from = centreOf("plan-chip-a")
+        val to = centreOf("plan-gap-360")
+
+        rule.onRoot().performTouchInput {
+            down(Offset(from.x.dp.toPx(), from.y.dp.toPx()))
+            advanceEventTime(800)
+            moveTo(Offset(to.x.dp.toPx(), to.y.dp.toPx()))
+        }
+        rule.waitForIdle()
+
+        // A ghost the size of the slot means the timeline answered; the fallback is the
+        // finger's own fixed size.
+        val ghost = rule.onNodeWithTag("plan-ghost").getUnclippedBoundsInRoot()
+        val six = rule.onNodeWithTag("plan-hour-6").getUnclippedBoundsInRoot().top
+        val seven = rule.onNodeWithTag("plan-hour-7").getUnclippedBoundsInRoot().top
+        val tall = ghost.bottom - ghost.top
+        assertTrue(
+            "an hour is " + (seven - six) + " but the ghost was " + tall,
+            (tall - (seven - six)).value.let { it > -2f && it < 2f },
+        )
+    }
+
+    /** The Motion table asks for a lift that is felt as well as seen. */
+    @Test fun liftingAChipIsFelt() {
+        val ticks = shell(listOf(zubar))
+        val from = centreOf("plan-chip-a")
+
+        // Lifted and moved a little, but still over the strip: nothing under it can be
+        // dropped on, so any tick at all is the lift's own.
+        rule.onRoot().performTouchInput {
+            down(Offset(from.x.dp.toPx(), from.y.dp.toPx()))
+            advanceEventTime(800)
+            moveBy(Offset(0f, 4.dp.toPx()))
+        }
+        rule.waitForIdle()
+
+        assertTrue("the lift said nothing", ticks.count >= 1)
     }
 
     @Test fun draggingTicksOncePerQuarterHour() {

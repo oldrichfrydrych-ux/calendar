@@ -201,6 +201,38 @@ class PlanScreenTest {
             .assertTextContains("0", substring = true)
     }
 
+    /**
+     * The arrow has to reach into next month.
+     *
+     * It was clamped to the loaded window, which ends with this month — so on the last days of
+     * November there was nowhere left to walk, and the arrow did nothing without saying why.
+     * The last week of a month is exactly when a week needs planning.
+     */
+    @Test fun theArrowsReachIntoNextMonth() {
+        shell()
+        val wanted = today.plusDays(12)
+
+        repeat(12) {
+            rule.onNodeWithTag("plan-forward").performClick()
+            rule.waitForIdle()
+        }
+
+        rule.onNodeWithTag("plan-day")
+            .assertTextContains(wanted.dayOfMonth.toString(), substring = true)
+    }
+
+    /**
+     * An event wholly outside his window is not drawn at all.
+     *
+     * Clamped to the window's edge it became a stub capsule sitting on top of free time the
+     * same screen was offering — something booked drawn over something free.
+     */
+    @Test fun anEventOutsideTheWindowIsNotDrawn() {
+        shell(listOf(event(today, LocalTime.of(4, 0), LocalTime.of(5, 0), id = 1)))
+
+        rule.onNodeWithTag("plan-capsule-1").assertDoesNotExist()
+    }
+
     @Test fun anEventRunningPastTheWindowIsClippedToIt() {
         shell(listOf(event(today, LocalTime.of(5, 0), LocalTime.of(23, 0), id = 1)))
 

@@ -114,7 +114,9 @@ fun GhostCapsule(
                 .size(24.dp)
                 .clip(DoDayShape.chip)
                 .background(colors.accent)
-                .clickable(role = Role.Button) {
+                // Once. The offer does not go until the provider has reported the event, and
+                // two taps in that gap wrote two.
+                .clickable(role = Role.Button, enabled = !taken) {
                     taken = true
                     onAccept()
                 },

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -87,6 +88,24 @@ class SettingsStoreTest {
         context.store.edit { it[oldReminderKey] = 10 }
 
         assertEquals(NO_REMINDER, SettingsStore(context).settings.first().defaultReminderMinutes)
+    }
+
+    /**
+     * Where Plán writes. Stored so he is asked once and never again.
+     *
+     * Absent rather than a sentinel: "never asked" and "a calendar whose id happens to be 0"
+     * are different answers, and the first one is what makes the sheet appear.
+     */
+    @Test fun thePlanCalendarSurvivesBeingStored() = runBlocking {
+        SettingsStore(context).update { it.copy(planCalendarId = 42L) }
+
+        assertEquals(42L, SettingsStore(context).settings.first().planCalendarId)
+    }
+
+    @Test fun noPlanCalendarIsNull() = runBlocking {
+        SettingsStore(context).update { it.copy(planCalendarId = null) }
+
+        assertNull(SettingsStore(context).settings.first().planCalendarId)
     }
 
     /** Minutes from midnight, 22:00 to 08:00 — a day that ends before it begins. */

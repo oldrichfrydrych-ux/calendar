@@ -232,6 +232,31 @@ fun SettingsSheet(
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
+                // Where Plán writes. Only calendars Do-day shows and can write to: a thing
+                // planned into one the app cannot read would never appear on the grid he
+                // dropped it onto, and no goal's ring would move.
+                val plannable = calendars.filter { it.writable && choices.shows(it.id) }
+                Picked(
+                    label = stringResource(R.string.settings_plan_calendar),
+                    value = plannable.firstOrNull { it.id == stored?.planCalendarId }?.name
+                        ?: stringResource(R.string.settings_plan_calendar_none),
+                    tag = "settings-plan-calendar",
+                    open = picking == Picking.PLAN,
+                    onOpen = { picking = if (picking == Picking.PLAN) null else Picking.PLAN },
+                ) {
+                    for (calendar in plannable) {
+                        Choice(
+                            text = calendar.name,
+                            tag = "settings-plan-calendar-${calendar.id}",
+                        ) {
+                            scope.launch {
+                                settings.update { it.copy(planCalendarId = calendar.id) }
+                            }
+                            picking = null
+                        }
+                    }
+                }
+
                 SectionLabel(stringResource(R.string.settings_free_time))
                 // The one setting that can make every figure in the app nonsense, so the
                 // hours on offer are only the ones that leave a day worth counting: whole
@@ -436,7 +461,7 @@ private fun CountryRow(code: String, name: String, on: Boolean, onToggle: () -> 
 }
 
 /** Which hour list is open; one at a time, so the sheet never grows two of them. */
-private enum class Picking { FROM, TO, REMINDER, DARK }
+private enum class Picking { FROM, TO, REMINDER, DARK, PLAN }
 
 /** The latest hour a day may begin at and still leave [SHORTEST_DAY_HOURS] of itself. */
 private const val LAST_START_HOUR = 21

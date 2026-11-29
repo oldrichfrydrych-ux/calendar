@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import cz.olda.doday.R
 import cz.olda.doday.data.EditScope
@@ -78,7 +79,9 @@ import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
 import cz.olda.doday.ui.inbox.slots
 import cz.olda.doday.ui.plan.PlanScreen
+import cz.olda.doday.ui.plan.PlanCalendarSheet
 import cz.olda.doday.ui.plan.Plannable
+import cz.olda.doday.ui.plan.plannedDraft
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -128,6 +131,9 @@ private val Tick = HapticFeedbackType.TextHandleMove
 
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight
+
+/** How long Olda has to take a planned thing back. The same five seconds a delete gives him. */
+private const val UNDO_MILLIS = 5_000L
 private val GhostWidth = 220.dp
 
 /** How far a finger has to travel in one direction before the bar believes it. */
@@ -251,6 +257,14 @@ fun DoDayApp(
     var carriedAt by remember { mutableStateOf<Offset?>(null) }
     var carriedMoved by remember { mutableStateOf(false) }
     var carriedTick by remember { mutableStateOf<LocalDateTime?>(null) }
+    // A drop waiting on the one question. Null once he has answered it, for good.
+    var askingWhere by remember { mutableStateOf<Pair<Plannable, LocalDateTime>?>(null) }
+    // What has just been written, before the provider has told anyone. The grid draws it and the
+    // next drop's free stretches close around it: the change notice arrives long after the
+    // finger has moved on, and two drops a second apart must not land on each other.
+    var justPlanned by remember { mutableStateOf<List<EventInstance>>(emptyList()) }
+    // The planned thing that can still be taken back, and the row to put back with it.
+    var plannedUndo by remember { mutableStateOf<Pair<Long, InboxItem?>?>(null) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
@@ -383,6 +397,60 @@ fun DoDayApp(
             goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
         }
     }
+    // The window plus whatever was planned a moment ago and the provider has not reported yet.
+    // Deduplicated by id, so a reload that has caught up does not draw a thing twice.
+    val planEvents = remember(goalEvents, justPlanned) {
+        goalEvents + justPlanned.filterNot { fresh ->
+            goalEvents.any { it.eventId == fresh.eventId }
+        }
+    }
+    // Which calendar Plán writes to, or null while he has not been asked. A calendar that is no
+    // longer on the phone, or that he has since unticked, counts as not chosen: a thing written
+    // there would vanish from the grid he dropped it onto.
+    val planCalendar = stored?.planCalendarId?.takeIf { wanted ->
+        choices?.shows(wanted) == true
+    }
+
+    /**
+     * Writes a planned thing, and gives him five seconds to take it back.
+     *
+     * The event goes in at once — unlike a delete, which is held, because the provider has no
+     * undelete and a create has no such problem. It is also kept in `justPlanned` until the
+     * store catches up, so the grid shows it and the next drop's free stretches close around it.
+     */
+    fun plan(row: Plannable, at: LocalDateTime, calendarId: Long) {
+        val item = captured.firstOrNull { it.id == row.id }
+        deleteScope.launch {
+            val draft = plannedDraft(
+                title = row.title,
+                start = at,
+                lengthMinutes = row.lengthMinutes,
+                calendarId = calendarId,
+                reminderMinutes = stored?.defaultReminderMinutes ?: NO_REMINDER,
+            )
+            val id = runCatching { writer.save(draft, EditScope.ALL, null) }.getOrNull()
+                ?: return@launch
+            justPlanned = justPlanned + EventInstance(
+                eventId = id,
+                calendarId = calendarId,
+                title = draft.title,
+                location = null,
+                description = null,
+                allDay = false,
+                start = draft.start,
+                end = draft.end,
+                color = 0,
+                recurring = false,
+                beginMillis = draft.start.atZone(ZoneId.systemDefault()).toInstant()
+                    .toEpochMilli(),
+            )
+            // A Někdy item has been given its time and leaves the store; a goal comes round
+            // again, so it stays and the new event simply counts towards it.
+            item?.let { inbox.remove(it.id) }
+            plannedUndo = id to item
+        }
+    }
+
     // Counted once per goal and reused by the row and by the suggester, rather than inside the
     // row where recomposition would recount every event in the window on every frame.
     val goalCounts = remember(goals, goalEvents, inboxNow) {
@@ -623,7 +691,7 @@ fun DoDayApp(
                 composable(Destination.PLAN.route) {
                     PlanScreen(
                         day = planDay,
-                        instances = goalEvents,
+                        instances = planEvents,
                         choices = choices ?: CalendarChoices.none,
                         goals = goals,
                         items = captured,
@@ -656,9 +724,16 @@ fun DoDayApp(
                             carriedTick = at
                         },
                         onCarryEnd = {
-                            // Nothing is written yet; the next task gives a landing somewhere
-                            // to land. A long press released in place was him changing his
-                            // mind, which Compose reports as an ordinary end on this phone.
+                            // Only a chip that was actually carried somewhere. A long press
+                            // released in place is him changing his mind, which Compose reports
+                            // as an ordinary end on this phone — Phase 3 learned it twice.
+                            val row = carrying
+                            val landed = carriedAt?.let { dropTarget.drop(it) }
+                            if (carriedMoved && row != null && landed != null) {
+                                val where = planCalendar
+                                if (where != null) plan(row, landed.at, where)
+                                else askingWhere = row to landed.at
+                            }
                             carrying = null
                             carriedAt = null
                             carriedMoved = false
@@ -868,10 +943,59 @@ fun DoDayApp(
             title = stringResource(R.string.scope_title_delete),
         )
 
+        // The one question, asked on the first drop and never again. Only calendars Do-day
+        // shows and can write to: a thing written anywhere else would not be on the grid he
+        // dropped it onto.
+        PlanCalendarSheet(
+            visible = askingWhere != null,
+            calendars = calendars.filter { it.writable && choices?.shows(it.id) == true },
+            onPick = { picked ->
+                val (row, at) = askingWhere ?: return@PlanCalendarSheet
+                askingWhere = null
+                deleteScope.launch { settings.update { it.copy(planCalendarId = picked) } }
+                plan(row, at, picked)
+            },
+            onDismiss = { askingWhere = null },
+        )
+        BackHandler(enabled = askingWhere != null) { askingWhere = null }
+        // The phone's calendars are read when the editor opens; Plán needs them too.
+        LaunchedEffect(askingWhere != null) {
+            if (askingWhere != null) {
+                calendars = runCatching { store.calendars() }.getOrDefault(calendars)
+            }
+        }
+
+        // Five seconds to take back a planned thing. Written at once, unlike a delete — the
+        // provider has no undelete, but it has always had a delete.
+        plannedUndo?.let { (eventId, item) ->
+            LaunchedEffect(eventId) {
+                delay(UNDO_MILLIS)
+                plannedUndo = null
+            }
+            UndoBar(
+                text = stringResource(R.string.plan_done),
+                onUndo = {
+                    plannedUndo = null
+                    justPlanned = justPlanned.filterNot { it.eventId == eventId }
+                    store.hide(eventId, from = null)
+                    deleteScope.launch {
+                        runCatching { writer.delete(eventId, EditScope.ALL, null) }
+                        store.unhide()
+                        item?.let { inbox.add(it) }
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
+            )
+        }
+
         // The five seconds in which it has not happened yet. Above the bar, so it is not hidden
         // behind it, and gone the moment the write lands.
         heldDelete.held?.let {
             UndoBar(
+                text = stringResource(R.string.delete_done),
                 onUndo = {
                     heldDelete.undo()
                     store.unhide()
@@ -957,7 +1081,7 @@ private data class Editing(
  * because the five seconds are short and the mistake it covers is not.
  */
 @Composable
-private fun UndoBar(onUndo: () -> Unit, modifier: Modifier = Modifier) {
+private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalDoDayColors.current
     Row(
         modifier = modifier
@@ -970,7 +1094,7 @@ private fun UndoBar(onUndo: () -> Unit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.delete_done),
+            text = text,
             style = DoDayType.bodySoft,
             color = colors.text,
             modifier = Modifier.weight(1f),

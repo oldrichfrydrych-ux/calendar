@@ -47,4 +47,22 @@ class FakeInboxTest {
 
         assertEquals(LocalDateTime.of(2026, 12, 3, 9, 0), inbox.items.first().single().wishedFor)
     }
+
+    /**
+     * Phase 4's Inbox is not only captured lines: it holds Olda's standing goals too, and the
+     * screens are tested against this stand-in rather than against DataStore.
+     */
+    @Test fun theFakeHoldsGoalsToo() = runBlocking {
+        val inbox = FakeInbox()
+        val gym = Goal("g1", "Gym", 90, 2, GoalPeriod.WEEK)
+
+        inbox.addGoal(gym)
+        assertEquals(listOf(gym), inbox.goals.first())
+
+        inbox.updateGoal(gym.copy(timesPerPeriod = 3))
+        assertEquals(3, inbox.goals.first().single().timesPerPeriod)
+
+        inbox.removeGoal("g1")
+        assertEquals(emptyList<Goal>(), inbox.goals.first())
+    }
 }

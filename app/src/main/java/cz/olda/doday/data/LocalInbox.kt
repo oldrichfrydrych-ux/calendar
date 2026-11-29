@@ -16,6 +16,8 @@ private val Context.inboxStore: DataStore<Preferences> by preferencesDataStore("
 
 private val ITEMS = stringPreferencesKey("items")
 
+private val GOALS = stringPreferencesKey("goals")
+
 /**
  * The Inbox on Olda's phone, until the task app shares its own.
  *
@@ -42,6 +44,31 @@ class LocalInbox(private val context: Context) : InboxSource {
             stored[ITEMS] = stored[ITEMS].orEmpty().toItems().filterNot { it.id == id }.toJson()
         }
     }
+
+    override val goals: Flow<List<Goal>> =
+        context.inboxStore.data.map { it[GOALS].orEmpty().toGoals() }
+
+    override suspend fun addGoal(goal: Goal) {
+        context.inboxStore.edit { stored ->
+            stored[GOALS] = (stored[GOALS].orEmpty().toGoals() + goal).goalsToJson()
+        }
+    }
+
+    override suspend fun updateGoal(goal: Goal) {
+        context.inboxStore.edit { stored ->
+            stored[GOALS] = stored[GOALS].orEmpty().toGoals()
+                .map { if (it.id == goal.id) goal else it }
+                .goalsToJson()
+        }
+    }
+
+    override suspend fun removeGoal(id: String) {
+        context.inboxStore.edit { stored ->
+            stored[GOALS] = stored[GOALS].orEmpty().toGoals()
+                .filterNot { it.id == id }
+                .goalsToJson()
+        }
+    }
 }
 
 private fun String.toItems(): List<InboxItem> {
@@ -61,6 +88,41 @@ private fun String.toItems(): List<InboxItem> {
         // Unreadable stored text loses the Inbox rather than crashing the app on every start;
         // nothing else in Do-day writes this file, so it would mean the file itself is damaged.
     }.getOrDefault(emptyList())
+}
+
+private fun String.toGoals(): List<Goal> {
+    if (isBlank()) return emptyList()
+    return runCatching {
+        val array = JSONArray(this)
+        (0 until array.length()).map { index ->
+            val goal = array.getJSONObject(index)
+            Goal(
+                id = goal.getString("id"),
+                title = goal.getString("title"),
+                lengthMinutes = goal.getInt("length"),
+                timesPerPeriod = goal.getInt("times"),
+                period = GoalPeriod.valueOf(goal.getString("period")),
+            )
+        }
+        // Same tolerance as the items above: damaged text loses the goals rather than crashing
+        // the app on every start.
+    }.getOrDefault(emptyList())
+}
+
+private fun List<Goal>.goalsToJson(): String {
+    val array = JSONArray()
+    forEach { goal ->
+        array.put(
+            JSONObject().apply {
+                put("id", goal.id)
+                put("title", goal.title)
+                put("length", goal.lengthMinutes)
+                put("times", goal.timesPerPeriod)
+                put("period", goal.period.name)
+            },
+        )
+    }
+    return array.toString()
 }
 
 private fun List<InboxItem>.toJson(): String {

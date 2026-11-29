@@ -30,8 +30,17 @@ class LocalInboxTest {
         wishedFor = LocalDateTime.of(2026, 12, 3, 9, 0),
     )
 
+    private val gym = Goal(
+        id = "test-goal",
+        title = "Gym",
+        lengthMinutes = 90,
+        timesPerPeriod = 2,
+        period = GoalPeriod.WEEK,
+    )
+
     @After fun clearUp() = runBlocking {
         LocalInbox(context).remove(captured.id)
+        LocalInbox(context).removeGoal(gym.id)
     }
 
     @Test fun whatIsAddedComesBack() = runBlocking {
@@ -63,5 +72,51 @@ class LocalInboxTest {
         inbox.remove(captured.id)
 
         assertTrue(inbox.items.first().none { it.id == captured.id })
+    }
+
+    /**
+     * A goal is the one thing in Do-day Olda types once and expects to still be there in a
+     * month: read through a second instance, the way the app reads it after being closed.
+     */
+    @Test fun aGoalSurvivesBeingStored() = runBlocking {
+        LocalInbox(context).addGoal(gym)
+
+        val read = LocalInbox(context).goals.first().single { it.id == gym.id }
+
+        assertEquals("Gym", read.title)
+        assertEquals(90, read.lengthMinutes)
+        assertEquals(2, read.timesPerPeriod)
+        assertEquals(GoalPeriod.WEEK, read.period)
+    }
+
+    @Test fun aGoalCanBeChanged() = runBlocking {
+        val inbox = LocalInbox(context)
+        inbox.addGoal(gym)
+
+        inbox.updateGoal(gym.copy(timesPerPeriod = 3))
+
+        val mine = inbox.goals.first().filter { it.id == gym.id }
+        assertEquals(1, mine.size)
+        assertEquals(3, mine.single().timesPerPeriod)
+    }
+
+    @Test fun aGoalCanBeRemoved() = runBlocking {
+        val inbox = LocalInbox(context)
+        inbox.addGoal(gym)
+
+        inbox.removeGoal(gym.id)
+
+        assertTrue(inbox.goals.first().none { it.id == gym.id })
+    }
+
+    /** One store, two lists: writing either must not wipe the other. */
+    @Test fun goalsAndItemsDoNotDisturbEachOther() = runBlocking {
+        val inbox = LocalInbox(context)
+
+        inbox.add(captured)
+        inbox.addGoal(gym)
+
+        assertTrue(inbox.items.first().any { it.id == captured.id })
+        assertTrue(inbox.goals.first().any { it.id == gym.id })
     }
 }

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -31,6 +32,14 @@ data class CalendarSettings(
     /** ISO 3166-1 alpha-2 codes; empty to follow the device locale. */
     val holidayCountries: Set<String> = emptySet(),
     val calendarChoices: CalendarChoices = CalendarChoices.none,
+    /**
+     * Where Plán writes what Olda drags into a free hour; null until he has been asked once.
+     *
+     * One calendar rather than a question per drop: choosing a calendar is the deliberate act
+     * that turns something into a commitment, and asking it seven times in a row is not
+     * planning. The act happens; it happens once.
+     */
+    val planCalendarId: Long? = null,
     /** False until the Settings sheet has been used once; separates "never set up" from "set up as nothing". */
     val calendarsConfigured: Boolean = false,
     /** Show reminder notifications ourselves; null = automatic (on unless another calendar app does). */
@@ -86,6 +95,8 @@ class SettingsStore(private val context: Context) : SettingsSource {
         val choices = stringPreferencesKey("calendar_choices")
         val configured = booleanPreferencesKey("calendars_configured")
         val notifications = booleanPreferencesKey("event_notifications")
+        /** Absent rather than a sentinel: "never asked" and "a calendar with id 0" differ. */
+        val planCalendar = longPreferencesKey("plan_calendar")
     }
 
     override val settings: Flow<CalendarSettings> = context.store.data.map { it.toSettings() }
@@ -100,6 +111,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
             calendarChoices = parseChoices(p[K.choices].orEmpty()),
             calendarsConfigured = p[K.configured] ?: false,
             eventNotifications = p[K.notifications],
+            planCalendarId = p[K.planCalendar],
         )
     }
 
@@ -133,6 +145,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
             p[K.choices] = serializeChoices(s.calendarChoices)
             p[K.configured] = s.calendarsConfigured
             if (s.eventNotifications != null) p[K.notifications] = s.eventNotifications else p.remove(K.notifications)
+            if (s.planCalendarId != null) p[K.planCalendar] = s.planCalendarId else p.remove(K.planCalendar)
         }
     }
 }

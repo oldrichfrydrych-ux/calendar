@@ -96,6 +96,7 @@ import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
 import cz.olda.doday.ui.motion.LocalLevelVisibilityScope
 import cz.olda.doday.ui.motion.LocalSharedTransitionScope
 import cz.olda.doday.ui.day.DayScreen
+import cz.olda.doday.ui.day.Ghost
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -383,11 +384,14 @@ fun DoDayApp(
         capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
     }
 
-    // Whether one of the two screens that read the wide window is on screen. It is two months
-    // wide, so it is read when he opens the tab and not at every launch: the design asks once.
-    // Plán reads the same events as the Inbox — the same counts, the same free stretches — so
-    // it opens the same window rather than a second one that could disagree with it.
-    val onInbox = selected == Destination.INBOX || selected == Destination.PLAN
+    // The one wide window, read once the permission is granted.
+    //
+    // It was gated on the Inbox tab when only the Inbox read it. Now four screens do — the
+    // Inbox's counts, Plán's free stretches, and the ghost capsules in Agenda and Den — so the
+    // gate would only mean loading it again on every tab change. What the gate still has to do
+    // is wait for the permission: a query without READ_CALENDAR throws, and this sits above the
+    // screen that asks for it.
+    val onInbox = permission.granted
 
     // The Inbox's own clock, frozen while he reads the tab, for the same reason `EditorSheet`
     // freezes its own: every number on the screen — the week, the counts, where a day is still
@@ -480,6 +484,18 @@ fun DoDayApp(
         }
     }
 
+    // Suggestions he has waved away this session. Not stored: dismissing a ghost is "not now",
+    // not a decision about the goal, and tomorrow it may be the right offer again.
+    var dismissed by remember { mutableStateOf(emptySet<String>()) }
+
+    /** Taking a suggestion writes exactly what a drop writes, through the same one function. */
+    fun acceptGhost(ghost: Ghost) {
+        val goal = goals.firstOrNull { it.id == ghost.goalId } ?: return
+        val where = planCalendar
+        val row = Plannable(goal.id, goal.title, goal.lengthMinutes, null, null)
+        if (where != null) plan(row, ghost.at, where) else askingWhere = row to ghost.at
+    }
+
     // Counted once per goal and reused by the row and by the suggester, rather than inside the
     // row where recomposition would recount every event in the window on every frame.
     val goalCounts = remember(goals, goalEvents, inboxNow) {
@@ -501,6 +517,17 @@ fun DoDayApp(
                 from = inboxNow,
                 window = window,
             )
+        }
+    }
+
+    // The same suggestions as a drawable thing, minus the ones he has waved away. One source
+    // for the Inbox's chip, Plán's strip and the ghosts, so the three can never offer him
+    // three different Tuesdays.
+    val ghosts = remember(goalSlots, goals, dismissed) {
+        goals.mapNotNull { goal ->
+            val at = goalSlots[goal.id] ?: return@mapNotNull null
+            if (goal.id in dismissed) return@mapNotNull null
+            Ghost(goal.id, goal.title, at, goal.lengthMinutes)
         }
     }
 
@@ -639,6 +666,9 @@ fun DoDayApp(
                                 if (instance.recurring) moving = instance to to
                                 else writeMove(instance, to, editScope = null)
                             },
+                            ghostsOn = { day -> ghosts.filter { it.at.toLocalDate() == day } },
+                            onAcceptGhost = { ghost -> acceptGhost(ghost) },
+                            onDismissGhost = { ghost -> dismissed = dismissed + ghost.goalId },
                         )
                             }
                           }

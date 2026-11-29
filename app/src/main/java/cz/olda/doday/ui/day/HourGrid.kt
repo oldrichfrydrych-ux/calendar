@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -82,6 +83,10 @@ fun HourGrid(
     onPickTime: (Int) -> Unit = {},
     /** Reports the event and its new start in minutes from midnight, snapped, once lifted. */
     onMove: (EventInstance, Int) -> Unit = { _, _ -> },
+    /** Suggestions that fall on this day, drawn in the gaps they would fill. */
+    ghosts: List<Ghost> = emptyList(),
+    onAcceptGhost: (Ghost) -> Unit = {},
+    onDismissGhost: (Ghost) -> Unit = {},
 ) {
     // Which event is being dragged and where its end is now; null when nobody is dragging.
     var dragging by remember { mutableStateOf<Pair<Long, Int>?>(null) }
@@ -124,6 +129,26 @@ fun HourGrid(
                     start = Offset(left, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1f,
+                )
+            }
+        }
+
+        // Suggestions, behind the capsules in the tree so a real event is never covered by an
+        // offer. Placed by offset rather than through the Layout below, which measures only
+        // what is really on the day.
+        for (ghost in ghosts) {
+            val minute = ghost.at.hour * 60 + ghost.at.minute
+            Box(
+                modifier = Modifier
+                    .offset(x = gutter, y = HourHeight * (minute / 60f))
+                    .padding(end = 4.dp)
+                    .height(maxOf(HourHeight * (ghost.lengthMinutes / 60f), 34.dp)),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                GhostCapsule(
+                    ghost = ghost,
+                    onAccept = { onAcceptGhost(ghost) },
+                    onDismiss = { onDismissGhost(ghost) },
                 )
             }
         }

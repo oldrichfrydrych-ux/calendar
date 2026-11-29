@@ -42,6 +42,17 @@
     <string name="inbox_goal_count_one">%1$d z %2$d tento týden</string>
     <string name="inbox_goal_count_few">%1$d ze %2$d tento týden</string>
     <string name="inbox_goal_count_many">%1$d ze %2$d tento týden</string>
+    <string name="goal_sheet_new">Nový cíl</string>
+    <string name="goal_sheet_edit">Upravit cíl</string>
+    <string name="goal_title">Název</string>
+    <string name="goal_length">Délka</string>
+    <string name="goal_length_minutes">%1$d min</string>
+    <string name="goal_times">Kolikrát</string>
+    <string name="goal_times_count">%1$d×</string>
+    <string name="goal_period">Za</string>
+    <string name="goal_period_week">týden</string>
+    <string name="goal_period_month">měsíc</string>
+    <string name="goal_save">Uložit</string>
 
     <!-- Which occurrences of a repeating event a change touches. -->
     <string name="scope_title">Co se má změnit?</string>

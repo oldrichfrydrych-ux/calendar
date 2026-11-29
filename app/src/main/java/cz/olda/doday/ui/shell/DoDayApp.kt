@@ -65,10 +65,12 @@ import kotlinx.coroutines.launch
 import cz.olda.doday.R
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.InboxItem
+import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxSource
 import cz.olda.doday.ui.calendar.rememberInbox
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeMinutesOn
+import cz.olda.doday.ui.inbox.GoalSheet
 import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.inboxWeek
@@ -330,6 +332,10 @@ fun DoDayApp(
     // goal, four weeks back for a preferred hour. Read once here, counted per goal below.
     val inboxWindow = remember(inboxNow.toLocalDate()) { inboxWeek(inboxNow.toLocalDate()) }
     val goals by inbox.goals.collectAsState(emptyList())
+    // Typing a goal: the sheet belongs to the shell, like the editor and Nastavení, because it
+    // covers the floating bar too. Null while editing means a new one.
+    var goalSheetOpen by remember { mutableStateOf(false) }
+    var editingGoal by remember { mutableStateOf<Goal?>(null) }
     var goalEvents by remember(inboxWindow, choices) {
         mutableStateOf(
             choices?.let { store.cached(inboxWindow.from, inboxWindow.toExclusive, it) }.orEmpty(),
@@ -561,9 +567,14 @@ fun DoDayApp(
                             editorOpen = true
                         },
                         onDelete = { item -> deleteScope.launch { inbox.remove(item.id) } },
-                        // The sheet that types a goal is the next task; deleting one is real now.
-                        onNewGoal = {},
-                        onEditGoal = {},
+                        onNewGoal = {
+                            editingGoal = null
+                            goalSheetOpen = true
+                        },
+                        onEditGoal = { goal ->
+                            editingGoal = goal
+                            goalSheetOpen = true
+                        },
                         onDeleteGoal = { goal ->
                             deleteScope.launch { inbox.removeGoal(goal.id) }
                         },
@@ -761,6 +772,19 @@ fun DoDayApp(
             notifications = notifications,
         )
         BackHandler(enabled = settingsOpen) { settingsOpen = false }
+
+        GoalSheet(
+            visible = goalSheetOpen,
+            editing = editingGoal,
+            onSave = { goal ->
+                goalSheetOpen = false
+                deleteScope.launch {
+                    if (editingGoal == null) inbox.addGoal(goal) else inbox.updateGoal(goal)
+                }
+            },
+            onDismiss = { goalSheetOpen = false },
+        )
+        BackHandler(enabled = goalSheetOpen) { goalSheetOpen = false }
     }
 }
 

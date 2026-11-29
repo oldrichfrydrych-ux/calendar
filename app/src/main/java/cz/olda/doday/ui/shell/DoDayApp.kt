@@ -77,6 +77,7 @@ import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
 import cz.olda.doday.ui.inbox.slots
+import cz.olda.doday.ui.plan.PlanScreen
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -239,6 +240,9 @@ fun DoDayApp(
     var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
     // A suggested slot he has tapped, as a draft with no id: saving it writes a new event.
     var acceptedSlot by remember { mutableStateOf<EventDraft?>(null) }
+    // The day Plán is showing. Its own, not Kalendář's: planning walks forward through a week
+    // while Den stays where he was reading.
+    var planDay by remember { mutableStateOf(LocalDate.now()) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
@@ -328,9 +332,11 @@ fun DoDayApp(
         capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
     }
 
-    // Whether the Inbox is the thing on screen. Its window is two months wide, so it is read
-    // when he opens the tab and not at every launch: the design asks this screen once.
-    val onInbox = selected == Destination.INBOX
+    // Whether one of the two screens that read the wide window is on screen. It is two months
+    // wide, so it is read when he opens the tab and not at every launch: the design asks once.
+    // Plán reads the same events as the Inbox — the same counts, the same free stretches — so
+    // it opens the same window rather than a second one that could disagree with it.
+    val onInbox = selected == Destination.INBOX || selected == Destination.PLAN
 
     // The Inbox's own clock, frozen while he reads the tab, for the same reason `EditorSheet`
     // freezes its own: every number on the screen — the week, the counts, where a day is still
@@ -606,8 +612,30 @@ fun DoDayApp(
                         contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                     )
                 }
+                composable(Destination.PLAN.route) {
+                    PlanScreen(
+                        day = planDay,
+                        instances = goalEvents,
+                        choices = choices ?: CalendarChoices.none,
+                        goals = goals,
+                        items = captured,
+                        now = inboxNow,
+                        window = window,
+                        // Clamped to the window the events were loaded for: walking past it
+                        // would draw a day whose own events were never fetched, and count a
+                        // goal against a period only half of which is in hand.
+                        onDayChange = { wanted ->
+                            planDay = wanted.coerceIn(
+                                inboxWindow.from,
+                                inboxWindow.toExclusive.minusDays(1),
+                            )
+                        },
+                        colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
+                        contentPadding = PaddingValues(bottom = BarInset * 2 + 24.dp),
+                    )
+                }
                 for (destination in Destination.entries - Destination.AGENDA -
-                    Destination.CALENDAR - Destination.INBOX) {
+                    Destination.CALENDAR - Destination.INBOX - Destination.PLAN) {
                     composable(destination.route) { PlaceholderScreen(destination) }
                 }
             }

@@ -65,6 +65,7 @@ import kotlinx.coroutines.launch
 import cz.olda.doday.R
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.InboxItem
+import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxSource
 import cz.olda.doday.ui.calendar.rememberInbox
@@ -236,6 +237,8 @@ fun DoDayApp(
     // What has been captured without a calendar, and the one being opened back into the sheet.
     val captured by inbox.items.collectAsState(emptyList())
     var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
+    // A suggested slot he has tapped, as a draft with no id: saving it writes a new event.
+    var acceptedSlot by remember { mutableStateOf<EventDraft?>(null) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
@@ -273,6 +276,7 @@ fun DoDayApp(
         // left behind - which is how a captured Inbox line was lost in Phase 3.
         droppedAt = null
         grownFrom = null
+        acceptedSlot = null
     }
     LaunchedEffect(editing?.eventId, editing?.beginMillis) {
         val wanted = editing ?: return@LaunchedEffect
@@ -578,7 +582,16 @@ fun DoDayApp(
                         onDeleteGoal = { goal ->
                             deleteScope.launch { inbox.removeGoal(goal.id) }
                         },
-                        onAcceptSlot = { _, _ -> },
+                        onAcceptSlot = { goal, at ->
+                            // An offer, not a commitment: the editor opens on it and choosing a
+                            // calendar is still the act that makes it an event.
+                            acceptedSlot = EventDraft(
+                                title = goal.title,
+                                start = at,
+                                end = at.plusMinutes(goal.lengthMinutes.toLong()),
+                            )
+                            editorOpen = true
+                        },
                         contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                     )
                 }
@@ -710,6 +723,7 @@ fun DoDayApp(
             // The day Olda was looking at, or today when he was in Agenda.
             prefill = editing?.draft?.start
                 ?: droppedAt
+                ?: acceptedSlot?.start
                 ?: capturedItem?.wishedFor
                 ?: prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now),
             onDismiss = { closeEditor() },
@@ -721,7 +735,7 @@ fun DoDayApp(
             // to a prefill derived from `now`, which turns with the hour — and a draft that
             // changes re-keys the editor's whole state, which is the bug Task 3 fixed surviving
             // on this one path.
-            editing = editing?.draft ?: capturedDraft,
+            editing = editing?.draft ?: capturedDraft ?: acceptedSlot,
             occurrenceStart = editing?.beginMillis,
             onCapture = { item -> inbox.add(item) },
             onSaved = {

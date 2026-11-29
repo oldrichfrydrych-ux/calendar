@@ -47,8 +47,17 @@ class EditorState(
 
     var repeat by mutableStateOf(editing?.repeat ?: Repeat.NONE)
 
-    /** His default for something new; an event being edited keeps the reminder it has. */
-    var reminderMinutes by mutableStateOf(editing?.reminderMinutes ?: defaultReminder)
+    /**
+     * His default for something new; an event being edited keeps the reminder it has.
+     *
+     * Decided by the id, not by whether there is a draft at all. A draft with no id is something
+     * prefilled — a captured Inbox line, an accepted suggestion — and it carries `EventDraft`'s
+     * own ten minutes, which nobody chose. Reading that as "the reminder it has" sent his
+     * Settings default straight past both of those paths.
+     */
+    var reminderMinutes by mutableStateOf(
+        if (editing?.eventId == null) defaultReminder else editing.reminderMinutes,
+    )
 
     /**
      * Null until Olda picks one, every time — an empty one is what sends a line to the Inbox.

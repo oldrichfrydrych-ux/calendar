@@ -573,7 +573,7 @@ fun DoDayApp(
                         goals = goals,
                         week = inboxWindow.days,
                         freeMinutesOf = { day ->
-                            freeMinutesOn(day, goalEvents, inboxNow, window)
+                            freeMinutesOn(day, goalEvents, choices ?: CalendarChoices.none, inboxNow, window)
                         },
                         countedFor = { goal -> goalCounts[goal.id].orEmpty() },
                         slotFor = { goal -> goalSlots[goal.id] },

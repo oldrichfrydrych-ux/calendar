@@ -6,7 +6,7 @@ import cz.olda.doday.data.Goal
 import cz.olda.doday.ui.day.MINUTES_IN_A_DAY
 import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.free.FreeWindow
-import cz.olda.doday.ui.free.isRoutine
+import cz.olda.doday.ui.free.isAway
 import cz.olda.doday.ui.free.span
 import cz.olda.doday.ui.free.usableStart
 import java.time.LocalDate
@@ -223,12 +223,6 @@ private val EVER: ClosedRange<LocalDate> = LocalDate.MIN..LocalDate.MAX
 
 private fun daysOf(from: LocalDate, to: LocalDate): List<LocalDate> =
     generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
-
-private fun isAway(
-    day: LocalDate,
-    instances: List<EventInstance>,
-    choices: CalendarChoices,
-): Boolean = instances.any { it.allDay && it.occursOn(day) && !isRoutine(it, choices) }
 
 /** The day's gaps as minute pairs, only the ones long enough to hold [length]. */
 private fun roomyGaps(

@@ -29,19 +29,40 @@ fun isRoutine(instance: EventInstance, choices: CalendarChoices): Boolean =
     instance.recurring || choices.isRoutineCalendar(instance.calendarId)
 
 /**
+ * Whether [day] is one Olda is not there for: it carries an all-day event that is not routine.
+ *
+ * Leave, a conference, a trip. Such a day costs him the whole of it, hours and all — his call on
+ * 29 November, reversing the rule Phases 2 and 3 both carried as an open question. Until then an
+ * all-day event consumed no hours, so a week away read as marked *and* sixteen hours free a day,
+ * and Phase 4's suggester had to refuse those days by itself while the bar beside it drew them
+ * wide open. One rule now, in one place, which is why the suggester reads this too.
+ *
+ * A birthday or a name day is not that: it repeats, or it sits on a calendar he has marked as
+ * routine, and [isRoutine] lets it through.
+ */
+fun isAway(day: LocalDate, instances: List<EventInstance>, choices: CalendarChoices): Boolean =
+    instances.any { it.allDay && it.occursOn(day) && !isRoutine(it, choices) }
+
+/**
  * Minutes of [day] inside [window] that nothing is booked over, counting from [now].
  *
  * Time that has gone is not free time, so today starts at the clock rather than at the window's
- * own start, and a day already over has nothing left. All-day events take no time at all: a
- * birthday is not a commitment, and treating one as a whole booked day would black it out.
+ * own start, and a day already over has nothing left.
+ *
+ * A day carrying a non-routine all-day event has none: that is leave, or a conference, and it
+ * takes the whole day — Olda's call, 29 November. A routine all-day event takes nothing, because
+ * a birthday is not a commitment and blacking out its day would be absurd. Which is which is
+ * what [choices] answers, together with whether the event repeats.
  */
 fun freeMinutesOn(
     day: LocalDate,
     instances: List<EventInstance>,
+    choices: CalendarChoices,
     now: LocalDateTime,
     window: FreeWindow = FreeWindow.Default,
 ): Int {
     val from = usableStart(day, now, window) ?: return 0
+    if (isAway(day, instances, choices)) return 0
     val to = window.endMinute
     val booked = instances
         .filter { !it.allDay && it.occursOn(day) }
@@ -68,6 +89,9 @@ fun freeMinutesOn(
  * 28 November. This asks a different question from [freeMinutesOn] — not "how many of my hours
  * are left" but "is this day mine" — and the dentist at seven in the morning answers it, even
  * though he takes none of the hours the window counts.
+ *
+ * All-day events count too, as of 29 November: leave takes the day. A birthday still does not,
+ * because [isRoutine] lets a repeating event through.
  */
 fun isFreeDay(
     day: LocalDate,
@@ -78,7 +102,7 @@ fun isFreeDay(
 ): Boolean {
     if (usableStart(day, now, window) == null) return false
     return instances
-        .filter { !it.allDay && it.occursOn(day) }
+        .filter { it.occursOn(day) }
         .all { isRoutine(it, choices) }
 }
 
@@ -86,9 +110,10 @@ fun isFreeDay(
 fun freeMinutesOver(
     days: List<LocalDate>,
     instances: List<EventInstance>,
+    choices: CalendarChoices,
     now: LocalDateTime,
     window: FreeWindow = FreeWindow.Default,
-): Int = days.sumOf { freeMinutesOn(it, instances, now, window) }
+): Int = days.sumOf { freeMinutesOn(it, instances, choices, now, window) }
 
 /** How many of [days] are free, as [isFreeDay] decides it. */
 fun freeDaysOver(

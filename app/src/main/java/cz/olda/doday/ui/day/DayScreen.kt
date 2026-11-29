@@ -201,7 +201,7 @@ private fun DayHeader(
     // The clock arrives as today's date and the time, rather than being read again here, so the
     // figure cannot disagree with the now line drawn from the same two values.
     val freeHours = remember(instances, day, today, now, window) {
-        freeMinutesOn(day, instances, LocalDateTime.of(today, now), window) / 60
+        freeMinutesOn(day, instances, choices ?: CalendarChoices.none, LocalDateTime.of(today, now), window) / 60
     }
 
     Row(

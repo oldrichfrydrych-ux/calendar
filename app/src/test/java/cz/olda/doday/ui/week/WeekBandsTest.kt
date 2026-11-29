@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.week
 
+import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.free.freeWindowOf
@@ -143,7 +144,7 @@ class WeekBandsTest {
         for (window in listOf(freeWindowOf(6, 22), freeWindowOf(5, 23), freeWindowOf(0, 23))) {
             val block = bandBlocks(day, listOf(event), window).single()
             val drawn = ((block.end - block.start) * window.minutes).roundToInt()
-            val taken = window.minutes - freeMinutesOn(day, listOf(event), now, window)
+            val taken = window.minutes - freeMinutesOn(day, listOf(event), CalendarChoices.none, now, window)
 
             assertEquals(taken, drawn, "at $window the band drew $drawn and the figure took $taken")
         }

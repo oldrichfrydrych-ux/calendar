@@ -203,7 +203,7 @@ Checked on the phone in a release build on 27 November: all three levels, the zo
 - ~~The free-time window is not settable.~~ **Closed on 28 November.** It is a `FreeWindow` value in `ui/free/FreeWindow.kt`, stored in two preference keys and set in Nastavení → Volný čas; the free hours in Den and Týden, the free days in Měsíc, and the Týden bands and axis all read the one he picked.
 - Dots in a Měsíc cell stop at three, and all-day events earn none, so a cell cannot say how much is on a crowded day — only that it is not free. The day list below is where that is read.
 - No per-band free-hours figure in Týden, and no minimum usable gap anywhere: a twenty-minute hole counts as twenty minutes. Phase 4's suggestions will need a threshold; inventing one here would have changed a rule two phases are built on.
-- **An all-day commitment is marked but still counted free.** A non-routine all-day event — leave, a conference — now draws a bar in its Měsíc cell, but `isFreeDay` ignores all-day events, as the free-time rule says it must. So a week away reads as marked *and* free. Whether leave should cost a free day is Olda's call, and it changes a rule Phases 4 and 5 are built on.
+- ~~An all-day commitment is marked but still counted free.~~ **Closed on 29 November: dovolená den bere.** A non-routine all-day event — leave, a conference — costs the day its free status *and* all its free hours. `isAway` in `ui/free/FreeTime.kt` is the one rule, read by `isFreeDay`, by `freeMinutesOn` and so by every bar and figure, and by Phase 4's suggester. A birthday or a name day still costs nothing: it repeats, or it sits on a calendar marked as routine.
 - **One calendar query per thing on screen.** Měsíc's header, its grid, its day list and Den's two each ask the provider for their own window, and `CalendarStore`'s cache keys on the exact window, so none of them share. A day-keyed index — left to the builder in this phase's design and not done — would collapse all five.
 - **Holidays are read and parsed on the main thread.** `DeviceHolidays.named` runs inside `produceState`, and `HolidayRepository` only puts the *network* leg on IO; the cache file's read and JSON parse are on the frame budget, a few milliseconds at launch and on the first swipe into a new year.
 - **Two icon keywords are too eager:** "let " matches "balet ", and "audit" sends a solo "Týdenní audit" to the meeting glyph. The table is one file, by design.
@@ -238,9 +238,8 @@ let him do.
 - **Left out on purpose**, all named in the Phase 3 design: dragging an event to another time or
   day (Phase 5's gesture), recurrences more complicated than the five frequencies, guests, and
   more than one reminder per event.
-- **Leave is marked but still counted free** — carried on from Phase 2, since an all-day event
-  consumes no hours. Phase 3 gave Olda a way to notice it; whether it should cost a free day is
-  still his call.
+- ~~**Leave is marked but still counted free**~~ — carried on from Phase 2 and **closed on
+  29 November**: it now costs the day. See Phase 2's list for the rule.
 
 **Running the tests after Phase 3.** Most of the suite is `gradlew.bat testDebugUnitTest` and
 `gradlew.bat connectedDebugAndroidTest --rerun` as before, but ten tests write to the real
@@ -333,13 +332,11 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
   counts "Gymnázium". That is deliberate and it is why a row opens to the events it counted —
   showing them is how he notices — but it means a short goal name can quietly over-count. Narrow
   the name; there is no exclude list.
-- **The suggester is stricter about all-day events than the free-hours figure beside it.** It
-  refuses a day carrying a non-routine all-day event, while `freeMinutesOn` — and so the bar for
-  that same day — still counts the day as free, because an all-day event consumes no hours. So a
-  day he is away can show a tall bar and no slot. Carried on from Phase 2's "leave is marked but
-  still counted free", which is Olda's call to make; the suggester could not wait for it, since
-  offering him the gym on the day he flies out is the one suggestion that would make the screen
-  untrustworthy.
+- ~~The suggester is stricter about all-day events than the free-hours figure beside it.~~
+  **Closed the same day.** The suggester refused a day he is away while the bar beside it drew
+  that day wide open, because an all-day event consumed no hours. Asked about it, Olda settled
+  the question Phases 2 and 3 had both carried: *dovolená den bere*. There is now one rule,
+  `isAway`, and the bar, the free-day count and the suggester all read it.
 - **A preferred hour is the median of the past four weeks** of a goal's own occurrences, with
   all-day ones left out — and the spec's "last eight occurrences" is not enforced, because four
   weeks of a twice-weekly goal is the same set. It would start to matter only if the window ever
@@ -351,12 +348,12 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
 - **The Motion table's "Accept a suggestion" row is still owed.** The ghost capsule filling from
   the +, its border going solid and the count rolling down belong to the ghost capsules in Agenda
   and Den, which are Phase 5's. Accepting a chip here opens the editor on the usual Move.
-- **A ticked holiday calendar could blank a holiday out.** The suggester refuses any day
-  carrying a non-routine all-day event, and Google's holiday feeds write individual all-day
-  events with no RRULE. Birthdays are safe — Contacts writes them yearly, so they read as
-  routine — but if Olda has a holiday calendar ticked and not marked routine, no slot will land
-  on a public holiday, which is prime gym time. Mark that calendar as routine in Nastavení if so;
-  it is on his list to check.
+- **A ticked holiday calendar would blank a holiday out.** Any day carrying a non-routine
+  all-day event now costs its hours, and Google's holiday feeds write individual all-day events
+  with no RRULE — so a ticked, non-routine holiday calendar would read a public holiday as a day
+  he is away: no free hours, no free day, no slot, on what is prime gym time. Olda has none
+  ticked as of 29 November, so it does not bite today; if he ever ticks one, it has to be marked
+  as routine in Nastavení. Birthdays are safe, since Contacts writes them yearly.
 - **Found on the way and fixed**: a prefilled draft bypassed his reminder default from
   Nastavení. The editor read the draft's own reminder, and a draft nobody has given one carries
   `EventDraft`'s inherited ten minutes — so every captured Inbox line saved since Phase 3 went in

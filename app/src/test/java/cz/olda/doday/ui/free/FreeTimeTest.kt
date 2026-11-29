@@ -57,36 +57,46 @@ class FreeTimeTest {
         beginMillis = 0,
     )
 
-    private fun allDay(day: LocalDate, calendarId: Long = ordinaryCalendar) = EventInstance(
+    private fun allDay(
+        day: LocalDate,
+        calendarId: Long = ordinaryCalendar,
+        /** A birthday repeats yearly, which is what makes it routine; leave does not. */
+        recurring: Boolean = false,
+        title: String = "Dovolená",
+    ) = EventInstance(
         eventId = 2,
         calendarId = calendarId,
-        title = "Narozeniny",
+        title = title,
         location = null,
         description = null,
         allDay = true,
         start = LocalDateTime.of(day, LocalTime.MIDNIGHT),
         end = LocalDateTime.of(day.plusDays(1), LocalTime.MIDNIGHT),
         color = 0,
-        recurring = false,
+        recurring = recurring,
         beginMillis = 0,
     )
 
+    /** A birthday as Google Contacts actually writes one: all day, every year. */
+    private fun birthday(day: LocalDate) =
+        allDay(day, recurring = true, title = "Narozeniny")
+
     @Test fun anEmptyDayIsSixteenFreeHours() {
-        assertEquals(960, freeMinutesOn(later, emptyList(), now))
+        assertEquals(960, freeMinutesOn(later, emptyList(), choices, now))
     }
 
     @Test fun eventsAreSubtracted() {
         val day = listOf(event(later, LocalTime.of(16, 0), LocalTime.of(18, 0)))
 
-        assertEquals(840, freeMinutesOn(later, day, now))
+        assertEquals(840, freeMinutesOn(later, day, choices, now))
     }
 
     @Test fun onlyTheWindowCounts() {
         val early = listOf(event(later, LocalTime.of(5, 0), LocalTime.of(7, 0)))
         val late = listOf(event(later, LocalTime.of(23, 0), LocalTime.of(1, 0), endDay = later.plusDays(1)))
 
-        assertEquals(900, freeMinutesOn(later, early, now), "an event before 06:00 took its whole length")
-        assertEquals(960, freeMinutesOn(later, late, now), "an event after 22:00 took time from the day")
+        assertEquals(900, freeMinutesOn(later, early, choices, now), "an event before 06:00 took its whole length")
+        assertEquals(960, freeMinutesOn(later, late, choices, now), "an event after 22:00 took time from the day")
     }
 
     @Test fun overlappingEventsAreNotSubtractedTwice() {
@@ -95,31 +105,61 @@ class FreeTimeTest {
             event(later, LocalTime.of(16, 30), LocalTime.of(18, 30)),
         )
 
-        assertEquals(960 - 135, freeMinutesOn(later, day, now))
+        assertEquals(960 - 135, freeMinutesOn(later, day, choices, now))
     }
 
-    @Test fun allDayEventsTakeNoTime() {
-        assertEquals(960, freeMinutesOn(later, listOf(allDay(later)), now))
+    /** A birthday is not a commitment: it marks the day and takes none of it. */
+    @Test fun aRoutineAllDayEventTakesNoTime() {
+        assertEquals(960, freeMinutesOn(later, listOf(birthday(later)), choices, now))
+    }
+
+    /**
+     * Leave takes the whole day — Olda's call, 29 November.
+     *
+     * It had been the other way since Phase 2, because an all-day event consumes no hours: a week
+     * away read as marked *and* free, with sixteen free hours a day. Phase 4 made the asymmetry
+     * impossible to live with, since the suggester already refused such a day while the bar
+     * beside it drew the day wide open.
+     */
+    @Test fun aDayHeIsAwayHasNoFreeHours() {
+        assertEquals(0, freeMinutesOn(later, listOf(allDay(later)), choices, now))
+    }
+
+    @Test fun aDayHeIsAwayIsNotFree() {
+        assertEquals(false, isFreeDay(later, listOf(allDay(later)), choices, now))
+    }
+
+    /** Marked as routine by its calendar rather than by repeating: a name day, a holiday. */
+    @Test fun anAllDayEventOnARoutineCalendarCostsNothing() {
+        val nameDay = listOf(allDay(later, calendarId = routineCalendar, title = "Svátek"))
+
+        assertEquals(960, freeMinutesOn(later, nameDay, choices, now))
+        assertEquals(true, isFreeDay(later, nameDay, choices, now))
+    }
+
+    /** A day already gone is zero either way, and leave on it changes nothing. */
+    @Test fun leaveOnADayThatIsOverIsStillZero() {
+        assertEquals(0, freeMinutesOn(today.minusDays(1), listOf(allDay(today.minusDays(1))), choices, now))
     }
 
     @Test fun todayCountsOnlyFromNow() {
-        assertEquals(780, freeMinutesOn(today, emptyList(), now))
+        assertEquals(780, freeMinutesOn(today, emptyList(), choices, now))
     }
 
     @Test fun aDayThatIsOverIsZero() {
-        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), now))
+        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), choices, now))
     }
 
     @Test fun anEventAlreadyPastDoesNotSubtractTwice() {
         val day = listOf(event(today, LocalTime.of(7, 0), LocalTime.of(8, 0)))
 
-        assertEquals(780, freeMinutesOn(today, day, now))
+        assertEquals(780, freeMinutesOn(today, day, choices, now))
     }
 
     @Test fun anEventRunningAcrossNowCountsOnlyWhatIsLeftOfIt() {
         val day = listOf(event(today, LocalTime.of(8, 30), LocalTime.of(9, 30)))
 
-        assertEquals(750, freeMinutesOn(today, day, now))
+        assertEquals(750, freeMinutesOn(today, day, choices, now))
     }
 
     @Test fun aDayOfRoutineIsFree() {
@@ -148,7 +188,7 @@ class FreeTimeTest {
 
     /** A birthday is not a commitment. */
     @Test fun aDayOfBirthdaysIsFree() {
-        assertEquals(true, isFreeDay(later, listOf(allDay(later)), choices, now))
+        assertEquals(true, isFreeDay(later, listOf(birthday(later)), choices, now))
     }
 
     @Test fun aDayThatIsOverIsNotFree() {
@@ -169,38 +209,38 @@ class FreeTimeTest {
         val days = listOf(later, later.plusDays(1))
         val events = listOf(event(later, LocalTime.of(16, 0), LocalTime.of(18, 0)))
 
-        assertEquals(960 - 120 + 960, freeMinutesOver(days, events, now))
+        assertEquals(960 - 120 + 960, freeMinutesOver(days, events, choices, now))
     }
 
     /** The window is Olda's now, and a longer day has more of itself left. */
     @Test fun aWiderWindowHasMoreFreeMinutes() {
         val wide = freeWindowOf(startHour = 5, endHour = 23)
 
-        assertEquals(960, freeMinutesOn(later, emptyList(), now))
-        assertEquals(1080, freeMinutesOn(later, emptyList(), now, wide))
+        assertEquals(960, freeMinutesOn(later, emptyList(), choices, now))
+        assertEquals(1080, freeMinutesOn(later, emptyList(), choices, now, wide))
     }
 
     @Test fun anEventOutsideTheWindowStillCostsNothing() {
         val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
 
-        assertEquals(960, freeMinutesOn(later, events, now))
-        assertEquals(1080, freeMinutesOn(later, events, now, freeWindowOf(5, 23)))
+        assertEquals(960, freeMinutesOn(later, events, choices, now))
+        assertEquals(1080, freeMinutesOn(later, events, choices, now, freeWindowOf(5, 23)))
     }
 
     /** 05:00–07:00 is an hour of the default day and two of a wider one. */
     @Test fun anEventAcrossTheEdgeCostsOnlyWhatIsInside() {
         val events = listOf(event(later, LocalTime.of(5, 0), LocalTime.of(7, 0)))
 
-        assertEquals(960 - 60, freeMinutesOn(later, events, now))
-        assertEquals(1080 - 120, freeMinutesOn(later, events, now, freeWindowOf(5, 23)))
+        assertEquals(960 - 60, freeMinutesOn(later, events, choices, now))
+        assertEquals(1080 - 120, freeMinutesOn(later, events, choices, now, freeWindowOf(5, 23)))
     }
 
     /** Today is counted from the clock, wherever the window's own end happens to be. */
     @Test fun aDayThatEndsAtElevenIsStillCountedForwardFromNow() {
         val halfPastTen = LocalDateTime.of(today, LocalTime.of(22, 30))
 
-        assertEquals(30, freeMinutesOn(today, emptyList(), halfPastTen, freeWindowOf(5, 23)))
-        assertEquals(0, freeMinutesOn(today, emptyList(), halfPastTen))
+        assertEquals(30, freeMinutesOn(today, emptyList(), choices, halfPastTen, freeWindowOf(5, 23)))
+        assertEquals(0, freeMinutesOn(today, emptyList(), choices, halfPastTen))
     }
 
     /** Midnight to eleven at night, the widest he can set: nothing outside it, nothing negative. */
@@ -208,9 +248,9 @@ class FreeTimeTest {
         val wholeDay = freeWindowOf(0, 23)
         val lateAtNight = listOf(event(later, LocalTime.of(23, 30), LocalTime.of(23, 45)))
 
-        assertEquals(1380, freeMinutesOn(later, emptyList(), now, wholeDay))
-        assertEquals(1380, freeMinutesOn(later, lateAtNight, now, wholeDay))
-        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), now, wholeDay))
+        assertEquals(1380, freeMinutesOn(later, emptyList(), choices, now, wholeDay))
+        assertEquals(1380, freeMinutesOn(later, lateAtNight, choices, now, wholeDay))
+        assertEquals(0, freeMinutesOn(today.minusDays(1), emptyList(), choices, now, wholeDay))
     }
 
     /**
@@ -223,7 +263,7 @@ class FreeTimeTest {
     @Test fun anEventOutsideTheWindowStillCostsTheDay() {
         val events = listOf(event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)))
 
-        assertEquals(960, freeMinutesOn(later, events, now), "it took hours it is not inside")
+        assertEquals(960, freeMinutesOn(later, events, choices, now), "it took hours it is not inside")
         assertEquals(false, isFreeDay(later, events, choices, now))
         assertEquals(false, isFreeDay(later, events, choices, now, freeWindowOf(5, 23)))
     }

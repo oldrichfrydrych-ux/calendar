@@ -136,7 +136,7 @@ private fun WeekHeader(
     }
 
     val freeHours = remember(instances, days, now, window) {
-        freeMinutesOver(days, instances, now, window) / 60
+        freeMinutesOver(days, instances, choices ?: CalendarChoices.none, now, window) / 60
     }
     val week = remember(monday) { monday.get(WeekFields.ISO.weekOfWeekBasedYear()) }
 

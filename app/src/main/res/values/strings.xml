@@ -79,6 +79,8 @@
     <string name="settings_plan_calendar_none">Zeptat se</string>
     <string name="plan_done">Naplánováno</string>
     <string name="move_done">Přesunuto</string>
+    <string name="ghost_accept">Naplánovat</string>
+    <string name="ghost_dismiss">Teď ne</string>
     <string name="plan_back">Předchozí den</string>
     <string name="plan_forward">Další den</string>
 

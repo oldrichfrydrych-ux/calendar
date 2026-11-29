@@ -78,6 +78,7 @@ import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
 import cz.olda.doday.ui.inbox.slots
 import cz.olda.doday.ui.plan.PlanScreen
+import cz.olda.doday.ui.plan.Plannable
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -243,6 +244,13 @@ fun DoDayApp(
     // The day Plán is showing. Its own, not Kalendář's: planning walks forward through a week
     // while Den stays where he was reading.
     var planDay by remember { mutableStateOf(LocalDate.now()) }
+    // What has been lifted out of the store, where the finger is, whether it ever moved, and
+    // the last time it was told about — the same four the + already needs, kept apart from it
+    // because both could in principle be in the air on different tabs.
+    var carrying by remember { mutableStateOf<Plannable?>(null) }
+    var carriedAt by remember { mutableStateOf<Offset?>(null) }
+    var carriedMoved by remember { mutableStateOf(false) }
+    var carriedTick by remember { mutableStateOf<LocalDateTime?>(null) }
 
     // A dragged edge, waiting for its answer: the event, and the end the finger left it at.
     var resizing by remember { mutableStateOf<Resizing?>(null) }
@@ -631,6 +639,31 @@ fun DoDayApp(
                             )
                         },
                         colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
+                        carrying = carrying,
+                        onCarry = { row, centre ->
+                            carrying = row
+                            carriedAt = centre
+                            carriedMoved = false
+                            carriedTick = dropTarget.drop(centre)?.at
+                        },
+                        onCarryMove = { delta ->
+                            val moved = (carriedAt ?: return@PlanScreen) + delta
+                            carriedAt = moved
+                            carriedMoved = true
+                            // One tick per snapped step: the ghost has arrived somewhere new.
+                            val at = dropTarget.drop(moved)?.at
+                            if (at != null && at != carriedTick) haptics.performHapticFeedback(Tick)
+                            carriedTick = at
+                        },
+                        onCarryEnd = {
+                            // Nothing is written yet; the next task gives a landing somewhere
+                            // to land. A long press released in place was him changing his
+                            // mind, which Compose reports as an ordinary end on this phone.
+                            carrying = null
+                            carriedAt = null
+                            carriedMoved = false
+                            carriedTick = null
+                        },
                         contentPadding = PaddingValues(bottom = BarInset * 2 + 24.dp),
                     )
                 }
@@ -746,6 +779,40 @@ fun DoDayApp(
                         width = ghost?.let { with(LocalDensity.current) { it.bounds.width.toDp() } }
                             ?: GhostWidth,
                         height = ghost?.let { with(LocalDensity.current) { it.bounds.height.toDp() } }
+                            ?: GhostHeight,
+                    )
+                    .clip(DoDayShape.capsule(GhostHeight))
+                    .background(colors.accent.copy(alpha = if (ghost == null) 0.25f else 0.45f)),
+            )
+        }
+
+        // The chip being carried out of the store, in the same overlay and on the same spring:
+        // the strip clips its own children, so a ghost drawn there would be cut off the moment
+        // it left the strip.
+        carriedAt?.let { at ->
+            val ghost = dropTarget.drop(at)
+            val density = LocalDensity.current
+            val wanted = remember(at, ghost) {
+                with(density) {
+                    IntOffset(
+                        (ghost?.bounds?.left ?: (at.x - GhostWidth.toPx() / 2f)).roundToInt(),
+                        (ghost?.bounds?.top ?: (at.y - GhostHeight.toPx() / 2f)).roundToInt(),
+                    )
+                }
+            }
+            val placed by animateIntOffsetAsState(
+                targetValue = wanted,
+                animationSpec = Motion.quick(IntOffset.VisibilityThreshold),
+                label = "plan-ghost",
+            )
+            Box(
+                modifier = Modifier
+                    .testTag("plan-ghost")
+                    .offset { placed }
+                    .size(
+                        width = ghost?.let { with(density) { it.bounds.width.toDp() } }
+                            ?: GhostWidth,
+                        height = ghost?.let { with(density) { it.bounds.height.toDp() } }
                             ?: GhostHeight,
                     )
                     .clip(DoDayShape.capsule(GhostHeight))

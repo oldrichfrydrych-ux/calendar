@@ -14,6 +14,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import cz.olda.doday.ui.day.snappedMinute
+import cz.olda.doday.ui.shell.Drop
+import cz.olda.doday.ui.shell.LocalDropTarget
+import java.time.LocalDateTime
+import java.time.LocalTime
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -62,25 +77,70 @@ fun PlanTimeline(
     window: FreeWindow,
     colorOf: (EventInstance) -> CalendarColor,
     modifier: Modifier = Modifier,
-    dimmedGaps: Set<Int> = emptySet(),
+    carrying: Plannable? = null,
 ) {
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
+    val target = LocalDropTarget.current
+    val density = LocalDensity.current
+
+    // What cannot take what is in the air. Nothing when his hands are empty.
+    val dimmedGaps = remember(gaps, carrying) {
+        carrying?.let { row -> gaps.filterNot { holds(it, row.lengthMinutes) } }
+            .orEmpty()
+            .map { it.startMinute }
+            .toSet()
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val hourHeight = planHourHeight(maxHeight, window)
         val hours = window.minutes / 60
         val trackWidth = maxWidth - GutterWidth
+        val hourPx = with(density) { hourHeight.toPx() }
+        val gutterPx = with(density) { GutterWidth.toPx() }
 
         fun yOf(minute: Int): Dp =
             hourHeight * ((minute.coerceIn(window.startMinute, window.endMinute) -
                 window.startMinute) / 60f)
 
+        // Where the grid really is. The top is taken unclipped, because the time a point means
+        // must not change when a parent trims the view — the Phase 4 review's Critical finding
+        // was exactly that, on Den.
+        var gridTop by remember { mutableStateOf(0f) }
+        var gridLeft by remember { mutableStateOf(0f) }
+        var seen by remember { mutableStateOf(Rect.Zero) }
+
+        DisposableEffect(target, day, gaps, carrying, hourPx) {
+            target.register(day) { at ->
+                val row = carrying ?: return@register null
+                if (!seen.contains(at)) return@register null
+                val raw = window.startMinute + ((at.y - gridTop) / hourPx * 60f).toInt()
+                val start = dropAt(snappedMinute(raw), row.lengthMinutes, gaps)
+                    ?: return@register null
+                val top = gridTop + (start - window.startMinute) / 60f * hourPx
+                Drop(
+                    at = LocalDateTime.of(day, LocalTime.of(start / 60, start % 60)),
+                    bounds = Rect(
+                        left = gridLeft + gutterPx,
+                        top = top,
+                        right = gridLeft + with(density) { maxWidth.toPx() },
+                        bottom = top + row.lengthMinutes / 60f * hourPx,
+                    ),
+                )
+            }
+            onDispose { target.unregister(day) }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(hourHeight * hours)
-                .testTag("plan-timeline"),
+                .testTag("plan-timeline")
+                .onGloballyPositioned {
+                    gridTop = it.positionInRoot().y
+                    gridLeft = it.positionInRoot().x
+                    seen = it.boundsInRoot()
+                },
         ) {
             for (hour in 0..hours) {
                 val y = hourHeight * hour
@@ -114,7 +174,13 @@ fun PlanTimeline(
                         .offset(x = GutterWidth + 2.dp, y = top)
                         .width(trackWidth - 4.dp)
                         .height(tall)
-                        .testTag("plan-gap-${gap.startMinute}")
+                        // Its own tag when it cannot take what is in the air, so that what he
+                        // sees — "not this one" — is a thing a test can read. One tag and not
+                        // two: a node keeps only the first it is given.
+                        .testTag(
+                            if (dim) "plan-gap-dim-${gap.startMinute}"
+                            else "plan-gap-${gap.startMinute}",
+                        )
                         // Merged: the outline is the thing a finger aims at and the thing that
                         // says how long it is, and an unmerged node gives up its child's words.
                         .semantics(mergeDescendants = true) {}

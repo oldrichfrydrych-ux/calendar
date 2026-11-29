@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.plan
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +18,17 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,8 +79,11 @@ fun PlanScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     colorOf: (EventInstance) -> CalendarColor = { CalendarColor.WORK },
-    dimmedGaps: Set<Int> = emptySet(),
-    strip: @Composable (Plannable) -> Modifier = { Modifier },
+    /** What is in the air: it decides which stretches can take it, and what a drop means. */
+    carrying: Plannable? = null,
+    onCarry: (Plannable, Offset) -> Unit = { _, _ -> },
+    onCarryMove: (Offset) -> Unit = {},
+    onCarryEnd: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
 
@@ -146,7 +157,7 @@ fun PlanScreen(
                         gaps = gaps,
                         window = window,
                         colorOf = colorOf,
-                        dimmedGaps = dimmedGaps,
+                        carrying = carrying,
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (gaps.isEmpty()) {
@@ -165,7 +176,27 @@ fun PlanScreen(
             PlanStrip(
                 rows = rows,
                 modifier = Modifier.width(StripWidth).fillMaxSize(),
-                chip = strip,
+                chip = { row ->
+                    // Where this chip is on the screen, so the ghost starts under the finger
+                    // rather than at the corner of the strip.
+                    var centre by remember(row.id) { mutableStateOf(Offset.Zero) }
+                    Modifier
+                        .onGloballyPositioned {
+                            centre = it.positionInRoot() +
+                                Offset(it.size.width / 2f, it.size.height / 2f)
+                        }
+                        .pointerInput(row.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { onCarry(row, centre) },
+                                onDrag = { change, delta ->
+                                    change.consume()
+                                    onCarryMove(delta)
+                                },
+                                onDragEnd = onCarryEnd,
+                                onDragCancel = onCarryEnd,
+                            )
+                        }
+                },
             )
         }
     }

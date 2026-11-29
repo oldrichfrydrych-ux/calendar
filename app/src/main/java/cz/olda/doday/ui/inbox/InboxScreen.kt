@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
@@ -31,16 +32,21 @@ import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 
 /**
- * What Olda has captured and not yet given a time.
+ * What Olda has captured and not yet given a time, and how his goals are going.
  *
- * A plain list, and nothing more. The Inbox proper — goals with progress rings, free time as
- * bars, suggestions in the gaps — is Phase 4, and Phase 5's Plán is what turns an item into a
- * real slot by dragging. This exists now because Phase 3 lets a line be saved without a
- * calendar, and something captured has to land somewhere he can see it.
+ * The goals are counted off his own calendar rather than kept as a second record: [countOf]
+ * arrives already counted from the one window of events the shell reads, so the number here can
+ * never disagree with the events he can see on Týden.
+ *
+ * The rest — the rings, the free-time bars, the suggested slots — is the next task; this is the
+ * count wired through to something on screen, so the data path is proved before anything is
+ * drawn on top of it.
  */
 @Composable
 fun InboxScreen(
     items: List<InboxItem>,
+    goals: List<Goal>,
+    countOf: (Goal) -> Int,
     onOpen: (InboxItem) -> Unit,
     onDelete: (InboxItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -49,7 +55,7 @@ fun InboxScreen(
     val colors = LocalDoDayColors.current
 
     Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.INBOX.name}")) {
-        if (items.isEmpty()) {
+        if (items.isEmpty() && goals.isEmpty()) {
             Text(
                 text = stringResource(R.string.inbox_empty),
                 style = DoDayType.bodySoft,
@@ -64,13 +70,43 @@ fun InboxScreen(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item {
-                Text(
-                    text = stringResource(R.string.inbox_captured),
-                    style = DoDayType.title,
-                    color = colors.text,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
+            items(goals, key = { it.id }) { goal ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("goal-${goal.id}")
+                        .clip(DoDayShape.row)
+                        .background(colors.surface)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = goal.title,
+                        style = DoDayType.body,
+                        color = colors.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.inbox_goal_count,
+                            countOf(goal),
+                            goal.timesPerPeriod,
+                        ),
+                        style = DoDayType.small,
+                        color = colors.textSecondary,
+                        modifier = Modifier.testTag("goal-count-${goal.id}"),
+                    )
+                }
+            }
+            if (items.isNotEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.inbox_captured),
+                        style = DoDayType.title,
+                        color = colors.text,
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                }
             }
             items(items, key = { it.id }) { captured ->
                 Row(

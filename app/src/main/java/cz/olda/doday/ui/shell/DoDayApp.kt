@@ -69,6 +69,9 @@ import cz.olda.doday.data.InboxSource
 import cz.olda.doday.ui.calendar.rememberInbox
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.inbox.InboxScreen
+import cz.olda.doday.ui.inbox.counted
+import cz.olda.doday.ui.inbox.inboxWeek
+import cz.olda.doday.ui.inbox.periodOf
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -317,6 +320,33 @@ fun DoDayApp(
         capturedItem?.asDraft(prefillFor(selectedDay.takeIf { selected == Destination.CALENDAR }, now))
     }
 
+    // The Inbox's own clock, frozen when the tab is entered, for the same reason `EditorSheet`
+    // freezes its own: every number on the screen — the week, the counts, where a day is still
+    // free — has to be about one moment, or the bars and the counts describe different Tuesdays.
+    val inboxNow = remember(selected) { now }
+    // One window of events for the whole screen: the week for the bars, the month for a month
+    // goal, four weeks back for a preferred hour. Read once here, counted per goal below.
+    val inboxWindow = remember(inboxNow.toLocalDate()) { inboxWeek(inboxNow.toLocalDate()) }
+    val goals by inbox.goals.collectAsState(emptyList())
+    var goalEvents by remember(inboxWindow, choices) {
+        mutableStateOf(
+            choices?.let { store.cached(inboxWindow.from, inboxWindow.toExclusive, it) }.orEmpty(),
+        )
+    }
+    LaunchedEffect(inboxWindow, choices) {
+        if (choices != null) {
+            goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
+        }
+    }
+    // The same watch Týden keeps. Without it a count would go on describing the week as it was
+    // when the tab was opened, while the event he just saved sat beside it uncounted.
+    LaunchedEffect(inboxWindow, choices) {
+        if (choices == null) return@LaunchedEffect
+        store.changes().collect {
+            goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
       // the app writes may sit under the clock. The bar below keeps its own inset.
@@ -492,11 +522,16 @@ fun DoDayApp(
                     }
                 }
                 composable(Destination.INBOX.route) {
-                    // A plain list of what has been captured. The Inbox proper — goals, free
-                    // time, suggestions — is Phase 4; this is here because Phase 3 lets a line
-                    // be saved without a calendar, and it has to land somewhere visible.
                     InboxScreen(
                         items = captured,
+                        goals = goals,
+                        countOf = { goal ->
+                            counted(
+                                goal,
+                                goalEvents,
+                                periodOf(goal, inboxNow.toLocalDate()),
+                            ).size
+                        },
                         onOpen = { item ->
                             capturedItem = item
                             editorOpen = true

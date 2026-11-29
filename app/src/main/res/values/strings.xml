@@ -29,6 +29,7 @@
     <string name="inbox_captured">Zachyceno</string>
     <string name="inbox_delete">Smazat</string>
     <string name="inbox_length">%1$d h %2$d min</string>
+    <string name="inbox_goal_count">%1$d ze %2$d</string>
 
     <!-- Which occurrences of a repeating event a change touches. -->
     <string name="scope_title">Co se má změnit?</string>

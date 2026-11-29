@@ -89,19 +89,19 @@ class InboxDataTest {
 
         shell(source)
 
-        rule.onNodeWithTag("goal-count-g1").assertTextContains("2 ze 2", substring = true)
+        rule.onNodeWithTag("goal-count-g1", useUnmergedTree = true).assertTextContains("2 ze 2", substring = true)
     }
 
     /** What he saves a moment ago has to be in the count a moment later, not next launch. */
     @Test fun aSavedEventIsCountedAtOnce() {
         val source = FakeEventSource(listOf(event(monday, LocalTime.of(18, 0))), listOf(mine))
         shell(source)
-        rule.onNodeWithTag("goal-count-g1").assertTextContains("1 ze 2", substring = true)
+        rule.onNodeWithTag("goal-count-g1", useUnmergedTree = true).assertTextContains("1 ze 2", substring = true)
 
         source.events = source.events + event(monday.plusDays(2), LocalTime.of(18, 0))
         runBlocking { source.emitChange() }
         rule.waitForIdle()
 
-        rule.onNodeWithTag("goal-count-g1").assertTextContains("2 ze 2", substring = true)
+        rule.onNodeWithTag("goal-count-g1", useUnmergedTree = true).assertTextContains("2 ze 2", substring = true)
     }
 }

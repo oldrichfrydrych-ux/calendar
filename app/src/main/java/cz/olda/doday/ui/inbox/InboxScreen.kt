@@ -14,6 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.format.DayFormats
@@ -30,84 +35,98 @@ import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
- * What Olda has captured and not yet given a time, and how his goals are going.
+ * How Olda's week is going, what he wants to do regularly, and what he has captured.
  *
- * The goals are counted off his own calendar rather than kept as a second record: [countOf]
- * arrives already counted from the one window of events the shell reads, so the number here can
- * never disagree with the events he can see on Týden.
+ * Three sections, in that order, because that is the order of the questions: how much room is
+ * there, what should go in it, and what is still waiting for a day. Every number comes off his
+ * own calendar through [countedFor] and [slotFor] — nothing here is a second record of what he
+ * did, which is the whole promise of the screen.
  *
- * The rest — the rings, the free-time bars, the suggested slots — is the next task; this is the
- * count wired through to something on screen, so the data path is proved before anything is
- * drawn on top of it.
+ * The bars and *Pravidelně* are here whether or not anything has been captured; "Inbox je
+ * prázdný" is now the *Někdy* section's own line, not the screen's.
  */
 @Composable
 fun InboxScreen(
     items: List<InboxItem>,
     goals: List<Goal>,
-    countOf: (Goal) -> Int,
+    week: List<LocalDate>,
+    freeMinutesOf: (LocalDate) -> Int,
+    countedFor: (Goal) -> List<EventInstance>,
+    slotFor: (Goal) -> LocalDateTime?,
     onOpen: (InboxItem) -> Unit,
     onDelete: (InboxItem) -> Unit,
+    onNewGoal: () -> Unit,
+    onEditGoal: (Goal) -> Unit,
+    onDeleteGoal: (Goal) -> Unit,
+    onAcceptSlot: (Goal, LocalDateTime) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val colors = LocalDoDayColors.current
+    // Which row is open, held here rather than per row: two rows open at once would push the
+    // one he is reading off the screen.
+    var openGoal by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.INBOX.name}")) {
-        if (items.isEmpty() && goals.isEmpty()) {
-            Text(
-                text = stringResource(R.string.inbox_empty),
-                style = DoDayType.bodySoft,
-                color = colors.textSecondary,
-                modifier = Modifier.align(Alignment.Center).padding(32.dp),
-            )
-            return@Box
-        }
-
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            item {
+                FreeWeek(
+                    days = week,
+                    minutesOf = freeMinutesOf,
+                    heading = stringResource(R.string.inbox_free_this_week),
+                )
+            }
+
+            item { Heading(stringResource(R.string.inbox_regularly)) }
+
             items(goals, key = { it.id }) { goal ->
-                Row(
+                GoalRow(
+                    goal = goal,
+                    done = countedFor(goal),
+                    slot = slotFor(goal),
+                    expanded = openGoal == goal.id,
+                    onExpand = { openGoal = if (openGoal == goal.id) null else goal.id },
+                    onAccept = { at -> onAcceptSlot(goal, at) },
+                    onEdit = { onEditGoal(goal) },
+                    onDelete = { onDeleteGoal(goal) },
+                )
+            }
+
+            item {
+                Text(
+                    text = "+  " + stringResource(R.string.inbox_new_goal),
+                    style = DoDayType.body,
+                    color = colors.accentText,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag("goal-${goal.id}")
+                        .testTag("inbox-new-goal")
                         .clip(DoDayShape.row)
-                        .background(colors.surface)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = goal.title,
-                        style = DoDayType.body,
-                        color = colors.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.inbox_goal_count,
-                            countOf(goal),
-                            goal.timesPerPeriod,
-                        ),
-                        style = DoDayType.small,
-                        color = colors.textSecondary,
-                        modifier = Modifier.testTag("goal-count-${goal.id}"),
-                    )
-                }
+                        .clickable(role = Role.Button, onClick = onNewGoal)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                )
             }
-            if (items.isNotEmpty()) {
+
+            item { Heading(stringResource(R.string.inbox_someday)) }
+
+            if (items.isEmpty()) {
                 item {
                     Text(
-                        text = stringResource(R.string.inbox_captured),
-                        style = DoDayType.title,
-                        color = colors.text,
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        text = stringResource(R.string.inbox_empty),
+                        style = DoDayType.bodySoft,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     )
                 }
             }
+
             items(items, key = { it.id }) { captured ->
                 Row(
                     modifier = Modifier
@@ -142,6 +161,16 @@ fun InboxScreen(
             }
         }
     }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(
+        text = text,
+        style = DoDayType.heading,
+        color = LocalDoDayColors.current.text,
+        modifier = Modifier.padding(top = 18.dp, bottom = 4.dp),
+    )
 }
 
 /** How long it needs, and the day it asked for if it asked for one. */

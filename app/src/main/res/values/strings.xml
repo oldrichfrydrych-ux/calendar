@@ -26,10 +26,22 @@
 
     <!-- The Inbox: lines captured without a calendar. -->
     <string name="inbox_empty">Tady přistane, co napíšeš bez kalendáře</string>
-    <string name="inbox_captured">Zachyceno</string>
     <string name="inbox_delete">Smazat</string>
+    <string name="inbox_edit">Upravit</string>
     <string name="inbox_length">%1$d h %2$d min</string>
-    <string name="inbox_goal_count">%1$d ze %2$d</string>
+    <string name="inbox_free_this_week">Volný čas tento týden</string>
+    <string name="inbox_regularly">Pravidelně</string>
+    <string name="inbox_someday">Někdy</string>
+    <string name="inbox_new_goal">Nový cíl</string>
+    <string name="inbox_no_slot">nevejde se tento týden</string>
+    <!--
+        How a goal's progress reads. Three forms because the preposition follows the number it
+        stands before: "z 1", but "ze 2" and "ze 7". Chosen by `czechCount` on the target, which
+        is why FEW and MANY read the same today — nothing else in the phrase changes with it.
+    -->
+    <string name="inbox_goal_count_one">%1$d z %2$d tento týden</string>
+    <string name="inbox_goal_count_few">%1$d ze %2$d tento týden</string>
+    <string name="inbox_goal_count_many">%1$d ze %2$d tento týden</string>
 
     <!-- Which occurrences of a repeating event a change touches. -->
     <string name="scope_title">Co se má změnit?</string>

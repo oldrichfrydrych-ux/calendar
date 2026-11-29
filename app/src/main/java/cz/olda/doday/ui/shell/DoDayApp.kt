@@ -68,10 +68,12 @@ import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.InboxSource
 import cz.olda.doday.ui.calendar.rememberInbox
 import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
+import cz.olda.doday.ui.inbox.slots
 import cz.olda.doday.ui.editor.DeleteRequest
 import cz.olda.doday.ui.editor.EditorSheet
 import cz.olda.doday.ui.editor.HeldDelete
@@ -346,6 +348,29 @@ fun DoDayApp(
             goalEvents = store.load(inboxWindow.from, inboxWindow.toExclusive, choices)
         }
     }
+    // Counted once per goal and reused by the row and by the suggester, rather than inside the
+    // row where recomposition would recount every event in the window on every frame.
+    val goalCounts = remember(goals, goalEvents, inboxNow) {
+        goals.associate { goal ->
+            goal.id to counted(goal, goalEvents, periodOf(goal, inboxNow.toLocalDate()))
+        }
+    }
+    // One pass for every goal at once, because the order between them — and not sending two
+    // goals to the same minute — is a decision about the whole set.
+    val goalSlots = remember(goals, goalCounts, goalEvents, choices, inboxNow, window) {
+        if (choices == null) {
+            emptyMap()
+        } else {
+            slots(
+                goals = goals,
+                counted = { goal -> goalCounts[goal.id]?.size ?: 0 },
+                instances = goalEvents,
+                choices = choices,
+                from = inboxNow,
+                window = window,
+            )
+        }
+    }
 
     Box(modifier = modifier.fillMaxSize().background(colors.background)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
@@ -525,18 +550,24 @@ fun DoDayApp(
                     InboxScreen(
                         items = captured,
                         goals = goals,
-                        countOf = { goal ->
-                            counted(
-                                goal,
-                                goalEvents,
-                                periodOf(goal, inboxNow.toLocalDate()),
-                            ).size
+                        week = inboxWindow.days,
+                        freeMinutesOf = { day ->
+                            freeMinutesOn(day, goalEvents, inboxNow, window)
                         },
+                        countedFor = { goal -> goalCounts[goal.id].orEmpty() },
+                        slotFor = { goal -> goalSlots[goal.id] },
                         onOpen = { item ->
                             capturedItem = item
                             editorOpen = true
                         },
                         onDelete = { item -> deleteScope.launch { inbox.remove(item.id) } },
+                        // The sheet that types a goal is the next task; deleting one is real now.
+                        onNewGoal = {},
+                        onEditGoal = {},
+                        onDeleteGoal = { goal ->
+                            deleteScope.launch { inbox.removeGoal(goal.id) }
+                        },
+                        onAcceptSlot = { _, _ -> },
                         contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                     )
                 }

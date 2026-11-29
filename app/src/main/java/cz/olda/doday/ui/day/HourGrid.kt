@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.icon.iconFor
 import cz.olda.doday.ui.icon.vector
@@ -202,6 +204,9 @@ fun HourGrid(
                 for (placed in events) {
                     val color = colorOf(placed.instance)
                     val minutes = placed.endMinute - placed.startMinute
+                    // What the capsule is actually drawn at, which is what the handle below has
+                    // to share: a twenty-minute event is 21 dp of screen, not 48.
+                    val capsuleHeight = HourHeight * (minutes / 60f)
                     Box(
                         modifier = Modifier
                             .testTag("capsule-${placed.instance.eventId}")
@@ -296,7 +301,16 @@ fun HourGrid(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
-                                    .height(HandleHeight)
+                                    // The strip is 14 dp to the eye; what answers a finger is up
+                                    // to a thumb's worth. It can only grow inwards, because the
+                                    // capsule is clipped — so a third of the capsule and no
+                                    // more, which is what keeps the *centre* in the long press
+                                    // that moves the event. Half of it put the handle's top edge
+                                    // exactly on the middle of a ninety-minute capsule, and a
+                                    // drag from the middle resized instead of moving. Never
+                                    // below the 14 dp it always was: on a capsule too short to
+                                    // spare a third, the editor is still the way to change it.
+                                    .height(maxOf(HandleHeight, minOf(ThumbWide, capsuleHeight / 3)))
                                     .testTag("resize-${placed.instance.eventId}")
                                     .pointerInput(placed.instance.eventId, placed.startMinute) {
                                         detectVerticalDragGestures(

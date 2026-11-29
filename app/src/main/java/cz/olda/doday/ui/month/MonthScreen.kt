@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.agenda.EventRow
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.CzechCount
@@ -267,7 +269,8 @@ private fun Arrow(icon: ImageVector, description: Int, onClick: () -> Unit) {
         contentDescription = stringResource(description),
         tint = colors.textSecondary,
         modifier = Modifier
-            .size(40.dp)
+            // Forty dp before Phase 7. Only the room grows; the chevron keeps its size.
+            .touchTarget()
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(8.dp),

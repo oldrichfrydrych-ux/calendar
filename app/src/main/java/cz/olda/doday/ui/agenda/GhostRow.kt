@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.theme.DoDayShape
@@ -87,10 +89,11 @@ fun GhostRow(
                 color = colors.textSecondary,
             )
         }
+        // A thumb's worth of room around each; the circles inside stay the 28 dp they were.
         Box(
             modifier = Modifier
                 .testTag("agenda-ghost-dismiss-${ghost.goalId}")
-                .size(28.dp)
+                .touchTarget()
                 .clip(DoDayShape.chip)
                 .clickable(role = Role.Button, onClick = onDismiss),
             contentAlignment = Alignment.Center,
@@ -105,18 +108,24 @@ fun GhostRow(
         Box(
             modifier = Modifier
                 .testTag("agenda-ghost-accept-${ghost.goalId}")
-                .size(28.dp)
-                .clip(DoDayShape.chip)
-                .background(colors.accent)
+                .touchTarget()
                 .clickable(role = Role.Button, onClick = onAccept),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.ghost_accept),
-                tint = colors.onAccent,
-                modifier = Modifier.size(18.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(DoDayShape.chip)
+                    .background(colors.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.ghost_accept),
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

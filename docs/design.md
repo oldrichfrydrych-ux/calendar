@@ -171,7 +171,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
 | 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | **Built on 29 November.** A week planned in under five minutes by dragging is Olda's own acceptance and is still running |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
-| 7 · Polish | widget restyle, baseline profile, accessibility pass | 1–2 weekends | No stutter on first start; the widget matches the app; TalkBack reaches every action |
+| 7 · Polish | widget restyle, baseline profile, legibility and reach | 1–2 weekends | No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone |
 
 A Windows version follows the task app's Phase 8.
 
@@ -414,6 +414,23 @@ week planned in under five minutes.
 
 Being built on 29 November, to the design in
 `docs/superpowers/specs/2026-11-29-phase-7-polish-design.md`.
+
+- **The screen reader is out, not owed.** The roadmap row used to say "TalkBack reaches every
+  action". Asked on 29 November what that meant to him, Olda said he has never used TalkBack and
+  what he needs here is visual. So the row now says what it is for: legible at the biggest font,
+  hittable with a thumb, and nothing reachable by dragging alone. This is a decision, not a
+  postponement — Do-day is one sighted person's calendar, and a screen-reader pass would be a
+  weekend spent on a user who does not exist. If that ever changes, the work starts from the
+  `contentDescription`s that are already on every icon.
+- **Nothing is reachable only by dragging any more.** Plán's chips had no tap at all, which made
+  emptying the store a long-press drag or nothing. A tap now plans the thing in the earliest free
+  stretch that can hold it, through the same writer the drag ends in.
+- **Forty-eight dp is reserved, not painted.** `ui/layout/touchTarget()` grows the box that
+  answers a finger and leaves the drawn circle alone: Plán's arrows were 40 dp, Agenda's settings
+  and the detail screen's back 44, the ghosts' accept and dismiss 24 and 28. The resize handle is
+  the one that cannot have all 48 — it lives inside a clipped capsule, and taking the whole of a
+  short one would swallow the long press that moves the event — so it takes up to half the capsule
+  and the editor remains the way to change a short event.
 
 - **The baseline profile earned its module.** The risk the spec wrote a rule for did not happen:
   `androidx.baselineprofile` 1.5.0 configures on AGP 9.5.2 without complaint, so the test-only

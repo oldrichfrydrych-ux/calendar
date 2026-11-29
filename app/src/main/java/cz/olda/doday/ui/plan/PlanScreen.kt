@@ -40,6 +40,8 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.layoutDay
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.free.FreeWindow
@@ -253,8 +255,10 @@ private fun Arrow(forward: Boolean, label: String, tag: String, onClick: () -> U
     val colors = LocalDoDayColors.current
     Box(
         modifier = Modifier
-            .size(40.dp)
             .testTag(tag)
+            // Forty dp before Phase 7, which is the tap that misses with the phone in one hand.
+            // Nothing is drawn behind the chevron, so only the room and the ripple grow.
+            .touchTarget()
             .clip(DoDayShape.chip)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.theme.DoDayShape
@@ -93,10 +95,12 @@ fun GhostCapsule(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        // A thumb's worth of room around each, with the circle inside still drawn at 24 dp: the
+        // capsule is only as tall as the thing is long, so what grows is what answers a finger.
         Box(
             modifier = Modifier
                 .testTag("ghost-dismiss-${ghost.goalId}")
-                .size(24.dp)
+                .touchTarget()
                 .clip(DoDayShape.chip)
                 .clickable(role = Role.Button, onClick = onDismiss),
             contentAlignment = Alignment.Center,
@@ -111,9 +115,7 @@ fun GhostCapsule(
         Box(
             modifier = Modifier
                 .testTag("ghost-accept-${ghost.goalId}")
-                .size(24.dp)
-                .clip(DoDayShape.chip)
-                .background(colors.accent)
+                .touchTarget()
                 // Once. The offer does not go until the provider has reported the event, and
                 // two taps in that gap wrote two.
                 .clickable(role = Role.Button, enabled = !taken) {
@@ -122,12 +124,20 @@ fun GhostCapsule(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.ghost_accept),
-                tint = colors.onAccent,
-                modifier = Modifier.size(16.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(DoDayShape.chip)
+                    .background(colors.accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.ghost_accept),
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
     }
 }

@@ -35,6 +35,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.shell.Drop
 import cz.olda.doday.ui.shell.LocalDropTarget
 import java.time.LocalTime
@@ -175,7 +177,8 @@ private fun Arrow(
         contentDescription = stringResource(description),
         tint = colors.textSecondary,
         modifier = Modifier
-            .size(40.dp)
+            // Forty dp before Phase 7. Only the room grows; the chevron keeps its size.
+            .touchTarget()
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(8.dp),

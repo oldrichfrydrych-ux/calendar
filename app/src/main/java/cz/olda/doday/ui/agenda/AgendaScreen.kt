@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
@@ -158,7 +160,7 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.settings_title)
     Box(
         modifier = modifier
-            .size(44.dp)
+            .touchTarget()
             .testTag("agenda-settings")
             .clip(CircleShape)
             .background(colors.background)

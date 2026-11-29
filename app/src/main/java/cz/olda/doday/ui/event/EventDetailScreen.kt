@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.layout.ThumbWide
+import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.eventKey
@@ -199,7 +201,7 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.back)
     Row(
         modifier = modifier
-            .size(44.dp)
+            .touchTarget()
             .clip(CircleShape)
             .background(colors.background)
             .clickable(role = Role.Button, onClick = onBack)

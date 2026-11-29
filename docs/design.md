@@ -61,7 +61,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
 | Plán | The day's timeline on the left, the Inbox as a strip on the right | long-press an Inbox item and drag it into a free slot |
-| Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit, accept a suggested time, "Najít čas" to place everything at once |
+| Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit and delete a goal, open a row to see which events were counted, accept a suggested time |
 | Event detail | The event full screen: time, calendar, place, notes, reminder | edit, delete, move to another calendar |
 | Editor sheet | Rises from +: a quick-add line ("zítra v 15 porada #práce na 1 h"), what it understood, and the fields | type it, check it, save |
 
@@ -167,7 +167,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 1 · Agenda + Day | real events, now line, swipe between days, event detail | 2 weekends | A week of reading the day here instead of Google Calendar; swipes and the detail transition feel smooth in a release build |
 | 2 · Week + Month | week bands, month grid, zoom between views | 2 weekends | A free evening found in two taps; Month → Day → Month feels like one surface |
 | 3 · Create + edit | editor sheet from +, Czech/English quick-add, drag to resize, reminders | 2–3 weekends | A week of creating every event here; quick-add gets typical phrases right |
-| 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | Two weeks of goals counted correctly; suggestions only where they fit |
+| 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
 | 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | A week planned in under five minutes by dragging |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
 | 7 · Polish | widget restyle, baseline profile, accessibility pass | 1–2 weekends | No stutter on first start; the widget matches the app; TalkBack reaches every action |
@@ -310,6 +310,47 @@ add if the line turns out not to be enough."*
 - **Found on the way and fixed**: the editor's state was keyed on a clock that ticks every
   minute, so a sheet left open quietly forgot what was in it. The builder check found it by
   reading the design, not by anyone losing a line.
+
+## Carried out of Phase 4
+
+Built on 29 November. Olda's own checks on the phone — his real goals counted against what he
+knows he did, each suggestion judged as a time he would actually choose, the bars against
+Týden's figure for the same week, and the ring, the expansion and the bars in a release build —
+are still to come, and so is the roadmap's acceptance of two weeks of correct counts.
+
+- **No "Najít čas".** The Screens table promised a button that places everything at once; the
+  design's builder check cut it, because one slot per goal is already the answer to "what now"
+  and a button that rearranges a week belongs to Phase 5's Plán, where dragging makes it
+  correctable. The row has been changed to match.
+- **The bars are not tappable** and carry no number. Tapping a day belongs to Týden, and a bar
+  that looked like a button but opened nothing would be worse than one that plainly is not.
+- **No dragging in the Inbox** — a goal is placed by accepting its chip, which opens the editor.
+  Dragging an item into a gap is Phase 5's gesture and the roadmap says so.
+- **No streaks and no history.** A goal knows this week (or this month) and nothing else: the
+  count is read off his calendar every time, so there is nowhere for a streak to live and
+  nothing to lose when a goal is renamed.
+- **A goal is matched on the title alone**, as a plain substring of the folded title, so "Gym"
+  counts "Gymnázium". That is deliberate and it is why a row opens to the events it counted —
+  showing them is how he notices — but it means a short goal name can quietly over-count. Narrow
+  the name; there is no exclude list.
+- **The suggester is stricter about all-day events than the free-hours figure beside it.** It
+  refuses a day carrying a non-routine all-day event, while `freeMinutesOn` — and so the bar for
+  that same day — still counts the day as free, because an all-day event consumes no hours. So a
+  day he is away can show a tall bar and no slot. Carried on from Phase 2's "leave is marked but
+  still counted free", which is Olda's call to make; the suggester could not wait for it, since
+  offering him the gym on the day he flies out is the one suggestion that would make the screen
+  untrustworthy.
+- **A preferred hour is the median of the past four weeks** of a goal's own occurrences, with
+  all-day ones left out. Four weeks is the window the screen reads anyway; a goal with nothing
+  behind it gets the earliest evening gap instead.
+- **One slot per goal, and the order between goals is fixed**: the goals with least room left to
+  catch up go first, then the longest. Two goals are never sent to the same minute, but nothing
+  rearranges what he has already accepted.
+- **Found on the way and fixed**: a prefilled draft bypassed his reminder default from
+  Nastavení. The editor read the draft's own reminder, and a draft nobody has given one carries
+  `EventDraft`'s inherited ten minutes — so every captured Inbox line saved since Phase 3 went in
+  with ten minutes. The builder check predicted it; the fix is one line in `EditorState` and
+  covers both paths.
 
 ## Open questions
 

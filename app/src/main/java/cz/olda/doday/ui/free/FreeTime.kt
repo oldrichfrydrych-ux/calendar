@@ -99,8 +99,14 @@ fun freeDaysOver(
     window: FreeWindow = FreeWindow.Default,
 ): Int = days.count { isFreeDay(it, instances, choices, now, window) }
 
-/** Where the countable part of [day] begins, or null when the day is already over. */
-private fun usableStart(day: LocalDate, now: LocalDateTime, window: FreeWindow): Int? {
+/**
+ * Where the countable part of [day] begins, or null when the day is already over.
+ *
+ * Internal rather than private because `ui/inbox/Suggest.kt` answers where a day is free and has
+ * to agree with how much of it is: a gap offered inside an hour this function has already
+ * written off would be a slot Olda is told he has and does not.
+ */
+internal fun usableStart(day: LocalDate, now: LocalDateTime, window: FreeWindow): Int? {
     val today = now.toLocalDate()
     if (day < today) return null
     if (day > today) return window.startMinute
@@ -108,8 +114,12 @@ private fun usableStart(day: LocalDate, now: LocalDateTime, window: FreeWindow):
     return if (clock >= window.endMinute) null else clock
 }
 
-/** Where an event sits on [day] in minutes from midnight, clipped to the day at both ends. */
-private fun span(instance: EventInstance, day: LocalDate, window: FreeWindow): Pair<Int, Int> {
+/**
+ * Where an event sits on [day] in minutes from midnight, clipped to the day at both ends.
+ *
+ * Internal for the same reason as [usableStart].
+ */
+internal fun span(instance: EventInstance, day: LocalDate, window: FreeWindow): Pair<Int, Int> {
     val start = if (instance.start.toLocalDate() < day) 0 else minutes(instance.start.toLocalTime())
     val end = when {
         instance.end.toLocalDate() > day -> window.endMinute

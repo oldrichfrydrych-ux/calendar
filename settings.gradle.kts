@@ -29,3 +29,9 @@ dependencyResolutionManagement {
 // rather than factored out into a dependency none of them would then be free of.
 rootProject.name = "Do-day"
 include(":app")
+
+// The one exception to the note above, and Olda bent his own "one app module" rule for it on
+// 29 November: a test-only module whose single job is generating the baseline profile. It ships
+// nothing — no code of it reaches the installed APK — and nothing else may join it. Not a
+// design-system module, not build-logic, not convention plugins.
+include(":baselineprofile")

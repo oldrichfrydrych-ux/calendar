@@ -4,6 +4,10 @@ plugins {
     // No `kotlin.android`: AGP 9 has built-in Kotlin support and applying it is a hard error.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Consumes what :baselineprofile generates and bakes it into the release APK. It also
+    // synthesises its own non-minified release variants for the generator to drive; nothing of
+    // them is installed by `installRelease`.
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -132,6 +136,11 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.graphics.shapes)
+
+    // Installs the baseline profile on first run. Already here transitively; explicit so the
+    // version is ours and so the profile cannot silently stop being installed.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

@@ -15,6 +15,12 @@ datastore = "1.2.1"
 # binary-breaking. Nothing here needs what 1.1.0 added.
 graphicsShapes = "1.0.1"
 
+# Benchmark 1.5.0 is the newest stable (9 September 2026). Its highest tested AGP is older than
+# ours, so Task 1 of the Phase 7 plan is a gate: if the plugin refuses AGP 9.5.2, the whole
+# start-up group goes, by the rule written down in the spec.
+benchmark = "1.5.0"
+uiautomator = "2.3.0"
+
 junit = "4.13.2"
 androidxTestCore = "1.7.0"
 androidxTestRunner = "1.7.0"
@@ -51,7 +57,13 @@ androidx-test-core = { group = "androidx.test", name = "core", version.ref = "an
 # Only so WakefulRunner can subclass AndroidJUnitRunner; it ships in no app build.
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxTestExtJunit" }
+# Test-only: nothing but the :baselineprofile module ever sees these two.
+androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
+# Already on the release classpath transitively. Named here so the version is ours to see.
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version = "1.4.0" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+androidx-baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }

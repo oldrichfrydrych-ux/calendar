@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.view.WindowCompat
 import cz.olda.doday.data.DarkMode
 import cz.olda.doday.data.SettingsStore
@@ -63,6 +66,10 @@ class MainActivity : ComponentActivity() {
             }
             DoDayTheme(darkTheme = dark) {
                 DoDayApp(
+                    // Test tags reach UiAutomator as resource ids, which is what lets the
+                    // baseline profile's journey find a tab by the same name every device test
+                    // calls it. Nothing in the app reads them; it is a window for tools.
+                    modifier = Modifier.semantics { testTagsAsResourceId = true },
                     settings = settings,
                     openEvent = openEvent,
                     // Cleared once the shell has navigated, so coming back from the detail

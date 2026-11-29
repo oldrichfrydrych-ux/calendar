@@ -1,0 +1,85 @@
+package cz.olda.doday.baselineprofile
+
+import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.junit4.BaselineProfileRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.Until
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.regex.Pattern
+
+private const val APP = "cz.olda.doday"
+
+/** Long enough for a cold screen on a mid-range phone, short enough that a hang is a failure. */
+private const val PATIENCE = 5_000L
+
+/**
+ * The journey the baseline profile is collected from.
+ *
+ * Not a cold start on its own: what the measurements on 29 November found was a 93 ms tail on the
+ * **first scroll of Agenda with his own events in it**, so the journey has to reach that scroll,
+ * and the whole point of profiling the real phone is that the events are real. It then visits
+ * every screen a first minute with Do-day touches — Den, Týden, Plán — because the classes they
+ * load on first sight are loaded exactly once and that once is what a profile is for.
+ *
+ * It finds things by test tag, which `MainActivity` exposes to UiAutomator as resource ids.
+ */
+@RunWith(AndroidJUnit4::class)
+class StartupProfile {
+
+    @get:Rule
+    val rule = BaselineProfileRule()
+
+    @Test
+    fun journey() = rule.collect(packageName = APP) {
+        pressHome()
+        startActivityAndWait()
+        grantTheCalendar()
+
+        device.wait(Until.hasObject(By.res("screen-AGENDA")), PATIENCE)
+        device.findObject(By.res("screen-AGENDA"))?.apply {
+            // Keep the fling off the edges, where the system's own gestures live.
+            setGestureMargin(device.displayWidth / 5)
+            fling(Direction.DOWN)
+            fling(Direction.UP)
+        }
+
+        open("tab-CALENDAR", "screen-CALENDAR")
+        open("level-TYDEN", "screen-CALENDAR")
+        open("level-DEN", "screen-CALENDAR")
+        open("tab-PLAN", "screen-PLAN")
+        open("tab-AGENDA", "screen-AGENDA")
+    }
+
+    /** Tap something by its tag and wait for what it opens, by its tag. */
+    private fun MacrobenchmarkScope.open(tap: String, wait: String) {
+        device.wait(Until.hasObject(By.res(tap)), PATIENCE)
+        device.findObject(By.res(tap))?.click()
+        device.wait(Until.hasObject(By.res(wait)), PATIENCE)
+    }
+
+    /**
+     * Get past the permission gate, or return at once if it is not up.
+     *
+     * A fresh install of Do-day shows the gate rather than asking — deliberately, since Phase 1 —
+     * so a run that skipped this would profile the gate and never reach a single screen. The
+     * second half is Android's own dialog, whose words and ids are the system's: matched by id
+     * first, then by what the button says in either language this phone might be in.
+     */
+    private fun MacrobenchmarkScope.grantTheCalendar() {
+        if (!device.wait(Until.hasObject(By.res("permission-button")), PATIENCE)) return
+        device.findObject(By.res("permission-button"))?.click()
+        val allow = device.wait(
+            Until.findObject(By.res(Pattern.compile(".*:id/permission_allow_button"))),
+            PATIENCE,
+        ) ?: device.wait(
+            Until.findObject(By.text(Pattern.compile("Povolit|Allow.*", Pattern.CASE_INSENSITIVE))),
+            PATIENCE,
+        )
+        allow?.click()
+        device.wait(Until.gone(By.res("screen-permission")), PATIENCE)
+    }
+}

@@ -7,7 +7,7 @@ Olda's personal Android calendar, the companion of his task app (`oldrichfrydryc
 - Work through the plan task by task, in order. Don't start a later phase's work early.
 
 ## Fixed choices
-- Kotlin, Jetpack Compose, Material 3 from the stable Compose BOM, Gradle Kotlin DSL, one `app` module.
+- Kotlin, Jetpack Compose, Material 3 from the stable Compose BOM, Gradle Kotlin DSL, one `app` module — plus `:baselineprofile`, a test-only module whose single job is generating the baseline profile. Olda bent the one-module rule for it on 29 November. Nothing of it ships in the APK and nothing else may join it: no design-system module, no build-logic, no convention plugins.
 - App id and package `cz.olda.doday`, app name "Do-day", minimum SDK 29.
 - Look: Option 2 "Soft" from `docs/design.md` → Look. Nunito, bundled. No dynamic colour.
 - Code identifiers in English; user-facing text only in `res/values/strings.xml` (Czech).

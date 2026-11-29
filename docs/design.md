@@ -409,6 +409,46 @@ week planned in under five minutes.
   fixed something real and none of them was this; what found it was logging the numbers on the
   phone rather than reasoning about the code.
 
+## Carried out of Phase 7
+
+Being built on 29 November, to the design in
+`docs/superpowers/specs/2026-11-29-phase-7-polish-design.md`.
+
+- **The baseline profile earned its module.** The risk the spec wrote a rule for did not happen:
+  `androidx.baselineprofile` 1.5.0 configures on AGP 9.5.2 without complaint, so the test-only
+  `:baselineprofile` module stands and `CLAUDE.md` records the bend. Measured on the phone,
+  release build, first run after install, before and after:
+
+  | | Before | After |
+  | --- | --- | --- |
+  | Compilation at install | `status=verify` | `status=speed-profile`, `reason=install-dm` |
+  | Cold start, median of five | 246 ms | **218 ms** |
+  | First Agenda scroll | 294 frames, 15 janky (5.1 %) | 306 frames, 11 janky (3.6 %) |
+  | Worst frame in that scroll (99th) | 93 ms | **26 ms** |
+
+  The start was never the problem; the 93 ms frame was, and it is gone. That frame is the hitch
+  the roadmap's "no stutter on first start" was about, so the number to keep an eye on in later
+  phases is the 99th percentile, not the start.
+
+- **The profile has to be installed with its `.dm` beside the APK.** `adb install -r app-release.apk`
+  on its own leaves `status=verify` and buys nothing: the profile ships inside the APK, but plain
+  `adb install` does not act on it. Gradle's `installRelease` passes the `.dm` and so gets
+  `install-dm`. To have the permission granted *and* the profile applied in one go:
+  `adb install-multiple -r -g base.apk base.dm`, with the `.dm` from
+  `app/build/intermediates/dex_metadata_directory/release/compileReleaseArtProfile/0/`.
+
+- **Test tags now reach UiAutomator**, through one `testTagsAsResourceId` on the shell in
+  `MainActivity`. The generator's journey had no other way to find a tab: it runs from another
+  module, so it cannot read a Czech string from `strings.xml`, and clicking by coordinates would
+  be a journey that silently stops matching the app. In Compose 1.13 the import is
+  `androidx.compose.ui.semantics.testTagsAsResourceId`, not the `ui.platform` one every older
+  example shows.
+
+- **The profile covers what it was collected for, and not the widget.** 94 of its lines are
+  Agenda's own classes, 104 Týden's, 53 Plán's — and none the widget's or Měsíc's, which is
+  correct: a home-screen widget is not on the path of a cold start, and Měsíc is not a screen a
+  first minute with Do-day reaches. If Měsíc ever becomes one, the journey is where to add it.
+
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.

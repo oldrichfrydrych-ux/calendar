@@ -1,6 +1,6 @@
 package cz.olda.doday.ui.icon
 
-import java.text.Normalizer
+import cz.olda.doday.ui.format.folded
 
 /** What an event turned out to be about, as far as its own title says. */
 enum class EventIcon { SPORT, BIRTHDAY, MUSIC, STUDY, MONEY, WORK, TRAVEL, FOOD, HEALTH, CALL, PHOTO, HOME, MEETING }
@@ -16,7 +16,7 @@ enum class EventIcon { SPORT, BIRTHDAY, MUSIC, STUDY, MONEY, WORK, TRAVEL, FOOD,
  * table wins, which keeps an event's icon the same wherever it is drawn.
  */
 fun iconFor(title: String): EventIcon? {
-    val haystack = title.fold()
+    val haystack = title.folded()
     return keywords.firstOrNull { (word, _) -> word in haystack }?.second
 }
 
@@ -80,9 +80,3 @@ private val keywords: List<Pair<String, EventIcon>> = listOf(
     "projekt" to EventIcon.WORK,
     "deadline" to EventIcon.WORK,
 )
-
-/** Lower case with the accents taken off, so one keyword covers every way of writing it. */
-private fun String.fold(): String =
-    Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "")
-
-private val ACCENTS = Regex("\\p{Mn}+")

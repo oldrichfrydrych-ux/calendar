@@ -1,6 +1,6 @@
 package cz.olda.doday.ui.quickadd
 
-import java.text.Normalizer
+import cz.olda.doday.ui.format.folded
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -51,7 +51,7 @@ fun parseQuickAdd(
     prefill: LocalDateTime,
     ignore: List<IntRange> = emptyList(),
 ): QuickAdd {
-    val folded = text.fold()
+    val folded = text.folded()
     val claimed = mutableListOf<Claim>()
 
     // Order matters where two patterns could read the same characters: a date's "3.12." must be
@@ -242,15 +242,3 @@ private fun String.without(spans: List<QuickAddSpan>): String {
     forEachIndexed { index, c -> if (spans.none { index in it.range }) kept.append(c) }
     return kept.toString().replace(Regex("\\s+"), " ").trim()
 }
-
-/**
- * Accents stripped and folded to lower case, so "Zítra", "zitra" and "ZÍTRA" are one word.
- *
- * Folding keeps the string the same length — `Normalizer` with the combining marks removed only
- * drops characters that were not there before — so a span found in the folded text points at the
- * same characters in what Olda typed. `ui/icon/EventIcon.kt` folds the same way.
- */
-private fun String.fold(): String =
-    Normalizer.normalize(this, Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "")
-        .lowercase()

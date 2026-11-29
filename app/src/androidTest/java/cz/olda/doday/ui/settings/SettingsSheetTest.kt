@@ -265,4 +265,32 @@ class SettingsSheetTest {
 
         assertEquals(false, settings.current.eventNotifications)
     }
+
+    /**
+     * Where Plán writes, changeable after the first drop has already asked once.
+     *
+     * The list is only calendars Do-day shows and can write to: a thing planned into one the
+     * app cannot read would never appear on the grid he dropped it onto.
+     */
+    @Test fun thePlanCalendarCanBeChosen() {
+        openSheet()
+
+        rule.onNodeWithTag("settings-plan-calendar").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-plan-calendar-$mine").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        assertEquals(mine, settings.current.planCalendarId)
+    }
+
+    /** A calendar Do-day does not show, or cannot write to, is not somewhere Plán may write. */
+    @Test fun thePlanCalendarListLeavesOutWhatCannotTakeIt() {
+        openSheet()
+
+        rule.onNodeWithTag("settings-plan-calendar").performScrollTo().performClick()
+        rule.waitForIdle()
+
+        // Read-only on this phone, so nothing can be written into it.
+        rule.onNodeWithTag("settings-plan-calendar-$holidays").assertDoesNotExist()
+    }
 }

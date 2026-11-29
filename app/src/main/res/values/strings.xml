@@ -74,6 +74,10 @@
     <string name="plan_chip_count_one">%1$d z %2$d</string>
     <string name="plan_chip_count_few">%1$d ze %2$d</string>
     <string name="plan_chip_count_many">%1$d ze %2$d</string>
+    <string name="plan_calendar_title">Kam Plán ukládá</string>
+    <string name="settings_plan_calendar">Kam Plán ukládá</string>
+    <string name="settings_plan_calendar_none">Zeptat se</string>
+    <string name="plan_done">Naplánováno</string>
     <string name="plan_back">Předchozí den</string>
     <string name="plan_forward">Další den</string>
 

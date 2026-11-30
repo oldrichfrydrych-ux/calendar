@@ -89,6 +89,8 @@ Every animation has one job: show where something came from and where it went. M
 | Move | anything changing place or size: view switches, items moving, sheets | `spring(dampingRatio = 0.9f, stiffness = 400f)`, about 300 ms |
 | Playful | things landing: a dropped Inbox item, a ticked task, an accepted suggestion | `spring(dampingRatio = 0.65f, stiffness = 400f)`, one small overshoot |
 
+These three are Material 3 Expressive's motion system in all but name — springs by damping and stiffness, not durations — and they land close to its own tokens: Quick against the effects default (1.0 / 1600), Move against the *expressive* spatial default (0.8 / 380), Playful in the bouncy register nothing in the standard scheme reaches. They stay as they are, because they were tuned on Olda's phone and his numbers win. What Material's own components use is a separate thing and is set with them: `DoDayTheme` passes `motionScheme = MotionScheme.expressive()`, without which the Switch, the radio buttons and the time picker move on the standard scheme — stiffer, and with no overshoot anywhere — while everything around them does not.
+
 **Every transition**
 
 | Moment | What you see | Built with |
@@ -499,6 +501,27 @@ invisible at full speed and obvious at 66 ms.
   key now carries the surface it is drawn on (`EventSurface`: Agenda, Den, Měsíc, or nowhere for
   a detail opened from a notification), and the detail route carries the surface it was opened
   from, so a row still grows into the detail it opened and pairs with nothing else.
+
+## Checked against M3 Expressive, 30 November
+
+Olda asked whether the motion follows Material 3 Expressive. Compared against the tokens
+themselves — `ExpressiveMotionTokens.kt` and `StandardMotionTokens.kt` in androidx — rather than
+against anyone's summary of them.
+
+- **In substance, yes.** The app is spring-driven throughout: every `animate*AsState`, every
+  enter and exit in the whole of `app/src/main` names Quick, Move or Playful, and there is no
+  `tween`, no `durationMillis` and no animation left on a Compose default anywhere. That move
+  from durations to springs is the whole of what M3 Expressive changed about motion.
+- **The components were the exception, and now are not.** See the note under the springs table.
+  One argument, and the one part of the app not written here stops moving in a different hand.
+- **Two deviations stand, knowingly.** Quick carries the Plán chip under the finger and its lift,
+  which by M3's letter is spatial motion on an effects spring — but a soft spring there means a
+  ghost that chases the finger instead of sitting under it, and the finger is the point. And
+  there is no slow register: three springs, where Material has six. A calendar on a phone has
+  nothing that wants two hundred stiffness.
+- **One thing the Motion table promises and the app does not do.** "List changes · rows that
+  appear, disappear or move slide into place · `Modifier.animateItem()`" — `animateItem` is used
+  nowhere, so Agenda's list jumps when it changes. Not an M3 question; found while looking.
 
 ## Open questions
 

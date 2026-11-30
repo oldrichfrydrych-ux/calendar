@@ -2,6 +2,7 @@ package cz.olda.doday.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -39,6 +40,14 @@ fun DoDayTheme(
     ) {
         MaterialTheme(
             colorScheme = colors.toColorScheme(darkTheme),
+            // The components we did not write — the Switch, the radio buttons, the time
+            // picker, the ripple — read their springs from here, and the default is Material's
+            // standard scheme: stiffer than anything in `ui/motion/Motion.kt` and with no
+            // overshoot at all. Do-day's own three springs are in the expressive register
+            // (Move is 0.9/400 against expressive's 0.8/380; standard's nearest is 0.9/700),
+            // so without this one argument the borrowed parts moved in a different hand from
+            // everything around them.
+            motionScheme = MotionScheme.expressive(),
             typography = DoDayTypography,
             shapes = DoDayShapes,
             content = content,

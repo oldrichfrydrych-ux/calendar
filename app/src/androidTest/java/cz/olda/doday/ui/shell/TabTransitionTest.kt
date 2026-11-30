@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.shell
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
@@ -125,8 +126,11 @@ class TabTransitionTest {
             (bounds.left + (bounds.right - bounds.left) * 0.75f).roundToPx() to
                 (bounds.top + (bounds.bottom - bounds.top) / 2).roundToPx()
         }
-        val capsule = rule.onRoot().captureToImage().toPixelMap()[sample.first, sample.second]
-        val before = count(capsule)
+        // One capture for both questions: a screen of this phone is fourteen megabytes of
+        // bitmap, and a suite that takes more of them than it needs runs the process out.
+        val screen = rule.onRoot().captureToImage().toPixelMap()
+        val capsule = screen[sample.first, sample.second]
+        val before = count(capsule, screen)
         assertTrue("no capsule to lose: only $before pixels of $capsule", before > 2_000)
 
         midChange()
@@ -140,8 +144,10 @@ class TabTransitionTest {
     }
 
     /** How much of the screen is painted in [colour], sampled on a grid to keep it quick. */
-    private fun count(colour: Color): Int {
-        val pixels = rule.onRoot().captureToImage().toPixelMap()
+    private fun count(
+        colour: Color,
+        pixels: PixelMap = rule.onRoot().captureToImage().toPixelMap(),
+    ): Int {
         var found = 0
         var y = 0
         while (y < pixels.height) {

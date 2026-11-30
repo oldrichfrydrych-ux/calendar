@@ -24,6 +24,7 @@ import cz.olda.doday.data.Goal
 import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.inbox.noRoomLeftInThePeriod
 import cz.olda.doday.ui.inbox.slots
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
@@ -31,6 +32,7 @@ import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -119,11 +121,18 @@ class GhostTest {
      * The day the suggester really picks, worked out with the same pure function the screen
      * reads, and then walked to. Den opens on today and the slot can be any day in the goals
      * period, which depends on the hour the test runs at.
+     *
+     * On the last evening of that period there is no day left to pick, and then there is
+     * nothing here to look at: see [noRoomLeftInThePeriod]. An empty answer at any other hour
+     * is a fault and still stops the run.
      */
     private fun suggestedDay(events: List<EventInstance>, goals: List<Goal>): LocalDate {
         val choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK)))
-        val at = slots(goals, { 0 }, events, choices, LocalDateTime.now(), FreeWindow.Default)
-        return at["g1"]?.toLocalDate() ?: error("the suggester offered nothing to test with")
+        val now = LocalDateTime.now()
+        val at = slots(goals, { 0 }, events, choices, now, FreeWindow.Default)
+        at["g1"]?.let { return it.toLocalDate() }
+        assumeFalse("the gym has no day left in its period to be suggested in", noRoomLeftInThePeriod(gym, now))
+        error("the suggester offered nothing to test with")
     }
 
     private fun walkToTheSuggestedDay(events: List<EventInstance>, goals: List<Goal>): LocalDate {

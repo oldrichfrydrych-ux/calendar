@@ -19,6 +19,7 @@ import cz.olda.doday.data.Goal
 import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.inbox.noRoomLeftInThePeriod
 import cz.olda.doday.ui.inbox.slots
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
@@ -26,6 +27,7 @@ import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,10 +93,25 @@ class AgendaGhostTest {
         rule.waitForIdle()
     }
 
-    /** Where the suggester really put it, read with the same pure function the screen reads. */
-    private fun suggested(events: List<EventInstance>, goals: List<Goal> = listOf(gym)) =
-        slots(goals, { 0 }, events, choices, LocalDateTime.now(), FreeWindow.Default)["g1"]
-            ?: error("the suggester offered nothing to test with")
+    /**
+     * Where the suggester really put it, read with the same pure function the screen reads.
+     *
+     * It can honestly have nothing to offer, and then there is nothing here to look at. The gym
+     * is a month goal, so on the last day of a month its period is this one day — and once the
+     * clock is within its ninety minutes of the free window's end, that day is spent. That is
+     * the calendar and the hour, not the screen, so the test steps aside. An empty answer at
+     * any other moment is a fault in the suggester and still stops the run.
+     */
+    private fun suggested(
+        events: List<EventInstance>,
+        goals: List<Goal> = listOf(gym),
+    ): LocalDateTime {
+        val now = LocalDateTime.now()
+        val at = slots(goals, { 0 }, events, choices, now, FreeWindow.Default)["g1"]
+        if (at != null) return at
+        assumeFalse("the gym has no day left in its period to be suggested in", noRoomLeftInThePeriod(gym, now))
+        error("the suggester offered nothing to test with")
+    }
 
     @Test fun aSuggestionAppearsInItsDay() {
         shell(emptyList())
@@ -143,6 +160,8 @@ class AgendaGhostTest {
 
     @Test fun dismissingItTakesItAway() {
         shell(emptyList())
+        // Asked for its own sake: there is no row to dismiss when there is nothing to suggest.
+        suggested(emptyList())
 
         rule.onNodeWithTag("agenda-ghost-dismiss-g1", useUnmergedTree = true)
             .performScrollTo().performClick()

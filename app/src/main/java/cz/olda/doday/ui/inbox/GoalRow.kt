@@ -42,6 +42,7 @@ import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.format.czechCount
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.layout.ThumbTarget
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -111,17 +112,20 @@ fun GoalRow(
 
             when {
                 met -> Unit
-                slot != null -> Text(
-                    text = slot.saying(),
-                    style = DoDayType.timeSmall,
-                    color = colors.accentText,
-                    modifier = Modifier
-                        .testTag("goal-slot-${goal.id}")
-                        .clip(DoDayShape.chip)
-                        .background(colors.accentSoft)
-                        .clickable(role = Role.Button) { onAccept(slot) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+                slot != null -> ThumbTarget(
+                    tag = "goal-slot-${goal.id}",
+                    onClick = { onAccept(slot) },
+                ) {
+                    Text(
+                        text = slot.saying(),
+                        style = DoDayType.timeSmall,
+                        color = colors.accentText,
+                        modifier = Modifier
+                            .clip(DoDayShape.chip)
+                            .background(colors.accentSoft)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
 
                 else -> Text(
                     text = stringResource(R.string.inbox_no_slot, stringResource(goal.saying())),
@@ -253,16 +257,16 @@ private fun Ring(done: Int, target: Int) {
 @Composable
 private fun Word(text: String, tag: String, onClick: () -> Unit) {
     val colors = LocalDoDayColors.current
-    Text(
-        text = text,
-        style = DoDayType.small,
-        color = colors.textSecondary,
-        modifier = Modifier
-            .testTag(tag)
-            .clip(DoDayShape.chip)
-            .background(Color.Transparent)
-            .border(1.dp, colors.hairline, DoDayShape.chip)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+    ThumbTarget(tag = tag, onClick = onClick) {
+        Text(
+            text = text,
+            style = DoDayType.small,
+            color = colors.textSecondary,
+            modifier = Modifier
+                .clip(DoDayShape.chip)
+                .background(Color.Transparent)
+                .border(1.dp, colors.hairline, DoDayShape.chip)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
 }

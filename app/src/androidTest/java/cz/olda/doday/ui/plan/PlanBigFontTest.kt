@@ -131,16 +131,28 @@ class PlanBigFontTest {
         )
     }
 
-    /** A phone set to smaller text is not a reason to draw smaller hours. */
-    @Test fun aSmallerFontDoesNotShrinkTheHours() {
+    /**
+     * A phone set to smaller text gets smaller words and the same hours.
+     *
+     * The hours are the space divided by the window, which no text size touches. The labels are
+     * his setting, capped — and a cap that grew a small setting back up to 1 would make this the
+     * one screen in Do-day that ignored it.
+     */
+    @Test fun aSmallerFontKeepsTheHoursAndShrinksTheWords() {
         val turnTo = screen(fontScale = 1f)
         val normal = hourHeight()
+        val normalLabel = label(6).let { it.bottom - it.top }
 
         turnTo(0.85f)
 
         assertTrue(
             "normal font gave " + normal + " and a small one " + hourHeight(),
             (normal - hourHeight()).value.let { it > -1f && it < 1f },
+        )
+        val smallLabel = label(6).let { it.bottom - it.top }
+        assertTrue(
+            "the label was " + normalLabel + " and is " + smallLabel,
+            smallLabel < normalLabel,
         )
     }
 

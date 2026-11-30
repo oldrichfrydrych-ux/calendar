@@ -190,4 +190,20 @@ class PlanGapsTest {
     @Test fun firstFitTakesAStretchExactlyAsLongAsTheThing() {
         assertEquals(360, firstFit(listOf(PlanGap(360, 450)), 90))
     }
+
+    /**
+     * On today a stretch starts at the clock, and nobody plans anything for 14:07.
+     *
+     * The drop has the quarter-hour snap under the finger; a tap has no finger to snap, so it
+     * rounds up to the next quarter itself. Up and not down, because down is a minute that has
+     * already gone.
+     */
+    @Test fun firstFitRoundsUpToTheQuarterItCanStartOn() {
+        assertEquals(855, firstFit(listOf(PlanGap(847, 1320)), 60))
+    }
+
+    /** Unless rounding up would push it past the end, in which case the exact start fits. */
+    @Test fun firstFitKeepsTheExactStartWhenRoundingUpWouldNotFit() {
+        assertEquals(847, firstFit(listOf(PlanGap(847, 907)), 60))
+    }
 }

@@ -426,11 +426,22 @@ Being built on 29 November, to the design in
   emptying the store a long-press drag or nothing. A tap now plans the thing in the earliest free
   stretch that can hold it, through the same writer the drag ends in.
 - **Forty-eight dp is reserved, not painted.** `ui/layout/touchTarget()` grows the box that
-  answers a finger and leaves the drawn circle alone: Plán's arrows were 40 dp, Agenda's settings
-  and the detail screen's back 44, the ghosts' accept and dismiss 24 and 28. The resize handle is
-  the one that cannot have all 48 — it lives inside a clipped capsule, and taking the whole of a
-  short one would swallow the long press that moves the event — so it takes up to half the capsule
-  and the editor remains the way to change a short event.
+  answers a finger; `ThumbTarget` is that box with the tap and the test tag on it, for the six
+  controls that paint themselves and so cannot share a chain with the reservation. Plán's arrows
+  were 40 dp, Agenda's settings and the detail screen's back 44, the ghosts' accept and dismiss 24
+  and 28, the Inbox's slot chip and its words 29, Nastavení's *Rutina* chip 25 and its colour
+  swatches 28, the detail screen's two words 40. The drawn sizes are all unchanged, and a device
+  test reads both the room and the paint so that cannot quietly stop being true — it was not true
+  for a few hours: four of the first nine applications replaced a `size` instead of nesting inside
+  it, which grew two circles by 4 dp and two chevrons from a 24 dp vector to 32, because an `Icon`
+  scales its glyph to the room it is given.
+- **The resize handle takes a third of its capsule, not half.** It lives inside a clipped capsule,
+  so its hit area can only grow inwards, and half put its top edge exactly on the middle of a
+  ninety-minute event — a drag from the middle resized instead of moving, and ninety minutes came
+  out a hundred and ninety-five. A third keeps the centre on the move side for any capsule, and it
+  never goes below the 14 dp strip it has been since Phase 3. A capsule too short to spare a third
+  keeps that strip, which covers its own middle as it always did; the editor is how a short event's
+  end gets changed.
 
 - **The baseline profile earned its module.** The risk the spec wrote a rule for did not happen:
   `androidx.baselineprofile` 1.5.0 configures on AGP 9.5.2 without complaint, so the test-only

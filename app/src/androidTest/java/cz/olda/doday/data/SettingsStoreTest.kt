@@ -117,4 +117,33 @@ class SettingsStoreTest {
         assertTrue("the day ended before it began: $read", read.end > read.start)
         assertTrue("a $read day", read.minutes >= 120)
     }
+
+    /**
+     * A change the home screen draws reaches it; one it cannot see does not.
+     *
+     * The predicate has its own unit tests. What this pins is **the call** — the thing that was
+     * missing before Phase 7, when nothing in the app ever redrew the widget and a dark-mode
+     * change left the home screen on yesterday's answer until midnight. A call nothing can see
+     * is a call nobody notices has stopped happening.
+     */
+    @Test fun aDarkModeChangePokesTheWidget() = runBlocking {
+        var pokes = 0
+        val store = SettingsStore(context) { pokes++ }
+
+        store.update { it.copy(theme = ThemeSettings(darkMode = DarkMode.DARK)) }
+
+        assertEquals("the home screen was not told", 1, pokes)
+    }
+
+    @Test fun aChangeTheWidgetCannotSeeDoesNotPokeIt() = runBlocking {
+        var pokes = 0
+        val store = SettingsStore(context) { pokes++ }
+        // Somewhere other than the default, so the write is a real change.
+        store.update { it.copy(freeWindow = freeWindowOf(6, 22)) }
+        pokes = 0
+
+        store.update { it.copy(freeWindow = freeWindowOf(7, 21)) }
+
+        assertEquals("the widget was redrawn for something it cannot draw", 0, pokes)
+    }
 }

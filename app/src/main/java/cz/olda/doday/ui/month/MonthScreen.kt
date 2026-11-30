@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.month
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.agenda.EventRow
 import cz.olda.doday.ui.calendar.CalendarStore
@@ -256,25 +256,32 @@ private fun MonthHeader(
                 color = colors.textSecondary,
             )
         }
-        Arrow(Icons.Rounded.ChevronLeft, R.string.month_previous, onBack)
-        Arrow(Icons.Rounded.ChevronRight, R.string.month_next, onForward)
+        Arrow(Icons.Rounded.ChevronLeft, R.string.month_previous, "month-back", onBack)
+        Arrow(Icons.Rounded.ChevronRight, R.string.month_next, "month-forward", onForward)
     }
 }
 
 @Composable
-private fun Arrow(icon: ImageVector, description: Int, onClick: () -> Unit) {
+private fun Arrow(icon: ImageVector, description: Int, tag: String, onClick: () -> Unit) {
     val colors = LocalDoDayColors.current
-    Icon(
-        imageVector = icon,
-        contentDescription = stringResource(description),
-        tint = colors.textSecondary,
+    // The room is a thumb wide; the chevron stays the 24 dp vector it is drawn as. An `Icon`
+    // handed 48 dp of room scales its glyph to fill it — a third larger, which is the paint
+    // changing to buy the room, and that is the spec's own anti-goal.
+    Box(
         modifier = Modifier
-            // Forty dp before Phase 7. Only the room grows; the chevron keeps its size.
+            .testTag(tag)
             .touchTarget()
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(8.dp),
-    )
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = stringResource(description),
+            tint = colors.textSecondary,
+            modifier = Modifier.testTag("$tag-face").size(24.dp),
+        )
+    }
 }
 
 /** The weekday letters over the columns, so a cell's place reads as a weekday. */

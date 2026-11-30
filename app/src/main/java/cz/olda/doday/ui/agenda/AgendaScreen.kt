@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
@@ -160,18 +159,28 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.settings_title)
     Box(
         modifier = modifier
-            .touchTarget()
             .testTag("agenda-settings")
+            // Reserved outside the circle, never instead of it: the circle is 44 dp of paint and
+            // stays 44, and only the box that answers a finger is a thumb wide.
+            .touchTarget()
             .clip(CircleShape)
-            .background(colors.background)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Settings,
-            contentDescription = description,
-            tint = colors.textSecondary,
-        )
+        Box(
+            modifier = Modifier
+                .testTag("agenda-settings-face")
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(colors.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Settings,
+                contentDescription = description,
+                tint = colors.textSecondary,
+            )
+        }
     }
 }
 

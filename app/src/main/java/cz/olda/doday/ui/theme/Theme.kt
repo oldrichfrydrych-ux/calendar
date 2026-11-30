@@ -21,19 +21,6 @@ val LocalDoDayColors = staticCompositionLocalOf { LightColors }
 val LocalDoDayDarkTheme = staticCompositionLocalOf { false }
 
 /**
- * Whether to draw the dark palette: what Olda picked, or what the phone says when he picked
- * Systém.
- *
- * Pure, and kept apart from [DoDayTheme] so the rule can be read and tested without a phone in
- * either state — this is the one setting whose effect is the whole screen.
- */
-fun darkTheme(mode: DarkMode, systemDark: Boolean): Boolean = when (mode) {
-    DarkMode.SYSTEM -> systemDark
-    DarkMode.LIGHT -> false
-    DarkMode.DARK -> true
-}
-
-/**
  * Do-day's theme: the Option 2 colours, Nunito and the soft shapes.
  *
  * No dynamic colour, deliberately. The seven calendar colours have to stay recognisable and to

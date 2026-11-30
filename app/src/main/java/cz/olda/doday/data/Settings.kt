@@ -65,7 +65,17 @@ enum class DarkMode { SYSTEM, LIGHT, DARK }
  */
 internal val Context.store: DataStore<Preferences> by preferencesDataStore("calendar_settings")
 
-class SettingsStore(private val context: Context) : SettingsSource {
+class SettingsStore(
+    private val context: Context,
+    /**
+     * What to poke when a change is one the home screen draws.
+     *
+     * A parameter rather than a straight call so a test can watch it fire: the thing that was
+     * missing before Phase 7 was not the predicate but *the call*, and a call nothing can see is
+     * a call nobody notices has stopped happening.
+     */
+    private val refreshWidget: (Context) -> Unit = MonthWidgetProvider::refresh,
+) : SettingsSource {
     private object K {
         val dark = stringPreferencesKey("dark_mode")
         /** Minutes from midnight, so the stored pair cannot carry a half-hour the picker refuses. */
@@ -156,7 +166,7 @@ class SettingsStore(private val context: Context) : SettingsSource {
      */
     private fun pokeTheWidget(before: CalendarSettings?, after: CalendarSettings?) {
         if (before == null || after == null) return
-        if (widgetNeedsRefresh(before, after)) MonthWidgetProvider.refresh(context)
+        if (widgetNeedsRefresh(before, after)) refreshWidget(context)
     }
 
     private fun MutablePreferences.write(s: CalendarSettings) {

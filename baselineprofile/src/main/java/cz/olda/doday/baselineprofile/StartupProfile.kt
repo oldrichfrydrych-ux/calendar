@@ -39,8 +39,8 @@ class StartupProfile {
         startActivityAndWait()
         grantTheCalendar()
 
-        device.wait(Until.hasObject(By.res("screen-AGENDA")), PATIENCE)
-        device.findObject(By.res("screen-AGENDA"))?.apply {
+        waitFor("screen-AGENDA")
+        find("screen-AGENDA").apply {
             // Keep the fling off the edges, where the system's own gestures live.
             setGestureMargin(device.displayWidth / 5)
             fling(Direction.DOWN)
@@ -48,7 +48,7 @@ class StartupProfile {
         }
 
         open("tab-CALENDAR", "screen-CALENDAR")
-        open("level-TYDEN", "screen-CALENDAR")
+        open("level-TYDEN", "screen-week")
         open("level-DEN", "screen-CALENDAR")
         open("tab-PLAN", "screen-PLAN")
         open("tab-AGENDA", "screen-AGENDA")
@@ -56,10 +56,28 @@ class StartupProfile {
 
     /** Tap something by its tag and wait for what it opens, by its tag. */
     private fun MacrobenchmarkScope.open(tap: String, wait: String) {
-        device.wait(Until.hasObject(By.res(tap)), PATIENCE)
-        device.findObject(By.res(tap))?.click()
-        device.wait(Until.hasObject(By.res(wait)), PATIENCE)
+        waitFor(tap)
+        find(tap).click()
+        waitFor(wait)
     }
+
+    /**
+     * Everything here insists, and that is the point.
+     *
+     * A safe call is what makes this kind of test lie: rename a tag in a later phase and every
+     * `?.click()` becomes a no-op, the run still reports BUILD SUCCESSFUL, and what gets written
+     * is a profile of whatever screen the app happened to be on. The spec's anti-goal is a
+     * profile that is right for a week and wrong silently afterwards; a journey that cannot fail
+     * is that same failure moved one floor up. So a missing tag is a red build.
+     */
+    private fun MacrobenchmarkScope.waitFor(tag: String) {
+        check(device.wait(Until.hasObject(By.res(tag)), PATIENCE)) {
+            "waited $PATIENCE ms for '$tag' and it never came — has the tag been renamed?"
+        }
+    }
+
+    private fun MacrobenchmarkScope.find(tag: String) =
+        requireNotNull(device.findObject(By.res(tag))) { "no '$tag' on screen" }
 
     /**
      * Get past the permission gate, or return at once if it is not up.
@@ -71,7 +89,7 @@ class StartupProfile {
      */
     private fun MacrobenchmarkScope.grantTheCalendar() {
         if (!device.wait(Until.hasObject(By.res("permission-button")), PATIENCE)) return
-        device.findObject(By.res("permission-button"))?.click()
+        find("permission-button").click()
         val allow = device.wait(
             Until.findObject(By.res(Pattern.compile(".*:id/permission_allow_button"))),
             PATIENCE,
@@ -79,7 +97,11 @@ class StartupProfile {
             Until.findObject(By.text(Pattern.compile("Povolit|Allow.*", Pattern.CASE_INSENSITIVE))),
             PATIENCE,
         )
-        allow?.click()
-        device.wait(Until.gone(By.res("screen-permission")), PATIENCE)
+        // Insisted on: the gate was up, so something has to let us past it. Android's own dialog
+        // is the system's to name, which is why it is matched two ways before we give up.
+        requireNotNull(allow) { "the gate was up and Android's allow button was not found" }.click()
+        check(device.wait(Until.gone(By.res("screen-permission")), PATIENCE)) {
+            "the gate is still up after allowing"
+        }
     }
 }

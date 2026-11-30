@@ -68,6 +68,8 @@ class PlanDragTest {
         }
     }
 
+    private lateinit var writer: FakeEventWriter
+
     private var ids = 0L
 
     private fun event(day: LocalDate, from: LocalTime, to: LocalTime) = EventInstance(
@@ -94,13 +96,14 @@ class PlanDragTest {
         goTomorrow: Boolean = true,
     ): Ticks {
         val ticks = Ticks()
+        writer = FakeEventWriter()
         rule.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides ticks) {
                 DoDayTheme {
                     DoDayApp(
                         permission = CalendarPermissionState(granted = true, request = {}),
                         store = CalendarStore(FakeEventSource(events, listOf(mine))),
-                        writer = FakeEventWriter(),
+                        writer = writer,
                         choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
                         inbox = FakeInbox(items),
                         // Its own settings: without them these read the phone's real store,
@@ -226,6 +229,9 @@ class PlanDragTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("plan-ghost").assertDoesNotExist()
+        // And wrote nothing. The chip is clickable since Phase 7, and the carry sits inside
+        // that clickable: a long press released in place must not arrive as a tap.
+        assertEquals(0, writer.saved.size)
     }
 
     /** A quick-add line can capture "na 20 h". It must light nothing up, not refuse on release. */

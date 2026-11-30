@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.format.DayFormats

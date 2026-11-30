@@ -33,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.fadeWithScreen
 import cz.olda.doday.ui.motion.sharedEvent
+import cz.olda.doday.ui.layout.ThumbTarget
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -150,29 +150,31 @@ fun EventDetailScreen(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             // The sheet grows out of this button, the way it grows out of +.
-                            Text(
-                                text = stringResource(R.string.detail_edit),
-                                style = DoDayType.body,
-                                color = colors.accentText,
-                                modifier = Modifier
-                                    .testTag("detail-edit")
-                                    .clip(DoDayShape.chip)
-                                    .background(colors.accentSoft)
-                                    .clickable(role = Role.Button) { onEdit() }
-                                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                            )
+                            ThumbTarget(tag = "detail-edit", onClick = { onEdit() }) {
+                                Text(
+                                    text = stringResource(R.string.detail_edit),
+                                    style = DoDayType.body,
+                                    color = colors.accentText,
+                                    modifier = Modifier
+                                        .clip(DoDayShape.chip)
+                                        .background(colors.accentSoft)
+                                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                                )
+                            }
                             // Beside the edit, never on its own: a delete with no edit next to
                             // it is a trap, which is why both waited for this phase.
-                            Text(
-                                text = stringResource(R.string.detail_delete),
-                                style = DoDayType.body,
-                                color = colors.textSecondary,
-                                modifier = Modifier
-                                    .testTag("detail-delete")
-                                    .clip(DoDayShape.chip)
-                                    .clickable(role = Role.Button) { onDelete(event.recurring) }
-                                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                            )
+                            ThumbTarget(
+                                tag = "detail-delete",
+                                onClick = { onDelete(event.recurring) },
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.detail_delete),
+                                    style = DoDayType.body,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier
+                                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -199,17 +201,25 @@ private fun Field(label: String, value: String) {
 private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalDoDayColors.current
     val description = stringResource(R.string.back)
-    Row(
+    Box(
         modifier = modifier
+            .testTag("detail-back")
+            // Outside the circle, not instead of it: 44 dp of paint in 48 dp of room.
             .touchTarget()
             .clip(CircleShape)
-            .background(colors.background)
-            .clickable(role = Role.Button, onClick = onBack)
-            .testTag("detail-back"),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
+            .clickable(role = Role.Button, onClick = onBack),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = description, tint = colors.text)
+        Box(
+            modifier = Modifier
+                .testTag("detail-back-face")
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(colors.background),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = description, tint = colors.text)
+        }
     }
 }
 

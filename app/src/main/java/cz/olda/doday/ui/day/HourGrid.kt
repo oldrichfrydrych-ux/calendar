@@ -217,7 +217,7 @@ fun HourGrid(
                                     day.toEpochDay(),
                                 ),
                             )
-                            .clip(DoDayShape.capsule(HourHeight * (minutes / 60f)))
+                            .clip(DoDayShape.capsule(capsuleHeight))
                             .background(color.capsule(dark))
                             .clickable { onOpenEvent(placed.instance, day) }
                             // Picking the event up. Beside the tap rather than instead of it,

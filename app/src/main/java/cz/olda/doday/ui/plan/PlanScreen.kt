@@ -40,7 +40,6 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.layoutDay
 import cz.olda.doday.ui.format.DayFormats

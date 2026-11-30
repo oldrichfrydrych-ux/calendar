@@ -4,6 +4,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.isAway
+import cz.olda.doday.ui.day.SNAP_MINUTES
 import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.inbox.gaps
 import java.time.LocalDate
@@ -56,8 +57,14 @@ fun holds(gap: PlanGap, lengthMinutes: Int): Boolean = gap.minutes >= lengthMinu
  * cleverer would be the app rearranging a week he never asked it to read. Exactly here is what
  * the drag is for, and [dropAt] is how that one answers.
  */
-fun firstFit(gaps: List<PlanGap>, lengthMinutes: Int): Int? =
-    gaps.firstOrNull { holds(it, lengthMinutes) }?.startMinute
+fun firstFit(gaps: List<PlanGap>, lengthMinutes: Int): Int? {
+    val gap = gaps.firstOrNull { holds(it, lengthMinutes) } ?: return null
+    // Rounded up to the next quarter, because on today a stretch starts at the clock and nobody
+    // plans anything for 14:07. Up rather than down: down is a minute that has already gone. The
+    // drag gets this for free from the snap under the finger; a tap has no finger to snap.
+    val tidy = ((gap.startMinute + SNAP_MINUTES - 1) / SNAP_MINUTES) * SNAP_MINUTES
+    return tidy.takeIf { it + lengthMinutes <= gap.endMinute } ?: gap.startMinute
+}
 
 /**
  * The minute a thing dropped on the raw [minute] would start at, or null when nothing can.

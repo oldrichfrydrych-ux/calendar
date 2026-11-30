@@ -36,6 +36,7 @@ import cz.olda.doday.R
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.nearestColor
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.layout.ThumbTarget
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -101,16 +102,15 @@ fun CalendarRow(
                 RoutineChip(on = routine, onClick = onToggleRoutine, calendarId = calendar.id)
             }
 
-            Swatch(
-                // A calendar Do-day does not show has no colour yet, so the swatch previews the
-                // one it would get, faint — not a confident green that means nothing.
-                color = (color ?: nearestColor(calendar.color)).capsule(dark)
-                    .copy(alpha = if (shown) 1f else 0.3f),
-                selected = false,
-                modifier = Modifier
-                    .testTag("calendar-color-${calendar.id}")
-                    .clickable(role = Role.Button, onClick = onExpand),
-            )
+            ThumbTarget(tag = "calendar-color-${calendar.id}", onClick = onExpand) {
+                Swatch(
+                    // A calendar Do-day does not show has no colour yet, so the swatch previews
+                    // the one it would get, faint — not a confident green that means nothing.
+                    color = (color ?: nearestColor(calendar.color)).capsule(dark)
+                        .copy(alpha = if (shown) 1f else 0.3f),
+                    selected = false,
+                )
+            }
         }
 
         AnimatedVisibility(
@@ -123,13 +123,12 @@ fun CalendarRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 for (choice in CalendarColor.entries) {
-                    Swatch(
-                        color = choice.capsule(dark),
-                        selected = choice == color,
-                        modifier = Modifier
-                            .testTag("color-${choice.name}")
-                            .clickable(role = Role.Button) { onPickColor(choice) },
-                    )
+                    ThumbTarget(
+                        tag = "color-${choice.name}",
+                        onClick = { onPickColor(choice) },
+                    ) {
+                        Swatch(color = choice.capsule(dark), selected = choice == color)
+                    }
                 }
             }
         }
@@ -190,16 +189,20 @@ internal fun Tick(on: Boolean) {
 @Composable
 private fun RoutineChip(on: Boolean, onClick: () -> Unit, calendarId: Long) {
     val colors = LocalDoDayColors.current
-    Text(
-        text = stringResource(R.string.settings_routine),
-        style = DoDayType.small,
-        color = if (on) colors.accentText else colors.textSecondary,
-        modifier = Modifier
-            .testTag("calendar-routine-$calendarId")
-            .clip(DoDayShape.chip)
-            .background(if (on) colors.accentSoft else Color.Transparent)
-            .border(if (on) 0.dp else 1.dp, colors.hairline, DoDayShape.chip)
-            .clickable(role = Role.Checkbox, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+    ThumbTarget(
+        tag = "calendar-routine-$calendarId",
+        onClick = onClick,
+        role = Role.Checkbox,
+    ) {
+        Text(
+            text = stringResource(R.string.settings_routine),
+            style = DoDayType.small,
+            color = if (on) colors.accentText else colors.textSecondary,
+            modifier = Modifier
+                .clip(DoDayShape.chip)
+                .background(if (on) colors.accentSoft else Color.Transparent)
+                .border(if (on) 0.dp else 1.dp, colors.hairline, DoDayShape.chip)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
 }

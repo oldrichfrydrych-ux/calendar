@@ -32,6 +32,7 @@ import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
+import cz.olda.doday.ui.layout.ThumbTarget
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -147,16 +148,17 @@ fun InboxScreen(
                             color = colors.textSecondary,
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.inbox_delete),
-                        style = DoDayType.small,
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .testTag("inbox-delete-${captured.id}")
-                            .clip(DoDayShape.chip)
-                            .clickable(role = Role.Button) { onDelete(captured) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    ThumbTarget(
+                        tag = "inbox-delete-${captured.id}",
+                        onClick = { onDelete(captured) },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.inbox_delete),
+                            style = DoDayType.small,
+                            color = colors.textSecondary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
         }

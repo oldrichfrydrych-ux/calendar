@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.week
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +36,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
-import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.shell.Drop
 import cz.olda.doday.ui.shell.LocalDropTarget
@@ -160,8 +160,8 @@ private fun WeekHeader(
                 modifier = Modifier.testTag("week-free"),
             )
         }
-        Arrow(Icons.Rounded.ChevronLeft, R.string.week_previous, onBack)
-        Arrow(Icons.Rounded.ChevronRight, R.string.week_next, onForward)
+        Arrow(Icons.Rounded.ChevronLeft, R.string.week_previous, "week-back", onBack)
+        Arrow(Icons.Rounded.ChevronRight, R.string.week_next, "week-forward", onForward)
     }
 }
 
@@ -169,20 +169,28 @@ private fun WeekHeader(
 private fun Arrow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: Int,
+    tag: String,
     onClick: () -> Unit,
 ) {
     val colors = LocalDoDayColors.current
-    Icon(
-        imageVector = icon,
-        contentDescription = stringResource(description),
-        tint = colors.textSecondary,
+    // The room is a thumb wide; the chevron stays the 24 dp vector it is drawn as. An `Icon`
+    // handed 48 dp of room scales its glyph to fill it — a third larger, which is the paint
+    // changing to buy the room, and that is the spec's own anti-goal.
+    Box(
         modifier = Modifier
-            // Forty dp before Phase 7. Only the room grows; the chevron keeps its size.
+            .testTag(tag)
             .touchTarget()
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(8.dp),
-    )
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = stringResource(description),
+            tint = colors.textSecondary,
+            modifier = Modifier.testTag("$tag-face").size(24.dp),
+        )
+    }
 }
 
 @Composable

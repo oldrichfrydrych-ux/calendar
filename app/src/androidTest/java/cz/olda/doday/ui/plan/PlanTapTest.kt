@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.plan
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -148,6 +150,48 @@ class PlanTapTest {
         rule.waitForIdle()
 
         assertEquals(0, writer.saved.size)
+    }
+
+    /**
+     * The day it opens on, which is the day he will tap on most.
+     *
+     * Every other test here walks to tomorrow, where a stretch starts at six o'clock on the
+     * quarter. Today's starts at the clock, so this is the one that says what a tap does with
+     * 14:07 — and the answer is the next quarter, never a minute that has already gone. Skipped
+     * once the day is over, since then there is nothing to tap into.
+     */
+    @Test fun aTapOnTodayLandsOnAQuarterOfAnHour() {
+        writer = FakeEventWriter()
+        inbox = FakeInbox(listOf(zubar))
+        rule.setContent {
+            DoDayTheme {
+                DoDayApp(
+                    permission = CalendarPermissionState(granted = true, request = {}),
+                    store = CalendarStore(FakeEventSource(emptyList(), listOf(mine))),
+                    writer = writer,
+                    choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
+                    inbox = inbox,
+                    settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
+                )
+            }
+        }
+        rule.onNodeWithTag("tab-PLAN").performClick()
+        rule.waitForIdle()
+
+        val over = rule.onAllNodesWithTag("plan-chip-full-a", useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty()
+        assumeTrue("today is over", !over)
+
+        rule.onNodeWithTag("plan-chip-a").performClick()
+        rule.waitForIdle()
+
+        val saved = writer.saved.single().draft
+        assertEquals(LocalDate.now(), saved.start.toLocalDate())
+        assertEquals("not on a quarter: " + saved.start, 0, saved.start.minute % 15)
+        assertTrue(
+            "it planned a minute that has gone: " + saved.start,
+            !saved.start.isBefore(LocalDateTime.now().withSecond(0).withNano(0)),
+        )
     }
 
     /** The tap is the drag's twin, so it has to ask the same one question. */

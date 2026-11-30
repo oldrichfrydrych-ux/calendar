@@ -114,9 +114,11 @@ fun PlanTimeline(
         // from 29 November to a screen that must fit and cannot scroll. The second is the hour
         // itself: a number taller than the hour it names is written over its neighbour, and at
         // the largest display size an hour is thinner than a 13 sp line even before the font is
-        // touched. Never below 1, so a phone set to smaller text is not a reason to shrink them.
+        // touched — so on a cramped day these go below 1, deliberately, because a small number
+        // can be read and two numbers on top of each other cannot. A phone set to *smaller* text
+        // is followed like any other screen follows it: this caps, it never grows.
         val labelScale = minOf(
-            density.fontScale.coerceAtLeast(1f),
+            density.fontScale,
             MOST_FONT_SCALE,
             // A tenth of headroom over the declared line height: a single line's box comes out a
             // little taller than that, because the font's own ascent and descent win when they
@@ -206,18 +208,18 @@ fun PlanTimeline(
                         .background(colors.hairline),
                 )
                 if (hour < hours) {
-                  CompositionLocalProvider(LocalDensity provides labelDensity) {
-                    Text(
-                        text = (window.start.hour + hour).toString(),
-                        style = DoDayType.timeSmall,
-                        color = colors.textSecondary,
-                        modifier = Modifier
-                            .offset(y = y + 1.dp)
-                            .width(GutterWidth)
-                            .padding(end = 6.dp)
-                            .testTag("plan-hour-${window.start.hour + hour}"),
-                    )
-                  }
+                    CompositionLocalProvider(LocalDensity provides labelDensity) {
+                        Text(
+                            text = (window.start.hour + hour).toString(),
+                            style = DoDayType.timeSmall,
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .offset(y = y + 1.dp)
+                                .width(GutterWidth)
+                                .padding(end = 6.dp)
+                                .testTag("plan-hour-${window.start.hour + hour}"),
+                        )
+                    }
                 }
             }
 

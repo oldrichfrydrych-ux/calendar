@@ -171,7 +171,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
 | 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | **Built on 29 November.** A week planned in under five minutes by dragging is Olda's own acceptance and is still running |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
-| 7 · Polish | widget restyle, baseline profile, legibility and reach | 1–2 weekends | No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone |
+| 7 · Polish | widget restyle, baseline profile, legibility and reach | 1–2 weekends | **Built on 29–30 November.** No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone. Olda's own checks on the phone are still to come |
 
 A Windows version follows the task app's Phase 8.
 

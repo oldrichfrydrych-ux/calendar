@@ -89,7 +89,16 @@ Every animation has one job: show where something came from and where it went. M
 | Move | anything changing place or size: view switches, items moving, sheets | `spring(dampingRatio = 0.9f, stiffness = 400f)`, about 300 ms |
 | Playful | things landing: a dropped Inbox item, a ticked task, an accepted suggestion | `spring(dampingRatio = 0.65f, stiffness = 400f)`, one small overshoot |
 
-These three are Material 3 Expressive's motion system in all but name — springs by damping and stiffness, not durations — and they land close to its own tokens: Quick against the effects default (1.0 / 1600), Move against the *expressive* spatial default (0.8 / 380), Playful in the bouncy register nothing in the standard scheme reaches. They stay as they are, because they were tuned on Olda's phone and his numbers win. What Material's own components use is a separate thing and is set with them: `DoDayTheme` passes `motionScheme = MotionScheme.expressive()`, without which the Switch, the radio buttons and the time picker move on the standard scheme — stiffer, and with no overshoot anywhere — while everything around them does not.
+These three are Material 3 Expressive's motion system in all but name — springs by damping and stiffness, not durations — and they land close to its own tokens: Quick against the effects default (1.0 / 1600), Move against the *expressive* spatial default (0.8 / 380), Playful in the bouncy register nothing in the standard scheme reaches. They stay as they are, because they were tuned on Olda's phone and his numbers win.
+
+The components Do-day did not write — the Switch, the radio buttons, the time picker, the ripple — ask `MaterialTheme.motionScheme` for six springs: fast, default and slow, each in a *spatial* flavour for anything that changes place or size and an *effects* flavour for colour and alpha. `DoDayMotionScheme` in `ui/motion/` builds those six out of two of the three above rather than borrowing Material's, so nothing in the app moves in a hand of its own:
+
+| | fast | default | slow |
+| --- | --- | --- | --- |
+| Spatial (Move's 0.9 damping) | 800 | **400** | 200 |
+| Effects (Quick's 1.0 damping) | 3000 | **1500** | 750 |
+
+Fast and slow are the default at twice and half the stiffness — which is the spacing Material's own tokens use (expressive spatial runs 800 / 380 / 200, effects 3800 / 1600 / 800), so the six land almost exactly where Material puts them, on Olda's damping. Playful stays out of the scheme on purpose: Material has no slot for "something has landed", and that overshoot belongs to the few places that earn it, not to every switch in the app.
 
 **Every transition**
 
@@ -512,8 +521,12 @@ against anyone's summary of them.
   enter and exit in the whole of `app/src/main` names Quick, Move or Playful, and there is no
   `tween`, no `durationMillis` and no animation left on a Compose default anywhere. That move
   from durations to springs is the whole of what M3 Expressive changed about motion.
-- **The components were the exception, and now are not.** See the note under the springs table.
-  One argument, and the one part of the app not written here stops moving in a different hand.
+- **The components were the exception, and now are not.** They were on Material's standard
+  scheme, which is stiffer than anything here and never overshoots. They now move on
+  `DoDayMotionScheme`, which is Move and Quick spread into the six springs Material asks for:
+  see the table under the springs above. Taking Material's own expressive scheme was the
+  easier answer and was what we did first; building it from Do-day's springs means the answer
+  stays right when Olda next retunes them on his phone.
 - **Two deviations stand, knowingly.** Quick carries the Plán chip under the finger and its lift,
   which by M3's letter is spatial motion on an effects spring — but a soft spring there means a
   ghost that chases the finger instead of sitting under it, and the finger is the point. And

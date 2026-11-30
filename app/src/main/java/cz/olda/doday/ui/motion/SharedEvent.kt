@@ -106,9 +106,3 @@ fun Modifier.sharedDay(key: String): Modifier {
     }
 }
 
-/** The key for one day; the same string on its Měsíc cell and on Den's header. */
-fun dayKey(epochDay: Long): String = "day-$epochDay"
-
-/** The key for one event on one day; the same string on the row and on the detail screen. */
-fun eventKey(eventId: Long, beginMillis: Long, epochDay: Long): String =
-    "event-$eventId-$beginMillis-$epochDay"

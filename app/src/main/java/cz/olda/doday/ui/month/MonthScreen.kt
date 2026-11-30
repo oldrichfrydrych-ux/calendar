@@ -51,6 +51,7 @@ import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeDaysOver
 import cz.olda.doday.ui.holiday.HolidaySource
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.dayKey
 import cz.olda.doday.ui.motion.sharedDay
 import cz.olda.doday.ui.theme.DoDayType
@@ -195,6 +196,7 @@ private fun DayList(
                 color = store.colorFor(event, choices ?: CalendarChoices.none),
                 day = day,
                 onClick = { onOpenEvent(event, day) },
+                surface = EventSurface.MONTH,
                 modifier = Modifier
                     .padding(horizontal = 12.dp)
                     .testTag("event-${event.eventId}-$day"),

@@ -44,6 +44,7 @@ import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.icon.iconFor
 import cz.olda.doday.ui.icon.vector
 import cz.olda.doday.ui.layout.scaledWidth
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
@@ -212,6 +213,7 @@ fun HourGrid(
                             .testTag("capsule-${placed.instance.eventId}")
                             .sharedEvent(
                                 eventKey(
+                                    EventSurface.DAY,
                                     placed.instance.eventId,
                                     placed.instance.beginMillis,
                                     day.toEpochDay(),
@@ -426,7 +428,9 @@ fun AllDayStrip(
                     .testTag("allday-${event.eventId}")
                     // It grows into the detail like any other capsule; without this an all-day
                     // event opened with the header simply appearing.
-                    .sharedEvent(eventKey(event.eventId, event.beginMillis, day.toEpochDay()))
+                    .sharedEvent(
+                        eventKey(EventSurface.DAY, event.eventId, event.beginMillis, day.toEpochDay()),
+                    )
                     .clip(DoDayShape.capsule(32.dp))
                     .background(color.capsule(dark))
                     .clickable { onOpenEvent(event, day) }

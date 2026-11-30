@@ -93,7 +93,7 @@ Every animation has one job: show where something came from and where it went. M
 
 | Moment | What you see | Built with |
 | --- | --- | --- |
-| Switch tab | Old content fades out quickly, new content fades in while growing from 98 % to 100 %; the violet tab pill slides to its new place. The tapped tab's icon answers with a movement of its own — Agenda's page turns, Kalendář's grid settles square, Plán's clock hand sweeps once round, Inbox's tray lifts and drops — on Playful, and the icon fills: outlined at rest, filled when chosen, crossfading on Quick with a 1 → 1.12 → 1 pop. Every tap, including a re-tap of the tab you are on; a tap during a movement cancels it and replays from the start, and a tab that becomes current without being touched fills without popping | `AnimatedContent`, animated pill offset, `flourishAt` in `ui/shell/TabIconMotion.kt` through one `graphicsLayer` |
+| Switch tab | The old screen is pushed off the side and the new one comes in behind it, the way the tabs sit in a row: left for a tab further right, right for one further left, on Move, with no fade over the top of it; the violet tab pill slides to its new place. The tapped tab's icon answers with a movement of its own — Agenda's page turns, Kalendář's grid settles square, Plán's clock hand sweeps once round, Inbox's tray lifts and drops — on Playful, and the icon fills: outlined at rest, filled when chosen, crossfading on Quick with a 1 → 1.12 → 1 pop. Every tap, including a re-tap of the tab you are on; a tap during a movement cancels it and replays from the start, and a tab that becomes current without being touched fills without popping | `AnimatedContent`, animated pill offset, `flourishAt` in `ui/shell/TabIconMotion.kt` through one `graphicsLayer` |
 | Day ↔ Week ↔ Month | Zoom between levels: a Month cell grows into the Day view, a Week band opens into the day's grid; going up shrinks it back; the segmented highlight slides | `SharedTransitionLayout` + `sharedBounds` on the day container |
 | Next or previous day, week, month | The page follows the finger, then springs to the next one; the title's date rolls the same way | `HorizontalPager`, `AnimatedContent` for the title |
 | Open an event | The capsule or row grows into the full-screen detail; a back swipe shrinks it back as you swipe | shared element + predictive back in Navigation Compose |
@@ -477,6 +477,28 @@ Being built on 29 November, to the design in
   Agenda's own classes, 104 Týden's, 53 Plán's — and none the widget's or Měsíc's, which is
   correct: a home-screen widget is not on the path of a cold start, and Měsíc is not a screen a
   first minute with Do-day reaches. If Měsíc ever becomes one, the journey is where to add it.
+
+## Carried out of the tab change, 30 November
+
+Olda, on his phone: "při přechodu z agendy do kalendáře se podivně překrývají události". Frames
+of the change, caught with the test clock held and read off the screen, showed two faults, both
+invisible at full speed and obvious at 66 ms.
+
+- **A tab change is sideways now, not a fade.** Agenda and Den are both lists of the same day,
+  and neither painted a background, so a cross-fade drew Agenda's dates over Den's hour labels
+  for the length of it. Every tab now paints its own background and the two slide past each
+  other in the order they sit in the bar, on Move — `tabStep` in `ui/shell/TabStep.kt` says
+  which way, and answers null for anything that is not a tab change, so opening an event keeps
+  the fade it grew out of. No cross-fade between two screens can avoid this: the only cures are
+  a gap in the middle, which costs 150 ms of hand-picked waiting on every tap, or moving them
+  apart, which is what the bar already says is happening.
+- **A shared element is one drawing, not one event.** `eventKey` named the event and the day
+  alone, so Agenda's row and Den's capsule for the same hour were, to Compose, one thing. While
+  both screens were on stage it paired them, lifted both out of the screens they belong to —
+  and painted neither: 14 788 pixels of capsule before the change, 0 in the middle of it. The
+  key now carries the surface it is drawn on (`EventSurface`: Agenda, Den, Měsíc, or nowhere for
+  a detail opened from a notification), and the detail route carries the surface it was opened
+  from, so a row still grows into the detail it opened and pairs with nothing else.
 
 ## Open questions
 

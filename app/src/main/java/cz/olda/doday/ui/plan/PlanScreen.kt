@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.plan
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -117,6 +118,8 @@ fun PlanScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Opaque, like every tab: one slides over another and must hide what it covers.
+            .background(colors.background)
             .testTag("screen-${Destination.PLAN.name}")
             .padding(contentPadding)
             .padding(horizontal = 12.dp),

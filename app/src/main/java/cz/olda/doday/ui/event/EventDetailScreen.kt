@@ -36,6 +36,7 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.fadeWithScreen
 import cz.olda.doday.ui.motion.sharedEvent
@@ -63,6 +64,14 @@ fun EventDetailScreen(
     store: CalendarStore,
     choices: CalendarChoices?,
     onBack: () -> Unit,
+    /**
+     * The drawing this screen grew out of, which travels in the route.
+     *
+     * It is half of the shared element's key, so the capsule pairs with the row that was
+     * actually tapped and with nothing else. A detail opened from a notification grew out of
+     * nothing and says so with [EventSurface.NONE]: it simply appears.
+     */
+    surface: EventSurface = EventSurface.NONE,
     modifier: Modifier = Modifier,
     onEdit: () -> Unit = {},
     /** True when the event repeats, so the shell knows to ask which occurrences. */
@@ -109,7 +118,7 @@ fun EventDetailScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sharedEvent(eventKey(eventId, beginMillis, day.toEpochDay()))
+                            .sharedEvent(eventKey(surface, eventId, beginMillis, day.toEpochDay()))
                             .background(color.capsule(dark)),
                     ) {
                     Column(

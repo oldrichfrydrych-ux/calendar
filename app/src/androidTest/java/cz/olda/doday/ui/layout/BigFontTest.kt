@@ -19,6 +19,7 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.ui.agenda.EventRow
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.inbox.GoalRow
 import cz.olda.doday.ui.week.DayBand
 import cz.olda.doday.ui.shell.Destination
@@ -100,6 +101,7 @@ class BigFontTest {
                 color = CalendarColor.WORK,
                 day = day,
                 onClick = {},
+                surface = EventSurface.AGENDA,
                 modifier = Modifier.testTag("row").width(360.dp),
             )
         }

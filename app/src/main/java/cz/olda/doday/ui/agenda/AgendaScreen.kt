@@ -28,6 +28,7 @@ import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.shell.Destination
 import androidx.compose.animation.AnimatedVisibility
@@ -110,7 +111,14 @@ fun AgendaScreen(
         if (todayIndex > 0 && listState.firstVisibleItemIndex == 0) listState.scrollToItem(todayIndex)
     }
 
-    Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.AGENDA.name}")) {
+    // Its own background, not the shell's: while one tab slides over another both are on the
+    // screen at once, and a screen you can see through shows the other one's words through it.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("screen-${Destination.AGENDA.name}"),
+    ) {
         // Nothing at all until the answer is in: an empty screen for a moment is honest, and
         // "no calendars are on" when we do not yet know is not.
         if (choices != null && choices.shown.isEmpty()) {
@@ -222,6 +230,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
                                 // it is half of the shared element's key, and a multi-day
                                 // event has a row under every day it covers.
                                 onClick = { onOpenEvent(row, day.date) },
+                                surface = EventSurface.AGENDA,
                                 modifier = Modifier.testTag("event-${row.eventId}-${day.date}"),
                             )
 

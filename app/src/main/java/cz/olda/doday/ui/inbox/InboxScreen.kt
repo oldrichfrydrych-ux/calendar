@@ -72,7 +72,13 @@ fun InboxScreen(
     // one he is reading off the screen.
     var openGoal by remember { mutableStateOf<String?>(null) }
 
-    Box(modifier = modifier.fillMaxSize().testTag("screen-${Destination.INBOX.name}")) {
+    // Opaque, like every tab: one slides over another and must hide what it covers.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .testTag("screen-${Destination.INBOX.name}"),
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = contentPadding,

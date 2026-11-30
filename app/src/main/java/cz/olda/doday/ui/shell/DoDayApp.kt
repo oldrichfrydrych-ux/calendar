@@ -92,6 +92,7 @@ import cz.olda.doday.ui.editor.onOccurrence
 import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
 import cz.olda.doday.ui.motion.LocalLevelVisibilityScope
 import cz.olda.doday.ui.motion.LocalSharedTransitionScope
@@ -566,12 +567,18 @@ fun DoDayApp(
             NavHost(
                 navController = navController,
                 startDestination = Destination.start.route,
-                // Old content leaves quickly; the new one fades in while growing the last 2 %,
-                // so the eye reads one screen arriving rather than two trading places.
-                enterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
-                exitTransition = { fadeOut(quick()) },
-                popEnterTransition = { fadeIn(move()) + scaleIn(move(), initialScale = 0.98f) },
-                popExitTransition = { fadeOut(quick()) },
+                // Tab to tab is a sideways move, the way the pill in the bar moves: the tabs
+                // are a row, and two of these screens list the same day, so fading one into
+                // the other drew both days' words on top of each other. Everything else — the
+                // event detail, and coming back from it — keeps the fade it grew out of.
+                enterTransition = {
+                    tabSlideIn() ?: (fadeIn(move()) + scaleIn(move(), initialScale = 0.98f))
+                },
+                exitTransition = { tabSlideOut() ?: fadeOut(quick()) },
+                popEnterTransition = {
+                    tabSlideIn() ?: (fadeIn(move()) + scaleIn(move(), initialScale = 0.98f))
+                },
+                popExitTransition = { tabSlideOut() ?: fadeOut(quick()) },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 composable(Destination.AGENDA.route) {
@@ -580,7 +587,9 @@ fun DoDayApp(
                             store = store,
                             choices = choices,
                             today = today,
-                            onOpenEvent = { event, day -> navController.openEvent(event, day) },
+                            onOpenEvent = { event, day ->
+                                navController.openEvent(event, day, EventSurface.AGENDA)
+                            },
                             onOpenSettings = { settingsOpen = true },
                             slim = slimming.slim,
                             holidays = holidays,
@@ -594,7 +603,9 @@ fun DoDayApp(
                 }
                 composable(Destination.CALENDAR.route) {
                     CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
-                      Column(modifier = Modifier.fillMaxSize()) {
+                      // Opaque, like every tab: one slides over another and must hide what it
+                      // covers, or Agenda's dates read through Den's hour labels.
+                      Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
                         LevelSwitch(
                             level = level,
                             onPick = { picked ->
@@ -643,7 +654,9 @@ fun DoDayApp(
                                     level = CalendarLevel.DEN
                                     slimming.reset()
                                 },
-                                onOpenEvent = { event, day -> navController.openEvent(event, day) },
+                                onOpenEvent = { event, day ->
+                                    navController.openEvent(event, day, EventSurface.MONTH)
+                                },
                                 window = window,
                                 contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
                             )
@@ -653,7 +666,9 @@ fun DoDayApp(
                             choices = choices,
                             today = today,
                             now = now.toLocalTime(),
-                            onOpenEvent = { event, day -> navController.openEvent(event, day) },
+                            onOpenEvent = { event, day ->
+                                navController.openEvent(event, day, EventSurface.DAY)
+                            },
                             selectedDay = selectedDay,
                             onDayChange = { selectedDay = it },
                             slim = slimming.slim,
@@ -706,6 +721,9 @@ fun DoDayApp(
                             day = LocalDate.ofEpochDay(
                                 entry.arguments?.getString("epochDay")?.toLongOrNull() ?: 0L,
                             ),
+                            surface = EventSurface.entries
+                                .firstOrNull { it.tag == entry.arguments?.getString("surface") }
+                                ?: EventSurface.NONE,
                             store = store,
                             choices = choices,
                             onBack = { navController.popBackStack() },
@@ -1150,15 +1168,27 @@ private fun <T> move(): FiniteAnimationSpec<T> = Motion.move()
 
 private fun <T> quick(): FiniteAnimationSpec<T> = Motion.quick()
 
-/** The detail route. The day travels with the event so a multi-day one knows which day was tapped. */
-internal const val EVENT_ROUTE = "event/{eventId}/{beginMillis}/{epochDay}"
+/**
+ * The detail route. The day travels with the event so a multi-day one knows which day was
+ * tapped, and the surface travels so the screen grows out of the drawing that was tapped and
+ * not out of some other drawing of the same hour on a screen that happens to be on stage.
+ */
+internal const val EVENT_ROUTE = "event/{surface}/{eventId}/{beginMillis}/{epochDay}"
 
-/** One event on one day, as the detail route spells it. */
-internal fun eventRoute(eventId: Long, beginMillis: Long, day: LocalDate): String =
-    "event/$eventId/$beginMillis/${day.toEpochDay()}"
+/** One drawing of one event on one day, as the detail route spells it. */
+internal fun eventRoute(
+    eventId: Long,
+    beginMillis: Long,
+    day: LocalDate,
+    surface: EventSurface = EventSurface.NONE,
+): String = "event/${surface.tag}/$eventId/$beginMillis/${day.toEpochDay()}"
 
-private fun NavHostController.openEvent(instance: EventInstance, day: LocalDate) {
-    navigate(eventRoute(instance.eventId, instance.beginMillis, day))
+private fun NavHostController.openEvent(
+    instance: EventInstance,
+    day: LocalDate,
+    surface: EventSurface,
+) {
+    navigate(eventRoute(instance.eventId, instance.beginMillis, day, surface))
 }
 
 /**

@@ -28,6 +28,7 @@ import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.icon.iconFor
 import cz.olda.doday.ui.icon.vector
 import cz.olda.doday.ui.layout.scaledWidth
+import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.eventKey
 import cz.olda.doday.ui.motion.sharedEvent
 import cz.olda.doday.ui.theme.CalendarColor
@@ -49,6 +50,10 @@ fun EventRow(
     color: CalendarColor,
     day: LocalDate,
     onClick: () -> Unit,
+    // Which screen this row is on. Agenda and Měsíc both draw rows, and either can be on the
+    // screen beside Den's capsule for the same hour while one view replaces another; half of
+    // the shared element's key is what keeps those drawings from being paired with each other.
+    surface: EventSurface,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalDoDayColors.current
@@ -93,7 +98,9 @@ fun EventRow(
             // rectangle sliding about rather than this pill growing.
             modifier = Modifier
                 .fillMaxWidth()
-                .sharedEvent(eventKey(instance.eventId, instance.beginMillis, day.toEpochDay()))
+                .sharedEvent(
+                    eventKey(surface, instance.eventId, instance.beginMillis, day.toEpochDay()),
+                )
                 .clip(DoDayShape.capsule(48.dp))
                 .background(color.capsule(dark))
                 .padding(horizontal = 14.dp, vertical = 10.dp),

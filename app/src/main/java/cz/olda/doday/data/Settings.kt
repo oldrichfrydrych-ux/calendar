@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import cz.olda.doday.ui.free.FreeWindow
+import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.free.freeWindowOf
 import cz.olda.doday.widget.MonthWidgetProvider
 import cz.olda.doday.widget.widgetNeedsRefresh
@@ -54,6 +55,13 @@ data class CalendarSettings(
 
 data class ThemeSettings(
     val darkMode: DarkMode = DarkMode.SYSTEM,
+    /**
+     * The face the app is drawn in.
+     *
+     * Stored while Olda compares the four candidates on his own day; when he has picked one it
+     * stops being a preference and goes back to being a fixed choice in the design.
+     */
+    val face: FontChoice = FontChoice.NUNITO,
 )
 
 enum class DarkMode { SYSTEM, LIGHT, DARK }
@@ -78,6 +86,8 @@ class SettingsStore(
 ) : SettingsSource {
     private object K {
         val dark = stringPreferencesKey("dark_mode")
+        /** Which of the four candidate faces the app is drawn in, while the trial lasts. */
+        val face = stringPreferencesKey("font_face")
         /** Minutes from midnight, so the stored pair cannot carry a half-hour the picker refuses. */
         val windowStart = intPreferencesKey("free_window_start")
         val windowEnd = intPreferencesKey("free_window_end")
@@ -116,7 +126,10 @@ class SettingsStore(
     private fun Preferences.toSettings(): CalendarSettings {
         val p = this
         return CalendarSettings(
-            theme = ThemeSettings(darkMode = p[K.dark].enumOr(DarkMode.SYSTEM)),
+            theme = ThemeSettings(
+                darkMode = p[K.dark].enumOr(DarkMode.SYSTEM),
+                face = p[K.face].enumOr(FontChoice.NUNITO),
+            ),
             freeWindow = storedWindow(p[K.windowStart], p[K.windowEnd]),
             defaultReminderMinutes = p[K.reminder] ?: -1,
             holidayCountries = p[K.countries] ?: p[K.legacyCountry]?.let { setOf(it) } ?: emptySet(),
@@ -173,6 +186,7 @@ class SettingsStore(
         val p = this
         run {
             p[K.dark] = s.theme.darkMode.name
+            p[K.face] = s.theme.face.name
             p[K.windowStart] = s.freeWindow.startMinute
             p[K.windowEnd] = s.freeWindow.endMinute
             p[K.reminder] = s.defaultReminderMinutes

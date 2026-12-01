@@ -204,6 +204,13 @@
     <string name="settings_dark_system">Podle telefonu</string>
     <string name="settings_dark_light">Světlý</string>
     <string name="settings_dark_dark">Tmavý</string>
+    <!-- Dočasné, než se Olda rozhodne pro jedno písmo; pak řádek i tyhle texty zmizí. -->
+    <string name="settings_font">Písmo</string>
+    <string name="settings_font_nunito">Nunito</string>
+    <string name="settings_font_inter">Inter</string>
+    <string name="settings_font_plex">IBM Plex Sans</string>
+    <string name="settings_font_noto">Noto Sans</string>
+    <string name="settings_font_hint">Zkouška. Velikosti a mezery jsou u všech čtyř stejné, mění se jen písmo — grotesky jsou o dva stupně lehčí, aby nekřičely.</string>
     <string name="settings_close">Zavřít</string>
     <string name="settings_read_only">jen pro čtení</string>
 

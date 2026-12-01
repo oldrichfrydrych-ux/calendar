@@ -3,11 +3,13 @@ package cz.olda.doday.data
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.ui.editor.NO_REMINDER
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeWindowOf
+import cz.olda.doday.ui.theme.FontChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -42,6 +44,16 @@ class SettingsStoreTest {
 
     private val borrowed = listOf(startKey, endKey, oldReminderKey)
 
+    /**
+     * The face he is comparing, borrowed and put back like the rest.
+     *
+     * A string rather than an int, so it cannot ride along in [borrowed] — and it matters more
+     * than the others: a test that left this behind would change what his app looks like.
+     */
+    private val faceKey = stringPreferencesKey("font_face")
+
+    private var hisFace: String? = null
+
     private var his: Map<Preferences.Key<Int>, Int?> = emptyMap()
 
     /** Olda's own settings are in this file; the test borrows these keys and puts them back. */
@@ -49,6 +61,7 @@ class SettingsStoreTest {
         runBlocking {
             val stored = context.store.data.first()
             his = borrowed.associateWith { stored[it] }
+            hisFace = stored[faceKey]
         }
     }
 
@@ -56,6 +69,7 @@ class SettingsStoreTest {
         runBlocking {
             context.store.edit { p ->
                 for (key in borrowed) his[key]?.let { p[key] = it } ?: p.remove(key)
+                hisFace?.let { p[faceKey] = it } ?: p.remove(faceKey)
             }
         }
     }
@@ -106,6 +120,35 @@ class SettingsStoreTest {
         SettingsStore(context).update { it.copy(planCalendarId = null) }
 
         assertNull(SettingsStore(context).settings.first().planCalendarId)
+    }
+
+    /**
+     * The face he picked, which has to survive the app being closed.
+     *
+     * The whole point of the trial is living with a font for an afternoon; a choice that reset
+     * on the next launch would make that impossible.
+     */
+    @Test fun theChosenFaceSurvivesBeingStored() = runBlocking {
+        SettingsStore(context).update { it.copy(theme = it.theme.copy(face = FontChoice.PLEX)) }
+
+        assertEquals(FontChoice.PLEX, SettingsStore(context).settings.first().theme.face)
+    }
+
+    /** A phone that has never been asked gets the face the app has always worn. */
+    @Test fun aPhoneWithNoFaceStoredGetsNunito() = runBlocking {
+        context.store.edit { it.remove(faceKey) }
+
+        assertEquals(FontChoice.NUNITO, SettingsStore(context).settings.first().theme.face)
+    }
+
+    /**
+     * A name no version of Do-day has ever had — what the file would hold if the trial ended
+     * and the winner's name changed, or if something else wrote the key.
+     */
+    @Test fun aFaceNobodyKnowsFallsBackToNunito() = runBlocking {
+        context.store.edit { it[faceKey] = "COMIC_SANS" }
+
+        assertEquals(FontChoice.NUNITO, SettingsStore(context).settings.first().theme.face)
     }
 
     /** Minutes from midnight, 22:00 to 08:00 — a day that ends before it begins. */

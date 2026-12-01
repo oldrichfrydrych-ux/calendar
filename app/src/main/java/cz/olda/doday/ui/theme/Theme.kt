@@ -22,21 +22,28 @@ val LocalDoDayColors = staticCompositionLocalOf { LightColors }
 val LocalDoDayDarkTheme = staticCompositionLocalOf { false }
 
 /**
- * Do-day's theme: the Option 2 colours, Nunito and the soft shapes.
+ * Do-day's theme: the Option 2 colours, the chosen face and the soft shapes.
  *
  * No dynamic colour, deliberately. The seven calendar colours have to stay recognisable and to
  * keep their contrast with the capsules they sit on, which a wallpaper-derived palette cannot
  * promise.
+ *
+ * [face] defaults to Nunito so every preview and every test that does not care about the font
+ * gets the look the app has always had; the app itself passes what Olda chose while he is
+ * comparing the four candidates.
  */
 @Composable
 fun DoDayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    face: FontChoice = FontChoice.NUNITO,
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) DarkColors else LightColors
+    val type = typeSetOf(face)
     CompositionLocalProvider(
         LocalDoDayColors provides colors,
         LocalDoDayDarkTheme provides darkTheme,
+        LocalDoDayTypeSet provides type,
     ) {
         MaterialTheme(
             colorScheme = colors.toColorScheme(darkTheme),
@@ -46,7 +53,7 @@ fun DoDayTheme(
             // overshoot at all. This hands them Do-day's own springs instead, so the borrowed
             // parts move in the same hand as everything around them.
             motionScheme = DoDayMotionScheme,
-            typography = DoDayTypography,
+            typography = type.typography,
             shapes = DoDayShapes,
             content = content,
         )

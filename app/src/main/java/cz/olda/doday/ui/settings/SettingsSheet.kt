@@ -69,6 +69,7 @@ import cz.olda.doday.ui.permission.rememberNotificationPermission
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
+import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -406,7 +407,33 @@ fun SettingsSheet(
                             }
                         }
                     }
+
+                    // The font trial. Here so Olda can judge the four candidates on his own
+                    // day rather than in a specimen; it leaves with the three losers.
+                    val face = current?.theme?.face ?: FontChoice.NUNITO
+                    Picked(
+                        label = stringResource(R.string.settings_font),
+                        value = stringResource(face.wording()),
+                        tag = "settings-font",
+                        open = picking == Picking.FACE,
+                        onOpen = { picking = if (picking == Picking.FACE) null else Picking.FACE },
+                    ) {
+                        for (choice in FontChoice.entries) {
+                            Choice(stringResource(choice.wording()), "font-${choice.name}") {
+                                scope.launch {
+                                    settings.update { it.copy(theme = it.theme.copy(face = choice)) }
+                                }
+                                picking = null
+                            }
+                        }
+                    }
                 }
+                Text(
+                    text = stringResource(R.string.settings_font_hint),
+                    style = DoDayType.small,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
+                )
             }
         }
     }
@@ -423,6 +450,15 @@ private fun DarkMode.wording(): Int = when (this) {
     DarkMode.SYSTEM -> R.string.settings_dark_system
     DarkMode.LIGHT -> R.string.settings_dark_light
     DarkMode.DARK -> R.string.settings_dark_dark
+}
+
+/** The faces by name — the only place in the app where a font is named to Olda. */
+@StringRes
+private fun FontChoice.wording(): Int = when (this) {
+    FontChoice.NUNITO -> R.string.settings_font_nunito
+    FontChoice.INTER -> R.string.settings_font_inter
+    FontChoice.PLEX -> R.string.settings_font_plex
+    FontChoice.NOTO -> R.string.settings_font_noto
 }
 
 /** A country whose holidays Do-day can draw, by its ISO code and its Czech name. */
@@ -461,7 +497,7 @@ private fun CountryRow(code: String, name: String, on: Boolean, onToggle: () -> 
 }
 
 /** Which hour list is open; one at a time, so the sheet never grows two of them. */
-private enum class Picking { FROM, TO, REMINDER, DARK, PLAN }
+private enum class Picking { FROM, TO, REMINDER, DARK, FACE, PLAN }
 
 /** The latest hour a day may begin at and still leave [SHORTEST_DAY_HOURS] of itself. */
 private const val LAST_START_HOUR = 21

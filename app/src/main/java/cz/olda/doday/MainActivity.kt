@@ -23,6 +23,7 @@ import cz.olda.doday.notify.reminderEvent
 import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.DoDayTheme
+import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.theme.darkTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,12 +42,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openEvent = intent?.reminderEvent()
-        // The one preference read before the first frame rather than after it. Everything else
-        // can arrive a moment late and only fills a screen in; this one is the whole screen, and
-        // waiting for the flow would open Do-day light and then turn it dark in front of him.
-        val chosenMode = runCatching {
-            runBlocking { SettingsStore(applicationContext).settings.first().theme.darkMode }
-        }.getOrDefault(DarkMode.SYSTEM)
+        // The two preferences read before the first frame rather than after it. Everything else
+        // can arrive a moment late and only fills a screen in; these are the whole screen, and
+        // waiting for the flow would open Do-day light and then turn it dark in front of him —
+        // or, while the four faces are being compared, redraw every word one frame in.
+        val chosenTheme = runCatching {
+            runBlocking { SettingsStore(applicationContext).settings.first().theme }
+        }.getOrNull()
+        val chosenMode = chosenTheme?.darkMode ?: DarkMode.SYSTEM
+        val chosenFace = chosenTheme?.face ?: FontChoice.NUNITO
         setContent {
             // Read here rather than inside the theme: the status-bar icons below are decided
             // by the same answer, and two reads of it could disagree for a frame.
@@ -64,7 +68,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            DoDayTheme(darkTheme = dark) {
+            DoDayTheme(darkTheme = dark, face = stored?.theme?.face ?: chosenFace) {
                 DoDayApp(
                     // Test tags reach UiAutomator as resource ids, which is what lets the
                     // baseline profile's journey find a tab by the same name every device test

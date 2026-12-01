@@ -18,6 +18,8 @@ Rounded, friendly and light: pastel capsules, icons in white circles, one violet
 
 **Type:** Nunito, bundled in the app, weights 700–900. Titles 32 / 900, section headings 17 / 900, body 15–16 / 700–800, small text 13 / 700. Times use tabular figures.
 
+**Under trial, 1 December.** Olda finds the app insufficiently professional and said it is the typeface rather than the typesetting. Inter, IBM Plex Sans and Noto Sans are bundled beside Nunito and a row in Nastavení switches between them live, so the comparison happens on his own week rather than on a specimen. Sizes, line heights, letter spacing and the tabular figures are identical for all four; the one thing that differs is the weights, because the 700/800/900 above were chosen for a rounded face and a grotesk drawn on the same numbers shouts — the three grotesks substitute 500/600/700. When he has chosen, the winner replaces Nunito in the line above, the other three files leave the APK, and the row and its stored preference go with them. The month widget stays in Nunito for the length of the trial: it draws through the platform's `Typeface` and has its own family XML, and giving it a switch too would be work thrown away three quarters of the time.
+
 | Role | Light | Dark | Used for |
 | --- | --- | --- | --- |
 | Background | #FFFFFF | #121216 | screens |
@@ -570,5 +572,6 @@ Three things were found on the way, none of them on the list:
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
+- [ ] Which face the app keeps: Nunito, Inter, IBM Plex Sans or Noto Sans. All four are on the phone since 1 December, switchable in Nastavení → Vzhled → Písmo. See Look above for what leaves with the losers.
 - [x] Working hours for free time: decided in Phase 2, 26 November — one window every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. Since 28 November the window itself is a Settings row, defaulting to the 06:00–22:00 Phase 2 chose.
 - [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.

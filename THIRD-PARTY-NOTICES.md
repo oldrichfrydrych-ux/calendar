@@ -1,8 +1,11 @@
 # Third-party notices
 
-This app bundles one font binary and links a number of Apache-2.0 libraries. Their licences and
+This app bundles four font binaries and links a number of Apache-2.0 libraries. Their licences and
 copyright notices are reproduced here, which is what the SIL Open Font License requires of anyone
 redistributing the font software.
+
+Three of the four fonts are candidates in a trial: Olda is comparing them on his own phone and
+will keep one. When he has chosen, the three losers leave the repository and this file again.
 
 ---
 
@@ -21,6 +24,46 @@ redistributing the font software.
   on the family name.
 
 Designed by Vernon Adams, with later work by Cyreal, Jacques Le Bailly and the Google Fonts team.
+
+### Inter
+
+    Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+- **Licence:** SIL Open Font License 1.1. See [`licenses/OFL-1.1.txt`](licenses/OFL-1.1.txt).
+- **Where it came from:** the Google Fonts repository, `ofl/inter/Inter[opsz,wght].ttf`
+  (version 4.001), the upstream variable font with `opsz` and `wght` axes.
+- **Modified: no.** Byte-for-byte upstream, renamed to `inter.ttf` for Android's resource names.
+- **No Reserved Font Name is declared** in the binary's name table.
+
+Designed by Rasmus Andersson.
+
+### IBM Plex Sans
+
+    Copyright 2019 IBM Corp. All rights reserved.
+
+- **Licence:** SIL Open Font License 1.1. See [`licenses/OFL-1.1.txt`](licenses/OFL-1.1.txt).
+- **Where it came from:** the Google Fonts repository, `ofl/ibmplexsans/IBMPlexSans[wdth,wght].ttf`
+  (version 3.201), the upstream variable font with `wdth` and `wght` axes.
+- **Modified: no.** Byte-for-byte upstream, renamed to `ibmplexsans.ttf`.
+- **No Reserved Font Name is declared** in the binary's name table, but the binary does carry the
+  notice that **IBM Plex® is a trademark of IBM Corp, registered in many jurisdictions
+  worldwide** — so the licence permits the font software to be reused, and the trademark still
+  belongs to IBM.
+
+Designed by Mike Abbink and Paul van der Laan, Pieter van Rosmalen and Bold Monday.
+
+### Noto Sans
+
+    Copyright 2022 The Noto Project Authors
+    (https://github.com/notofonts/latin-greek-cyrillic)
+
+- **Licence:** SIL Open Font License 1.1. See [`licenses/OFL-1.1.txt`](licenses/OFL-1.1.txt).
+- **Where it came from:** the Google Fonts repository, `ofl/notosans/NotoSans[wdth,wght].ttf`
+  (version 2.015), the upstream variable font with `wdth` and `wght` axes.
+- **Modified: no.** Byte-for-byte upstream, renamed to `notosans.ttf`.
+- **No Reserved Font Name is declared** in the binary's name table.
+
+Designed by Monotype Design Team, Jelle Bosma, Steve Matteson and the Google Fonts team.
 
 ---
 

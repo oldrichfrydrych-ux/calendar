@@ -30,20 +30,34 @@ private val needed = listOf(
 /**
  * Asks for calendar access the only way a test can, and says whether it has it.
  *
- * Three things conspire here. The debug build is a package of its own, which nobody has ever
- * granted anything — the permission screen is tapped on the release build Olda actually uses.
- * It cannot be granted from Gradle either, because the instrumentation task installs the APKs
- * itself and a fresh install resets runtime permissions. And on this phone `pm grant` is refused
- * outright: ColorOS does not let the shell user hold `GRANT_RUNTIME_PERMISSIONS`, which is what
- * `GrantPermissionRule` would have leaned on too.
+ * The debug build is a package of its own, which nobody has ever granted anything — the
+ * permission screen is tapped on the release build Olda actually uses. And this phone will not
+ * let a test ask: `pm grant` is refused outright, because ColorOS does not let the shell user
+ * hold `GRANT_RUNTIME_PERMISSIONS`, and `UiAutomation.grantRuntimePermission` — the typed call
+ * that goes through the system rather than through `pm`, and what `GrantPermissionRule` leans
+ * on — is refused with it. Both are tried below, in that order, because a phone whose shell can
+ * grant should need nobody to do anything.
  *
- * So it tries — on a phone whose shell can grant, nobody has to do anything — and the tests that
- * need the provider skip themselves when it cannot. Granting it by hand is one tap in the debug
- * app, and `RecurringWriteTest` says so when it skips.
+ * What this phone does allow is `install -g`, which grants at install time rather than after
+ * it. That is `grantTheCalendar` in `app/build.gradle.kts`, which runs before every device
+ * suite, together with `leaveApksInstalledAfterRun` in `gradle.properties` so the install the
+ * instrumentation does next is an update and keeps the grant. Between them the eighteen tests
+ * that need the provider run on a phone that has never seen this app.
+ *
+ * This still answers honestly, and the tests still skip rather than fail where it cannot be
+ * had — on a phone where none of the three work, the suite says so instead of going red.
  */
 fun grantCalendarAccess(): Boolean {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context = instrumentation.targetContext
+    if (needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+        return true
+    }
+    // The typed call first: it goes through the system rather than through the shell's own
+    // `pm`, so a phone that refuses one may still allow the other.
+    for (permission in needed) {
+        runCatching { instrumentation.uiAutomation.grantRuntimePermission(context.packageName, permission) }
+    }
     if (needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
         return true
     }

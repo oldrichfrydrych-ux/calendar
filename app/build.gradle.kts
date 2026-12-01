@@ -190,8 +190,32 @@ val wakeTheDevice = tasks.register<Exec>("wakeTheDevice") {
     isIgnoreExitValue = true
 }
 
+/**
+ * Put the debug build on the phone with its calendar permissions already granted.
+ *
+ * Eighteen tests write to the real provider, and without access there is nothing for them to
+ * test: they skipped themselves on every run, which is a safety net with a hole in it and no
+ * sign of one. They could not ask for the access either — this phone refuses `pm grant` to the
+ * shell, and refuses `UiAutomation.grantRuntimePermission` with it, because ColorOS does not
+ * let the shell user hold `GRANT_RUNTIME_PERMISSIONS`. Both are tried in `TestCalendar.kt`.
+ *
+ * What it does allow is `install -g`, which grants at install time. The instrumentation task's
+ * own install comes after this one and is an update, and an update keeps what was granted — so
+ * the whole arrangement rests on `leaveApksInstalledAfterRun` in `gradle.properties`, without
+ * which the run uninstalls the app at the end and the next one starts with nothing again.
+ */
+val grantTheCalendar = tasks.register<Exec>("grantTheCalendar") {
+    description = "Installs the debug build with its runtime permissions granted."
+    dependsOn("assembleDebug")
+    val apk = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")
+    onlyIf { apk.get().asFile.exists() }
+    commandLine(adbPath.get(), "install", "-r", "-g", apk.get().asFile.absolutePath)
+    // A phone that will not take it is the test's problem to report, in the skip it writes.
+    isIgnoreExitValue = true
+}
+
 tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }
-    .configureEach { dependsOn(wakeTheDevice) }
+    .configureEach { dependsOn(wakeTheDevice, grantTheCalendar) }
 
 // Last thing before the tests, not merely somewhere before them: `dependsOn` alone let Gradle
 // wake the phone and then spend the installs' worth of minutes not touching it, which was long

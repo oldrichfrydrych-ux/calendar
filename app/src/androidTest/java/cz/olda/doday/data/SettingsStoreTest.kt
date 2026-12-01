@@ -129,6 +129,11 @@ class SettingsStoreTest {
     @Test fun aDarkModeChangePokesTheWidget() = runBlocking {
         var pokes = 0
         val store = SettingsStore(context) { pokes++ }
+        // Somewhere to change *from*. This file is Olda's own settings and another test may
+        // have left dark mode on in it; a change to what is already stored is not a change,
+        // and the widget is right not to be told about it.
+        store.update { it.copy(theme = ThemeSettings(darkMode = DarkMode.LIGHT)) }
+        pokes = 0
 
         store.update { it.copy(theme = ThemeSettings(darkMode = DarkMode.DARK)) }
 

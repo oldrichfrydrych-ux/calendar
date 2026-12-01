@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.editor
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
@@ -61,6 +65,7 @@ import cz.olda.doday.ui.common.Choice
 import cz.olda.doday.ui.common.Picked
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.quickadd.quickAddStyles
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -236,11 +241,40 @@ fun EditorSheet(
                 // from a sentence Olda never typed, which for a series is the careless writing
                 // this phase exists to prevent.
                 if (editing == null) {
+                // What the line understood, coloured where it was typed. The chips below keep
+                // the tap that gives a word back: inside an editable line a tap belongs to the
+                // cursor, and taking that away to strip a recognition would cost more than it
+                // gave. A `VisualTransformation` changes only what is painted, so the text the
+                // field holds — and the offsets every keystroke is measured in — are untouched.
+                var seen by remember { mutableStateOf(emptySet<IntRange>()) }
+                var popped by remember { mutableStateOf(emptySet<IntRange>()) }
+                val pop = remember { Animatable(0f) }
+                LaunchedEffect(state.spans) {
+                    val claimed = state.spans.map { it.range }.toSet()
+                    val fresh = claimed - seen
+                    seen = claimed
+                    if (fresh.isNotEmpty()) {
+                        // Only the words that have just arrived, and only to 106 %: a line
+                        // being typed changes its mind often, and everything popping at once
+                        // on every keystroke would be a line that will not sit still.
+                        popped = fresh
+                        pop.snapTo(0f)
+                        pop.animateTo(1f, Motion.playful())
+                        pop.animateTo(0f, Motion.quick())
+                        popped = emptySet()
+                    }
+                }
                 OutlinedTextField(
                     value = state.line,
                     onValueChange = { state.retype(it) },
                     placeholder = { Text(stringResource(R.string.editor_line_hint)) },
                     singleLine = true,
+                    visualTransformation = { typed ->
+                        TransformedText(
+                            quickAddStyles(typed.text, state.spans, colors.accent, popped, pop.value),
+                            OffsetMapping.Identity,
+                        )
+                    },
                     // Done puts the keyboard away, which is what the line is for: one sentence
                     // and then the fields. Without it the keyboard sits over half the sheet,
                     // including the pickers.

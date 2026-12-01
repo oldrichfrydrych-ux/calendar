@@ -12,6 +12,7 @@ import cz.olda.doday.ui.theme.CalendarColor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import java.time.LocalDate
 
 /**
@@ -23,22 +24,49 @@ import java.time.LocalDate
  */
 class CalendarStore(private val source: EventSource) {
 
-    private data class Window(
-        val from: LocalDate,
-        val toExclusive: LocalDate,
-        val choices: CalendarChoices,
-    )
+    /**
+     * What has been read, a day at a time.
+     *
+     * The screens ask in windows and no two of them ask for the same one: Měsíc's header, its
+     * grid and its day list, and Den's two, are five windows over largely the same days, and a
+     * cache keyed on the window itself shared nothing between them. Keyed on the day, a window
+     * already covered is answered without a word to the provider, and a window half covered
+     * asks only for the half it has not seen.
+     *
+     * A day with nothing on it is held as an empty list, not as a gap. Otherwise every quiet
+     * day would be a day with no answer, and a month of them a provider query per frame.
+     *
+     * Bounded, because this is a bridge across a navigation and not a copy of the calendar:
+     * half a year of days, oldest use dropped first.
+     */
+    private val days = object : LinkedHashMap<LocalDate, List<EventInstance>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<LocalDate, List<EventInstance>>) =
+            size > HELD_DAYS
+    }
+
+    /** The ticks those days were read under; another set of ticks is a different question. */
+    private var heldFor: CalendarChoices? = null
+
+    /** Forget every day held. The provider has moved, or the question has. */
+    private fun forget() {
+        days.clear()
+        heldFor = null
+    }
+
+    /** The days of a window, from the first to the one before [toExclusive]. */
+    private fun daysOf(from: LocalDate, toExclusive: LocalDate): List<LocalDate> =
+        generateSequence(from) { it.plusDays(1) }.takeWhile { it.isBefore(toExclusive) }.toList()
 
     /**
-     * The last few windows fetched, so a screen built again has something to draw at once.
+     * The window assembled out of the days in hand, or null when any of them is missing.
      *
-     * Navigation disposes a screen when it leaves: opening an event and coming back builds
-     * Agenda from nothing, and while it waits for the provider there is no row for the detail
-     * to shrink into — which is what made the back transition stutter. Small on purpose: this
-     * is a bridge across one navigation, not a copy of the calendar.
+     * An event over three days sits in three of them and must still come back once, which is
+     * what the distinct is for; the order is the days' own, which is the order the provider
+     * would have answered in.
      */
-    private val recent = object : LinkedHashMap<Window, List<EventInstance>>(8, 0.75f, true) {
-        override fun removeEldestEntry(eldest: Map.Entry<Window, List<EventInstance>>) = size > 8
+    private fun assemble(wanted: List<LocalDate>): List<EventInstance>? {
+        if (wanted.any { it !in days }) return null
+        return wanted.flatMap { days[it].orEmpty() }.distinctBy { it.eventId to it.beginMillis }
     }
 
     /** The phone's calendars by id, as last read. */
@@ -92,19 +120,50 @@ class CalendarStore(private val source: EventSource) {
 
     /** Fires whenever something edits a calendar, or this store hides something; screens
      * reload rather than poll. */
-    fun changes(): Flow<Unit> = merge(source.changes(), ours)
+    fun changes(): Flow<Unit> = merge(source.changes().onEach { forget() }, ours)
 
-    /** The events to draw between two dates, already filtered to the calendars that show. */
+    /**
+     * The events to draw between two dates, already filtered to the calendars that show.
+     *
+     * Asks the provider only for the days it does not already hold, and for those in one span
+     * rather than one query each: the gap in the middle of a span costs a few rows to fetch
+     * and saves a round trip per day.
+     */
     suspend fun load(
         from: LocalDate,
         toExclusive: LocalDate,
         choices: CalendarChoices,
-    ): List<EventInstance> =
-        collapsed(source.instances(from, toExclusive).filter { choices.shows(it.calendarId) })
-            .also { recent[Window(from, toExclusive, choices)] = it }
-            // Filtered after caching, not before: what is hidden is a passing state of this
-            // minute, and the cache is what the next screen draws from.
-            .withoutHidden()
+    ): List<EventInstance> {
+        if (choices != heldFor) {
+            days.clear()
+            heldFor = choices
+        }
+        val wanted = daysOf(from, toExclusive)
+        // Read out of the index before writing anything back into it. Agenda asks for a hundred
+        // and eighty days at once, and an index that is a bounded LRU can drop the front of a
+        // window while the back of it is still being written — which answered an empty day for
+        // a day that had events on it. What this call returns comes from here, not from what
+        // happens to have survived in the index by the end of it.
+        val answer = LinkedHashMap<LocalDate, List<EventInstance>>()
+        for (day in wanted) days[day]?.let { answer[day] = it }
+
+        val missing = wanted.filter { it !in answer }
+        if (missing.isNotEmpty()) {
+            val fetchFrom = missing.first()
+            val fetchTo = missing.last().plusDays(1)
+            val fetched = source.instances(fetchFrom, fetchTo)
+                .filter { choices.shows(it.calendarId) }
+            for (day in daysOf(fetchFrom, fetchTo)) {
+                val onThatDay = fetched.filter { it.occursOn(day) }
+                days[day] = onThatDay
+                if (day in answer || wanted.contains(day)) answer[day] = onThatDay
+            }
+        }
+        // Collapsed and filtered on the way out, not on the way in: what is hidden is a passing
+        // state of this minute, and the days are what the next screen draws from.
+        val all = wanted.flatMap { answer[it].orEmpty() }.distinctBy { it.eventId to it.beginMillis }
+        return collapsed(all).withoutHidden()
+    }
 
     /**
      * What the calendar an event belongs to is called, once the sheet or the seeding has read
@@ -124,12 +183,21 @@ class CalendarStore(private val source: EventSource) {
         return names[calendarId]
     }
 
-    /** What [load] last returned for exactly this window, or null if it has not been asked. */
+    /**
+     * The same answer as [load] without the asking, or null when a day of it is missing.
+     *
+     * This is what lets a screen rebuilt by navigation draw at once rather than waiting for the
+     * provider: coming back from an event detail used to build Agenda from nothing, and while
+     * it waited there was no row for the detail to shrink into.
+     */
     fun cached(
         from: LocalDate,
         toExclusive: LocalDate,
         choices: CalendarChoices,
-    ): List<EventInstance>? = recent[Window(from, toExclusive, choices)]?.withoutHidden()
+    ): List<EventInstance>? {
+        if (choices != heldFor) return null
+        return assemble(daysOf(from, toExclusive))?.let { collapsed(it) }?.withoutHidden()
+    }
 
     /** One occurrence, for a detail screen opened from a notification with no list behind it. */
     suspend fun instance(eventId: Long, beginMillis: Long, around: LocalDate): EventInstance? =
@@ -169,3 +237,10 @@ class CalendarStore(private val source: EventSource) {
     fun colorFor(instance: EventInstance, choices: CalendarChoices): CalendarColor =
         choices.colorFor(instance.calendarId) ?: nearestColor(instance.color)
 }
+
+/**
+ * Days held at once: Agenda asks for 180, Měsíc for 42 a page and Den for 3, so this is room
+ * for all of them side by side with a margin. A bridge across a navigation, not a copy of the
+ * calendar — and `load` never depends on what survives in it anyway.
+ */
+private const val HELD_DAYS = 500

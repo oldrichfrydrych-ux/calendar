@@ -29,6 +29,10 @@ class FakeEventSource(
     var lastRange: Pair<LocalDate, LocalDate>? = null
         private set
 
+    /** How many times the provider has actually been asked, which is the thing being saved. */
+    var asked = 0
+        private set
+
     private var calls = 0
 
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -36,6 +40,7 @@ class FakeEventSource(
     override suspend fun instances(from: LocalDate, toExclusive: LocalDate): List<EventInstance> {
         calls++
         if (calls > answersAtMost) awaitCancellation()
+        asked++
         lastRange = from to toExclusive
         return events.filter { event ->
             !event.lastDay.isBefore(from) && event.firstDay.isBefore(toExclusive)

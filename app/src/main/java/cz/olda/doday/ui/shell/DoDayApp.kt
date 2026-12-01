@@ -1,6 +1,8 @@
 package cz.olda.doday.ui.shell
 
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.AnimatedContent
@@ -242,6 +244,9 @@ fun DoDayApp(
     var dragging by remember { mutableStateOf<Offset?>(null) }
     // Where the + is, and where the ghost was let go: the two places the sheet can grow from.
     var plusCentre by remember { mutableStateOf<Offset?>(null) }
+
+    /** Where a ghost was let go, while it is on its way back to the + and until it arrives. */
+    var flyingHome by remember { mutableStateOf<Offset?>(null) }
     var grownFrom by remember { mutableStateOf<Offset?>(null) }
     // The last time the ghost was told about, so a tick is one per step and not one per frame.
     var ticked by remember { mutableStateOf<LocalDateTime?>(null) }
@@ -900,10 +905,16 @@ fun DoDayApp(
                 // hour the floating bar happened to be over.
                 if (carried) {
                     dragging?.let { at ->
-                        dropTarget.drop(at)?.let { drop ->
+                        val drop = dropTarget.drop(at)
+                        if (drop != null) {
                             droppedAt = drop.at
                             grownFrom = at
                             editorOpen = true
+                        } else {
+                            // Carried somewhere that is not a time: it goes back where it came
+                            // from rather than being deleted in mid-air, which is the spring
+                            // `docs/design.md` → Motion has been owed since Phase 3.
+                            flyingHome = at
                         }
                     }
                 }
@@ -963,6 +974,38 @@ fun DoDayApp(
                     )
                     .clip(DoDayShape.capsule(GhostHeight))
                     .background(colors.accent.copy(alpha = if (ghost == null) 0.25f else 0.45f)),
+            )
+        }
+
+        // On its way back to the +. Playful, because this is something landing rather than
+        // something merely moving, and it is the one overshoot the + ever gets.
+        flyingHome?.let { from ->
+            val density = LocalDensity.current
+            val home = plusCentre
+            val corner = { at: Offset ->
+                with(density) {
+                    IntOffset(
+                        (at.x - GhostWidth.toPx() / 2f).roundToInt(),
+                        (at.y - GhostHeight.toPx() / 2f).roundToInt(),
+                    )
+                }
+            }
+            val placed = remember(from) { Animatable(corner(from), IntOffset.VectorConverter) }
+            LaunchedEffect(from, home) {
+                // With nowhere to fly to it simply goes; the button has always been measured
+                // by the time a drag can start, so this is the empty case and not a wait.
+                if (home != null) {
+                    placed.animateTo(corner(home), Motion.playful(IntOffset.VisibilityThreshold))
+                }
+                flyingHome = null
+            }
+            Box(
+                modifier = Modifier
+                    .testTag("drag-ghost")
+                    .offset { placed.value }
+                    .size(width = GhostWidth, height = GhostHeight)
+                    .clip(DoDayShape.capsule(GhostHeight))
+                    .background(colors.accent.copy(alpha = 0.25f)),
             )
         }
 

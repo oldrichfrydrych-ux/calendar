@@ -48,6 +48,37 @@ class EventIconTest {
         assertNull(iconFor(""))
     }
 
+    /**
+     * A keyword has to start where a word starts.
+     *
+     * "let" inside "balet" was sending Olda's daughter's ballet to the aeroplane, and the table
+     * could not be fixed by writing the keyword more carefully: it is a substring match, and
+     * every Czech word that happens to contain another one is the same bug waiting.
+     */
+    @Test fun aKeywordInsideAnotherWordIsNotAMatch() {
+        assertNull(iconFor("Balet"))
+        assertNull(iconFor("Terka balet"))
+        assertNull(iconFor("Rozhovor s Pavlem"))
+    }
+
+    /** And the word itself still earns its icon. */
+    @Test fun theWordItselfStillCounts() {
+        assertEquals(EventIcon.TRAVEL, iconFor("Let do Prahy"))
+        assertEquals(EventIcon.TRAVEL, iconFor("Ranní let"))
+        assertEquals(EventIcon.CALL, iconFor("Hovor s účetní"))
+    }
+
+    /**
+     * An audit of his is work he does, not a room full of people.
+     *
+     * It was under the meeting glyph, which made "Týdenní audit" — a morning on his own with a
+     * checklist — look like a meeting he had to attend.
+     */
+    @Test fun anAuditIsWorkRatherThanAMeeting() {
+        assertEquals(EventIcon.WORK, iconFor("Týdenní audit"))
+        assertEquals(EventIcon.WORK, iconFor("Audit skladu"))
+    }
+
     /** Deterministic, so the same event never changes its icon between screens. */
     @Test fun theFirstMatchWins() {
         assertEquals(EventIcon.SPORT, iconFor("Trénink a koncert"))

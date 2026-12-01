@@ -17,7 +17,35 @@ enum class EventIcon { SPORT, BIRTHDAY, MUSIC, STUDY, MONEY, WORK, TRAVEL, FOOD,
  */
 fun iconFor(title: String): EventIcon? {
     val haystack = title.folded()
-    return keywords.firstOrNull { (word, _) -> word in haystack }?.second
+    return keywords.firstOrNull { (word, _) -> haystack.hasWordStartingWith(word) }?.second
+}
+
+/**
+ * Whether [keyword] appears in this title as the start of a word.
+ *
+ * A plain `in` was sending "balet" to the aeroplane and "rozhovor" to the telephone: Czech is
+ * full of words that contain other words, and no amount of writing the table more carefully
+ * fixes a substring match. A keyword still matches the start of a longer word, because that is
+ * what the table is built on — "narozenin" has to catch "narozeniny" and "ucetnictv" has to
+ * catch "účetnictví".
+ *
+ * A keyword written with a trailing space means the whole word and nothing longer: "let" is a
+ * flight, "letní" is a summer, and only one of them belongs to travel.
+ */
+private fun String.hasWordStartingWith(keyword: String): Boolean {
+    val wholeWord = keyword.endsWith(' ')
+    val word = keyword.trim()
+    var from = 0
+    while (from <= length - word.length) {
+        val at = indexOf(word, from)
+        if (at < 0) return false
+        val startsAWord = at == 0 || !this[at - 1].isLetter()
+        val end = at + word.length
+        val endsTheWord = !wholeWord || end == length || !this[end].isLetter()
+        if (startsAWord && endsTheWord) return true
+        from = at + 1
+    }
+    return false
 }
 
 /**
@@ -51,7 +79,6 @@ private val keywords: List<Pair<String, EventIcon>> = listOf(
     "skol" to EventIcon.STUDY,
     "porada" to EventIcon.MEETING,
     "schuzk" to EventIcon.MEETING,
-    "audit" to EventIcon.MEETING,
     "pohovor" to EventIcon.MEETING,
     "zavolat" to EventIcon.CALL,
     "telefon" to EventIcon.CALL,
@@ -76,6 +103,8 @@ private val keywords: List<Pair<String, EventIcon>> = listOf(
     "nakup" to EventIcon.HOME,
     "pradl" to EventIcon.HOME,
     "opravit" to EventIcon.HOME,
+    // An audit of his is a morning on his own with a checklist, not a room full of people.
+    "audit" to EventIcon.WORK,
     "prace" to EventIcon.WORK,
     "projekt" to EventIcon.WORK,
     "deadline" to EventIcon.WORK,

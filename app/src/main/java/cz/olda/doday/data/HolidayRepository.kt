@@ -1,6 +1,7 @@
 package cz.olda.doday.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,7 +55,17 @@ fun mergeHolidays(list: List<Holiday>): List<Holiday> =
  * Pakistan, Sri Lanka, Malaysia, the Gulf states), so for those it falls back to Google's public
  * holiday iCal feeds, which need no account and distinguish public holidays from observances.
  */
-class HolidayRepository(context: Context) {
+class HolidayRepository(
+    context: Context,
+    /**
+     * Where the disk and the network are touched.
+     *
+     * A seam rather than a hard `Dispatchers.IO` so a test can count what crosses it: the
+     * caller is `produceState`, whose block runs on the main thread, and reading a file and
+     * parsing its JSON there costs frames at launch and on the first swipe into a new year.
+     */
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) {
     private val dir = File(context.filesDir, "holidays").apply { mkdirs() }
     private val memory = HashMap<String, List<Holiday>>()
     private val lock = Mutex()
@@ -66,27 +77,32 @@ class HolidayRepository(context: Context) {
         .sortedBy { it.name }
 
     suspend fun holidays(country: String, year: Int, forceRefresh: Boolean = false): List<Holiday> =
-        lock.withLock {
-            val key = "${country}_$year"
-            if (!forceRefresh) memory[key]?.let { return it }
-            val file = File(dir, "$key.json")
-            val fresh = file.exists() && (
-                year < LocalDate.now().year ||
-                    System.currentTimeMillis() - file.lastModified() < MAX_AGE_MS
-                )
-            if (fresh && !forceRefresh) {
-                readCache(file)?.let { memory[key] = it; return it }
+        withContext(io) {
+            lock.withLock {
+                val key = "${country}_$year"
+                val held = if (forceRefresh) null else memory[key]
+                if (held != null) return@withLock held
+                val file = File(dir, "$key.json")
+                val fresh = file.exists() && (
+                    year < LocalDate.now().year ||
+                        System.currentTimeMillis() - file.lastModified() < MAX_AGE_MS
+                    )
+                val cached = if (fresh && !forceRefresh) readCache(file) else null
+                if (cached != null) {
+                    memory[key] = cached
+                    return@withLock cached
+                }
+                val fetched = runCatching { fetch(country, year) }.getOrNull()
+                val result = when {
+                    fetched != null -> fetched.also { writeCache(file, it) }
+                    else -> readCache(file) ?: emptyList() // offline: stale beats nothing
+                }
+                memory[key] = result
+                result
             }
-            val fetched = runCatching { fetch(country, year) }.getOrNull()
-            val result = when {
-                fetched != null -> fetched.also { writeCache(file, it) }
-                else -> readCache(file) ?: emptyList() // offline: stale beats nothing
-            }
-            memory[key] = result
-            result
         }
 
-    private suspend fun fetch(country: String, year: Int): List<Holiday> = withContext(Dispatchers.IO) {
+    private suspend fun fetch(country: String, year: Int): List<Holiday> = withContext(io) {
         val nager = runCatching { fetchNager(country, year) }.getOrNull()
         if (!nager.isNullOrEmpty()) return@withContext nager
         // Google's feed spans several years at once; cache every year it returns.

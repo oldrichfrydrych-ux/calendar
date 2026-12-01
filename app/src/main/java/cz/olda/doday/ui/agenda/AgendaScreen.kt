@@ -28,8 +28,12 @@ import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntSize
 import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.motion.rowMotion
 import cz.olda.doday.ui.shell.Destination
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -205,7 +209,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
 ) {
     for (day in days) {
         item(key = "day-${day.date}") {
-            Column(modifier = Modifier.fillMaxWidth().testTag("day-${day.date}")) {
+            // The day slides as a whole when the window shifts; its own height is animated
+            // too, because the rows inside it are a Column and not items of their own, so a
+            // dismissed suggestion would otherwise close its gap in a single frame.
+            Column(
+                modifier = rowMotion()
+                    .fillMaxWidth()
+                    .animateContentSize(Motion.move(IntSize.VisibilityThreshold))
+                    .testTag("day-${day.date}"),
+            ) {
                 DayHeader(day.date, today, holidays[day.date])
                 val offers = ghostsOn(day.date)
                 if (day.events.isEmpty() && offers.isEmpty()) {

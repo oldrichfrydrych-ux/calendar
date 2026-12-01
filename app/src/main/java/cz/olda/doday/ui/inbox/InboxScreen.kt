@@ -33,6 +33,7 @@ import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.layout.ThumbTarget
+import cz.olda.doday.ui.motion.rowMotion
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -136,7 +137,7 @@ fun InboxScreen(
 
             items(items, key = { it.id }) { captured ->
                 Row(
-                    modifier = Modifier
+                    modifier = rowMotion()
                         .fillMaxWidth()
                         .testTag("inbox-${captured.id}")
                         .clip(DoDayShape.row)

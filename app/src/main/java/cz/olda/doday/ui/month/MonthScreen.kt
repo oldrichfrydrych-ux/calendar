@@ -53,6 +53,7 @@ import cz.olda.doday.ui.holiday.HolidaySource
 import cz.olda.doday.ui.holiday.rememberHolidaysIn
 import cz.olda.doday.ui.motion.EventSurface
 import cz.olda.doday.ui.motion.dayKey
+import cz.olda.doday.ui.motion.rowMotion
 import cz.olda.doday.ui.motion.sharedDay
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
@@ -197,7 +198,7 @@ private fun DayList(
                 day = day,
                 onClick = { onOpenEvent(event, day) },
                 surface = EventSurface.MONTH,
-                modifier = Modifier
+                modifier = rowMotion()
                     .padding(horizontal = 12.dp)
                     .testTag("event-${event.eventId}-$day"),
             )

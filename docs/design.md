@@ -109,7 +109,7 @@ Fast and slow are the default at twice and half the stiffness — which is the s
 | Next or previous day, week, month | The page follows the finger, then springs to the next one; the title's date rolls the same way | `HorizontalPager`, `AnimatedContent` for the title |
 | Open an event | The capsule or row grows into the full-screen detail; a back swipe shrinks it back as you swipe | shared element + predictive back in Navigation Compose |
 | Add | The editor sheet grows out of the + button; keyboard and sheet move together | `scaleIn` on Move about a `transformOrigin` from `growthOrigin`, `imePadding`. Not `sharedBounds`: a bottom-anchored sheet growing out of an arbitrary point is a scale about a moving origin, which is also what lets it grow out of a dropped ghost |
-| Drag + | A long press picks the + up; a ghost capsule follows the finger on Quick — stiff enough to sit under it rather than chase it — and the same spring carries the fifteen-minute snap, with a tick per step. Dropped on a time, the sheet grows from where it was let go; dropped anywhere that is not a time, or let go without ever moving, the ghost simply goes and nothing opens. (A spring back to the button on Playful is still to do) | `detectDragGesturesAfterLongPress` beside the button's own `clickable`, the shell's overlay, `DropTarget` |
+| Drag + | A long press picks the + up; a ghost capsule follows the finger on Quick — stiff enough to sit under it rather than chase it — and the same spring carries the fifteen-minute snap, with a tick per step. Dropped on a time, the sheet grows from where it was let go; dropped anywhere that is not a time it springs back to the button on Playful and goes when it arrives; let go without ever moving, it simply goes and nothing opens. | `detectDragGesturesAfterLongPress` beside the button's own `clickable`, the shell's overlay, `DropTarget` |
 | Edit | The same sheet, grown out of the detail screen's Upravit button, with the event already in it and no quick-add line. For a repeating event, saving raises the three-way question — just this one, this and all following, all of them — with the first chosen; nothing is written until it is answered | the editor sheet, `ScopeDialog` |
 | Typing a quick-add | Recognised words get a colour with a small pop (to 106 % and back); tapping one fades it back to plain text | `animateColorAsState`, Playful spring |
 | Accept a suggestion | The ghost capsule fills from the + outwards, its dashed border turns solid, the Inbox count rolls down by one | animated fill fraction on Move, `GhostCapsule` in `ui/day/GhostCapsule.kt`. Built in Phase 5; the fill is a flourish and never a gate, so the write goes out on the tap |
@@ -216,9 +216,9 @@ Checked on the phone in a release build on 27 November: all three levels, the zo
 - Dots in a Měsíc cell stop at three, and all-day events earn none, so a cell cannot say how much is on a crowded day — only that it is not free. The day list below is where that is read.
 - No per-band free-hours figure in Týden, and no minimum usable gap anywhere: a twenty-minute hole counts as twenty minutes. Phase 4's suggestions will need a threshold; inventing one here would have changed a rule two phases are built on.
 - ~~An all-day commitment is marked but still counted free.~~ **Closed on 29 November: dovolená den bere.** A non-routine all-day event — leave, a conference — costs the day its free status *and* all its free hours. `isAway` in `ui/free/FreeTime.kt` is the one rule, read by `isFreeDay`, by `freeMinutesOn` and so by every bar and figure, and by Phase 4's suggester. A birthday or a name day still costs nothing: it repeats, or it sits on a calendar marked as routine.
-- **One calendar query per thing on screen.** Měsíc's header, its grid, its day list and Den's two each ask the provider for their own window, and `CalendarStore`'s cache keys on the exact window, so none of them share. A day-keyed index — left to the builder in this phase's design and not done — would collapse all five.
-- **Holidays are read and parsed on the main thread.** `DeviceHolidays.named` runs inside `produceState`, and `HolidayRepository` only puts the *network* leg on IO; the cache file's read and JSON parse are on the frame budget, a few milliseconds at launch and on the first swipe into a new year.
-- **Two icon keywords are too eager:** "let " matches "balet ", and "audit" sends a solo "Týdenní audit" to the meeting glyph. The table is one file, by design.
+- ~~**One calendar query per thing on screen.**~~ **Closed on 1 December.** `CalendarStore` keys on the day now, so a window it already has the days for is answered without a word to the provider, and a window half covered asks for the half it has not seen.
+- ~~**Holidays are read and parsed on the main thread.**~~ **Closed on 1 December.** The repository takes its dispatcher as a seam, defaulting to IO, and the whole read goes through it rather than only the network leg.
+- ~~**Two icon keywords are too eager.**~~ **Closed on 1 December.** A keyword has to start where a word starts, so "let" no longer finds "balet" nor "hovor" "rozhovor"; and an audit moved from the meeting glyph to work.
 - The device suite's old "no compose hierarchies found" race is **back under some conditions** — the activity-launch half of it, not the sleeping-phone half that `WakefulRunner` closed. On 27 November it cost two to six tests a run while the phone was on wireless debugging and in use, and the same was measured on the commit before that day's fixes, so it is the environment and not the code. Each class passes; run the suite in a couple of class-filtered batches when a full run keeps coming back red.
 
 ## Carried out of Phase 3
@@ -236,14 +236,13 @@ changed on a single occurrence was thrown away silently, which the scope questio
 let him do.
 
 
-- **The editor has no date or time pickers.** The quick-add line sets the start and the end, and
-  the sheet shows them as text: an awkward time is corrected by retyping the line. The spec left
-  pickers to the builder and no task owned them, so adding them would have been the one part of
-  the sheet with no test behind it. The first thing to add if the line turns out not to be enough.
-- **The quick-add line is not coloured.** `docs/design.md` → Motion promises recognised words a
-  colour with a small pop; what Phase 3 built is the chips under the line, which is the "what it
-  understood" the Screens table asks for and which carries the tap that gives a word back. The
-  colouring inside the field is still to do.
+- ~~**The editor has no date or time pickers.**~~ **Closed on 28 November** by "setting a time",
+  which is the section below: the line turned out not to be enough on the very first edit, as
+  this note predicted it might.
+- ~~**The quick-add line is not coloured.**~~ **Closed on 1 December.** The recognised words are
+  coloured where they were typed, and the ones that have just arrived pop to 106 % on Playful
+  and back on Quick. The chips keep the tap that gives a word back: inside an editable line a
+  tap belongs to the cursor.
 - **The Inbox is a stand-in**: `InboxSource` with a local JSON store and a plain list. Phase 4
   builds the real one — goals, free time as bars, suggestions in the gaps — on a store that will
   already hold Olda's captures, and Phase 6 hands it to the task app.
@@ -535,6 +534,38 @@ against anyone's summary of them.
 - **One thing the Motion table promises and the app does not do.** "List changes · rows that
   appear, disappear or move slide into place · `Modifier.animateItem()`" — `animateItem` is used
   nowhere, so Agenda's list jumps when it changes. Not an M3 question; found while looking.
+
+## Carried out of the rests, 1 December
+
+Olda asked what was left and then said to finish all of it. Eight things this document had
+recorded against the code, worked through in order; the plan is
+`docs/superpowers/plans/2026-12-01-the-rests.md`.
+
+- **The three the Motion table had promised and the app did not do.** Rows now slide into place
+  rather than jumping — `rowMotion()` in `ui/motion/`, on the Inbox's two lists and Měsíc's, and
+  Agenda's days animate their own height because their rows are a Column inside one lazy item
+  and not items of their own. The + springs back to its button when it is let go over nothing.
+  The quick-add line colours what it understood where it was typed.
+- **Two performance notes, both closed.** `CalendarStore` is keyed on the day, and the holiday
+  cache is read off the main thread.
+- **The icon table matches on word starts**, which is a rule rather than a patch: the two
+  keywords this document named were two instances of `in` not knowing where words begin.
+- **The editor sheet was measured at twice the font** and nothing needed repairing, which is
+  the same answer Phase 7 got for the other four surfaces.
+- **Every device test runs now.** Eighteen of them wanted calendar access the phone would not
+  grant, so they skipped themselves on every run — a hole in the safety net with nothing to say
+  there was one. 338 of 338, nothing skipped.
+
+Three things were found on the way, none of them on the list:
+
+- **"Ranní let" earned no icon at all**, because the keyword was written `"let "` with a space
+  and nothing follows the last word of a title.
+- **The day-keyed index was wrong in a way only the device suite could see.** Thirty-eight
+  tests went red: a bounded cache can drop the front of a window while the back of it is still
+  being written, and Agenda asks for a hundred and eighty days at once. What `load` returns is
+  read out before anything is written back.
+- **One test passed only because every run uninstalled the app.** `aDarkModeChangePokesTheWidget`
+  asserted a change from whatever happened to be stored, and the wipe between runs hid it.
 
 ## Open questions
 

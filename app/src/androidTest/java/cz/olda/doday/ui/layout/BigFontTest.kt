@@ -51,9 +51,9 @@ import java.time.ZoneId
  * Every one of these passed the first time it was run, which is the finding: Agenda's rows, the
  * Inbox's goal rows and Týden's bands were already as tall as what they hold, and the bar already
  * drops its words rather than cutting them. Nothing was repaired here; these are here so the next
- * change to either shape has to keep it that way. The editor sheet is the one surface still
- * unaudited — it scrolls and its rows are the same growing shape, so the risk is the lowest of
- * the five, and rendering it needs a writer, a calendar list and a draft.
+ * change to either shape has to keep it that way. The editor sheet, which this used to call the
+ * one surface still unaudited, was measured on 1 December in `EditorBigFontTest` — and gave the
+ * same answer.
  */
 @RunWith(AndroidJUnit4::class)
 class BigFontTest {

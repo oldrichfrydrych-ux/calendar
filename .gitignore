@@ -29,3 +29,6 @@ GEMINI.md
 
 # Brainstorming mockups and the plan-execution ledger.
 .superpowers/
+
+# Release artifacts, built locally and uploaded to a GitHub release by hand.
+dist/

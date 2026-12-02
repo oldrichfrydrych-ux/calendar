@@ -57,7 +57,6 @@ import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
-import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -98,7 +97,6 @@ fun FloatingBar(
     onDragCancel: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
-    val dark = LocalDoDayDarkTheme.current
     val position by animateFloatAsState(
         targetValue = Destination.entries.indexOf(selected).toFloat(),
         animationSpec = Motion.move(),
@@ -106,12 +104,11 @@ fun FloatingBar(
     )
 
     Surface(
-        modifier = modifier.fillMaxWidth().height(BarHeight),
+        modifier = modifier.testTag("bottom-bar").fillMaxWidth().height(BarHeight),
         shape = DoDayShape.capsule(BarHeight),
-        // White in the light theme, as the mockups have it. In the dark theme white is not an
-        // option and the background is not either, or the bar would be a shadow with nothing
-        // inside it, so there the bar takes the raised surface tone.
-        color = if (dark) colors.card else colors.paper,
+        // Near-black in both themes, as the task app's bar is. It was white here until
+        // 2 December; the shadow below reads as depth on a dark pill, not as a halo.
+        color = colors.bar,
         shadowElevation = 10.dp,
     ) {
         Row(
@@ -172,7 +169,7 @@ private fun SelectedPill(width: Dp, offsetPx: () -> Int) {
             .padding(vertical = PillInset)
             .width(width)
             .fillMaxHeight()
-            .background(colors.accentSoft, DoDayShape.capsule(BarHeight - PillInset * 2)),
+            .background(colors.barSelectedPill, DoDayShape.capsule(BarHeight - PillInset * 2)),
     )
 }
 
@@ -256,7 +253,7 @@ private fun Tab(
             Text(
                 text = label,
                 style = DoDayType.small,
-                color = colors.accentText,
+                color = colors.onBar,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alpha(shown),
@@ -295,13 +292,14 @@ private fun AddButton(
 
     Box(
         modifier = Modifier
+            .testTag("bottom-bar-add")
             .size(AddButtonSize)
             // Clip first, so the ripple is round like the button instead of square around it.
             .clip(CircleShape)
             // Dimmed and inert until the editor arrives in Phase 3. A button that looks live
             // and does nothing for two phases teaches Olda to distrust the bar.
             .alpha(if (enabled) 1f else 0.4f)
-            .background(colors.accent)
+            .background(colors.barAccent)
             .onGloballyPositioned {
                 inRoot = it.localToRoot(Offset.Zero)
                 onPlaced(inRoot + Offset(it.size.width / 2f, it.size.height / 2f))
@@ -332,7 +330,7 @@ private fun AddButton(
         Icon(
             imageVector = Icons.Rounded.Add,
             contentDescription = null,
-            tint = colors.onAccent,
+            tint = colors.onBarAccent,
         )
     }
 }

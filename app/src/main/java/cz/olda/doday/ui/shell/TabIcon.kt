@@ -58,7 +58,7 @@ fun TabIcon(destination: Destination, fill: Float, progress: () -> Float) {
             Icon(
                 imageVector = destination.icon,
                 contentDescription = null,
-                tint = colors.quietInk,
+                tint = colors.onBarUnselected,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("icon-${destination.name}-outlined")
@@ -69,7 +69,7 @@ fun TabIcon(destination: Destination, fill: Float, progress: () -> Float) {
             Icon(
                 imageVector = destination.iconSelected,
                 contentDescription = null,
-                tint = colors.accentText,
+                tint = colors.onBar,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("icon-${destination.name}-filled")

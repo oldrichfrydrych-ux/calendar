@@ -17,7 +17,7 @@ private const val TABULAR = "tnum"
 /**
  * One face, bundled, in the three weights the Option 2 look uses.
  *
- * All four candidates are variable fonts carried in a single file, so each [Font] below pins the
+ * Both faces are variable fonts carried in a single file, so each [Font] below pins the
  * `wght` axis rather than naming a weight and hoping: `Font(weight = …)` alone leaves a variable
  * file at its default 400 and asks the renderer to fake the difference, which smears the
  * outlines and gives two neighbouring weights the same faux-bold look.
@@ -124,7 +124,7 @@ val LocalDoDayTypeSet = staticCompositionLocalOf { typeSetOf(FontChoice.MANROPE)
  * The named styles `docs/design.md` → Look asks for.
  *
  * Screens use these and never name a font; which face they come out in is the theme's answer,
- * so the trial of the four candidates is a row in Nastavení rather than a hundred edits.
+ * so the trial's last two faces are a row in Nastavení rather than a hundred edits.
  */
 object DoDayType {
     val title: TextStyle @Composable @ReadOnlyComposable get() = LocalDoDayTypeSet.current.title

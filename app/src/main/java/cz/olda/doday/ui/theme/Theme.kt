@@ -28,9 +28,9 @@ val LocalDoDayDarkTheme = staticCompositionLocalOf { false }
  * keep their contrast with the capsules they sit on, which a wallpaper-derived palette cannot
  * promise.
  *
- * [face] defaults to Nunito so every preview and every test that does not care about the font
- * gets the look the app has always had; the app itself passes what Olda chose while he is
- * comparing the four candidates.
+ * [face] defaults to Manrope, what the app ships in, so every preview and every test that does
+ * not care about the font gets the real thing; the app itself passes what Olda chose while
+ * Nunito is still in the picker.
  */
 @Composable
 fun DoDayTheme(

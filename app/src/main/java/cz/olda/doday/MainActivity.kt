@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         // The two preferences read before the first frame rather than after it. Everything else
         // can arrive a moment late and only fills a screen in; these are the whole screen, and
         // waiting for the flow would open Do-day light and then turn it dark in front of him —
-        // or, while the four faces are being compared, redraw every word one frame in.
+        // or, while two faces are still being compared, redraw every word one frame in.
         val chosenTheme = runCatching {
             runBlocking { SettingsStore(applicationContext).settings.first().theme }
         }.getOrNull()

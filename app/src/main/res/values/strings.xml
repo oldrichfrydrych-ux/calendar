@@ -204,8 +204,9 @@
     <string name="settings_dark_system">Podle telefonu</string>
     <string name="settings_dark_light">Světlý</string>
     <string name="settings_dark_dark">Tmavý</string>
-    <!-- Dočasné, než se Olda rozhodne pro jedno písmo; pak řádek i tyhle texty zmizí. -->
+    <!-- The door from Agenda into the task app. Permanent: it has nothing to do with the font picker below. -->
     <string name="task_app_open">Otevřít Úkoly</string>
+    <!-- Dočasné, než se Olda rozhodne pro jedno písmo; pak řádek i tyhle texty zmizí. -->
     <string name="settings_font">Písmo</string>
     <string name="settings_font_manrope">Manrope</string>
     <string name="settings_font_nunito">Nunito</string>

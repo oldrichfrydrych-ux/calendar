@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.task.opener
 import cz.olda.doday.task.taskAppDoor
 import cz.olda.doday.ui.theme.DoDayType
 import kotlinx.coroutines.delay
@@ -184,9 +185,7 @@ fun DoDayApp(
     // never bought that anyway, since a background install triggers no recomposition.
     val context = LocalContext.current
     val taskApp = remember(context) { taskAppDoor(context) }
-    val openTasks: (() -> Unit)? = remember(taskApp) {
-        if (taskApp.isOpen) ({ taskApp.open() }) else null
-    }
+    val openTasks: (() -> Unit)? = remember(taskApp) { opener(taskApp) }
     val today = now.toLocalDate()
 
     // A window wide enough for Agenda's list and Day's pager, fetched once for both. Měsíc

@@ -2,6 +2,8 @@ package cz.olda.doday.task
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -46,5 +48,26 @@ class TaskAppDoorTest {
     /** The one string in this that has to be exactly right. */
     @Test fun theDoorLooksForTheTaskApp() {
         assertEquals("cz.olda.tasks", TASK_APP_PACKAGE)
+    }
+
+    /**
+     * The step between the door and the button: a shut door has to become *no lambda*, because
+     * that is what Agenda reads as "draw nothing".
+     *
+     * This was the one line in the whole feature nothing covered — the door was tested, the
+     * button was tested, and the sentence joining them was not.
+     */
+    @Test fun aShutDoorHandsOverNothingToCall() {
+        assertNull(opener(DoorThrough<String>(find = { null }, start = {})))
+    }
+
+    @Test fun anOpenDoorHandsOverSomethingThatOpensIt() {
+        val started = mutableListOf<String>()
+
+        val open = opener(DoorThrough(find = { "launch" }, start = { started += it }))
+        open?.invoke()
+
+        assertNotNull(open)
+        assertEquals(listOf("launch"), started)
     }
 }

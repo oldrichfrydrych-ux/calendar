@@ -20,6 +20,16 @@ interface TaskAppDoor {
 }
 
 /**
+ * What a screen gets handed: something to call, or nothing at all.
+ *
+ * The whole of "a phone without the task app shows no button" lives in this one `if`, which is
+ * why it is a function with a test rather than a line inside a composable. Asking the door costs
+ * a PackageManager call, so callers ask once and remember the answer.
+ */
+fun opener(door: TaskAppDoor): (() -> Unit)? =
+    if (door.isOpen) ({ door.open() }) else null
+
+/**
  * A door with the looking-up and the launching handed in.
  *
  * No `android.*` here on purpose: the only case worth testing is the phone that does *not* have

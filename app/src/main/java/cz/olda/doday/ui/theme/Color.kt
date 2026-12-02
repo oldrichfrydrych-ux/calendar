@@ -16,7 +16,7 @@ data class DoDayColors(
     val paper: Color,
     /** Surfaces lying on the paper: week strip, rows, chips, sheets, the floating circles. */
     val card: Color,
-    /** Selected tab's tint, suggestion rows, the segmented control. */
+    /** Suggestion rows and the segmented control. The selected tab's own tint is [barSelectedPill]. */
     val accentSoft: Color,
     /** Everything you read. */
     val ink: Color,

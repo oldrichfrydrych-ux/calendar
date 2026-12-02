@@ -408,8 +408,8 @@ fun SettingsSheet(
                         }
                     }
 
-                    // The font trial. Here so Olda can judge the four candidates on his own
-                    // day rather than in a specimen; it leaves with the three losers.
+                    // The font trial, down to Manrope and Nunito. Here so Olda can judge them on
+                    // his own day rather than in a specimen; the row goes when he has chosen.
                     val face = current?.theme?.face ?: FontChoice.MANROPE
                     Picked(
                         label = stringResource(R.string.settings_font),

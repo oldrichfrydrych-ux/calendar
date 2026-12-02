@@ -157,9 +157,9 @@ class MonthWidgetProvider : AppWidgetProvider() {
         val bold = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 600, false) else Typeface.create(font, Typeface.BOLD)
         val regular = if (Build.VERSION.SDK_INT >= 28) Typeface.create(font, 500, false) else font
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        // Card
-        val radius = dp(context, 28).toFloat()
+        // The card. 22 dp, the same largest corner the app and the task app draw: this was the
+        // last 28 left anywhere in either app after the shape scale changed.
+        val radius = dp(context, 22).toFloat()
         paint.color = c.card
         canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
 

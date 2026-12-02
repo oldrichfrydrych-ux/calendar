@@ -58,7 +58,7 @@ data class ThemeSettings(
     /**
      * The face the app is drawn in.
      *
-     * Stored while Olda compares the four candidates on his own day; when he has picked one it
+     * Stored while Olda lives with Manrope and Nunito side by side; when he has settled on one it
      * stops being a preference and goes back to being a fixed choice in the design.
      */
     val face: FontChoice = FontChoice.MANROPE,
@@ -86,7 +86,7 @@ class SettingsStore(
 ) : SettingsSource {
     private object K {
         val dark = stringPreferencesKey("dark_mode")
-        /** Which of the four candidate faces the app is drawn in, while the trial lasts. */
+        /** Which of the two remaining faces the app is drawn in, while the trial lasts. */
         val face = stringPreferencesKey("font_face")
         /** Minutes from midnight, so the stored pair cannot carry a half-hour the picker refuses. */
         val windowStart = intPreferencesKey("free_window_start")

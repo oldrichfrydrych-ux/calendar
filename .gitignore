@@ -11,6 +11,8 @@
 .cxx
 keystore.properties
 *.jks
+*.p12
+*.keystore
 .kotlin
 
 # Play Store publishing kit (listing assets, policy drafts, signing backup)

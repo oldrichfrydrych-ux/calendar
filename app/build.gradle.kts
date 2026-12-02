@@ -10,6 +10,33 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
+// Release signing reads root-level `keystore.properties` (git-ignored). See docs/signing.md for
+// how the key is made, where it is kept and what happens if it is lost:
+//   storeFile=C:/Users/Oldas/keys/doday-release.jks
+//   storePassword=...
+//   keyAlias=doday
+//   keyPassword=...
+val keystoreProps = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+val hasReleaseKey = keystoreProps.getProperty("storeFile") != null
+
+// A half-written file, or one pointing at a key that has been moved, used to fail deep inside the
+// signing task with a message about a null password. Say which line is wrong, before anything is
+// built — an APK signed with the wrong key cannot be installed over one signed with the right
+// one, so this is worth stopping for.
+if (hasReleaseKey) {
+    val blank = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .filter { keystoreProps.getProperty(it).isNullOrBlank() }
+    require(blank.isEmpty()) {
+        "keystore.properties has no ${blank.joinToString(", ")} — see docs/signing.md"
+    }
+    val store = rootProject.file(keystoreProps.getProperty("storeFile"))
+    require(store.exists()) {
+        "keystore.properties points at ${store.absolutePath}, which is not there — see docs/signing.md"
+    }
+}
+
 android {
     namespace = "cz.olda.doday"
     compileSdk = 37
@@ -24,16 +51,6 @@ android {
         versionName = "0.3.1"
         testInstrumentationRunner = "cz.olda.doday.WakefulRunner"
     }
-
-    // Release signing reads root-level `keystore.properties` (git-ignored):
-    //   storeFile=/path/to/release.jks
-    //   storePassword=...
-    //   keyAlias=...
-    //   keyPassword=...
-    val keystoreProps = Properties().apply {
-        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-    }
-    val hasReleaseKey = keystoreProps.getProperty("storeFile") != null
 
     signingConfigs {
         if (hasReleaseKey) {
@@ -152,6 +169,27 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
+}
+
+/**
+ * Say out loud which key a release build is being signed with.
+ *
+ * Two debug-signed APKs reached a GitHub release before anyone noticed, and nothing in the build
+ * output mentioned it. The fallback itself is deliberate — CI has no key, and an unsigned APK
+ * installs nowhere — but it should never again be silent.
+ */
+tasks.matching { it.name == "assembleRelease" || it.name == "installRelease" }.configureEach {
+    val signedWithTheRealKey = hasReleaseKey
+    doFirst {
+        println(
+            if (signedWithTheRealKey) {
+                "Signing the release with the key named in keystore.properties."
+            } else {
+                "No keystore.properties: signing the release with the DEBUG key. " +
+                    "Fine for this phone, not for anyone else's."
+            },
+        )
+    }
 }
 
 /** Where `adb` lives, from the environment or from `local.properties`. */

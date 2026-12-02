@@ -49,6 +49,7 @@ fun PlanStrip(
 
     Column(
         modifier = modifier
+            .testTag("plan-strip")
             .clip(DoDayShape.row)
             .background(colors.card)
             .verticalScroll(rememberScrollState())
@@ -86,7 +87,7 @@ fun PlanStrip(
                     .testTag("plan-chip-${row.id}")
                     .graphicsLayer { alpha = lit }
                     .clip(DoDayShape.chip)
-                    .background(colors.card)
+                    .background(colors.paper)
                     .semantics(mergeDescendants = true) {}
                     // No click at all when the day cannot take it, rather than a disabled one:
                     // a chip that answers a tap by doing nothing is a chip he taps twice.

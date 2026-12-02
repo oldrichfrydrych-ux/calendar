@@ -109,6 +109,10 @@ fun FloatingBar(
         // Near-black in both themes, as the task app's bar is. It was white here until
         // 2 December; the shadow below reads as depth on a dark pill, not as a halo.
         color = colors.bar,
+        // Material infers a content colour from the background, and `bar` matches no slot in
+        // its scheme, so without this every ripple in the bar would be drawn in the default
+        // LocalContentColor — black, at 10% alpha, on a near-black field. No press feedback.
+        contentColor = colors.onBar,
         shadowElevation = 10.dp,
     ) {
         Row(
@@ -309,7 +313,9 @@ private fun AddButton(
             .clickable(
                 enabled = enabled,
                 interactionSource = ripple,
-                indication = ripple(),
+                // Dark on purpose: barAccent is a pale violet, so a light ripple on it is as
+                // invisible as a dark one is on the bar itself.
+                indication = ripple(color = colors.onBarAccent),
                 role = Role.Button,
                 onClick = onClick,
             )

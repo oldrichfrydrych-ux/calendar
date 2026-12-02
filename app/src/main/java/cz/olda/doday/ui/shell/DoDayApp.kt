@@ -174,11 +174,19 @@ fun DoDayApp(
     val now by rememberNow()
 
     // The door into the task app. Null when this phone has no task app — every phone but Olda's
-    // — and then Agenda draws no button rather than a dead one. Asked per composition rather
-    // than once at startup, because an app can be installed while Do-day is in the background.
+    // — and then Agenda draws no button rather than a dead one.
+    //
+    // Asked once per Activity, not per composition: `isOpen` is a synchronous PackageManager
+    // call, and this sits in DoDayApp's own restart scope, which recomposes on every pointer
+    // move while the + is being dragged. A binder call in that frame path is exactly what the
+    // smoothness rule in CLAUDE.md is about. The cost of asking once is that an install while
+    // Do-day is backgrounded is not noticed until the next launch — and asking per composition
+    // never bought that anyway, since a background install triggers no recomposition.
     val context = LocalContext.current
     val taskApp = remember(context) { taskAppDoor(context) }
-    val openTasks: (() -> Unit)? = if (taskApp.isOpen) ({ taskApp.open() }) else null
+    val openTasks: (() -> Unit)? = remember(taskApp) {
+        if (taskApp.isOpen) ({ taskApp.open() }) else null
+    }
     val today = now.toLocalDate()
 
     // A window wide enough for Agenda's list and Day's pager, fetched once for both. Měsíc

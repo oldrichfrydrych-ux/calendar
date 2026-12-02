@@ -19,10 +19,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Proof that the four candidate faces are four faces.
+ * Proof that the two candidate faces are two faces.
  *
  * A bundled font that fails to load does not announce itself: Compose falls back to the
- * platform's sans and the screen still looks like a screen, so a trial of four fonts could
+ * platform's sans and the screen still looks like a screen, so a trial of two fonts could
  * quietly be a trial of one. The only honest check is to draw the same word in each and see that
  * it comes out a different width — a fallback would make them identical.
  *
@@ -74,7 +74,7 @@ class FontTrialTest {
         }
 
     /**
-     * The headline check: four faces, four widths.
+     * The headline check: two faces, two widths.
      *
      * Equal widths would mean at least two of them are the same font — which, since nothing
      * here names a fallback, means a file that did not load.
@@ -84,7 +84,7 @@ class FontTrialTest {
 
         val widths = widthsBy("title")
 
-        assertEquals("two faces drew it identically: $widths", 4, widths.values.distinct().size)
+        assertEquals("two faces drew it identically: $widths", 2, widths.values.distinct().size)
     }
 
     /** The same at 13sp, where a font that only loaded at one weight would give itself away. */
@@ -93,7 +93,7 @@ class FontTrialTest {
 
         val widths = widthsBy("small")
 
-        assertEquals("two faces drew it identically: $widths", 4, widths.values.distinct().size)
+        assertEquals("two faces drew it identically: $widths", 2, widths.values.distinct().size)
     }
 
     /**
@@ -106,7 +106,7 @@ class FontTrialTest {
         drawIt()
         val first = widthOf("title")
 
-        face = FontChoice.INTER
+        face = FontChoice.MANROPE
         rule.waitForIdle()
         val away = widthOf("title")
 

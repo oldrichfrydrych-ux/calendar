@@ -129,26 +129,44 @@ class SettingsStoreTest {
      * on the next launch would make that impossible.
      */
     @Test fun theChosenFaceSurvivesBeingStored() = runBlocking {
-        SettingsStore(context).update { it.copy(theme = it.theme.copy(face = FontChoice.PLEX)) }
-
-        assertEquals(FontChoice.PLEX, SettingsStore(context).settings.first().theme.face)
-    }
-
-    /** A phone that has never been asked gets the face the app has always worn. */
-    @Test fun aPhoneWithNoFaceStoredGetsNunito() = runBlocking {
-        context.store.edit { it.remove(faceKey) }
+        SettingsStore(context).update { it.copy(theme = it.theme.copy(face = FontChoice.NUNITO)) }
 
         assertEquals(FontChoice.NUNITO, SettingsStore(context).settings.first().theme.face)
+    }
+
+    /** A phone that has never been asked gets the face the app now ships in. */
+    @Test fun aPhoneWithNoFaceStoredGetsManrope() = runBlocking {
+        context.store.edit { it.remove(faceKey) }
+
+        assertEquals(FontChoice.MANROPE, SettingsStore(context).settings.first().theme.face)
     }
 
     /**
-     * A name no version of Do-day has ever had — what the file would hold if the trial ended
-     * and the winner's name changed, or if something else wrote the key.
+     * The three faces the trial dropped, as they are still written in this phone's file.
+     *
+     * Without this, Olda installs the update carrying `font_face=INTER` from the trial, lands
+     * back in Nunito, and sees no change at all until he opens Nastavení — the whole point of
+     * the change invisible on the one phone it was made for. Inter, Plex and Noto were grotesks
+     * at 500/600/700 and Manrope is the grotesk that replaced them, so it is the honest
+     * successor rather than a reset.
      */
-    @Test fun aFaceNobodyKnowsFallsBackToNunito() = runBlocking {
+    @Test fun aFaceFromTheTrialBecomesManrope() = runBlocking {
+        for (gone in listOf("INTER", "PLEX", "NOTO")) {
+            context.store.edit { it[faceKey] = gone }
+
+            assertEquals(
+                "a phone storing $gone",
+                FontChoice.MANROPE,
+                SettingsStore(context).settings.first().theme.face,
+            )
+        }
+    }
+
+    /** A name no version of Do-day has ever had, for the same reason. */
+    @Test fun aFaceNobodyKnowsFallsBackToManrope() = runBlocking {
         context.store.edit { it[faceKey] = "COMIC_SANS" }
 
-        assertEquals(FontChoice.NUNITO, SettingsStore(context).settings.first().theme.face)
+        assertEquals(FontChoice.MANROPE, SettingsStore(context).settings.first().theme.face)
     }
 
     /** Minutes from midnight, 22:00 to 08:00 — a day that ends before it begins. */

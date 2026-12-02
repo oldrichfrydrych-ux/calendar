@@ -35,7 +35,7 @@ val LocalDoDayDarkTheme = staticCompositionLocalOf { false }
 @Composable
 fun DoDayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    face: FontChoice = FontChoice.NUNITO,
+    face: FontChoice = FontChoice.MANROPE,
     content: @Composable () -> Unit,
 ) {
     val colors = if (darkTheme) DarkColors else LightColors

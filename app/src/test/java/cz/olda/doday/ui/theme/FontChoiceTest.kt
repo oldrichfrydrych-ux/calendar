@@ -24,6 +24,23 @@ class FontChoiceTest {
         }
     }
 
+    /** Manrope is the task app's typeface, and the task app uses exactly these three. */
+    @Test fun manropeIsTheGroteskScale() {
+        assertEquals(500, FontChoice.MANROPE.weightFor(700))
+        assertEquals(600, FontChoice.MANROPE.weightFor(800))
+        assertEquals(700, FontChoice.MANROPE.weightFor(900))
+    }
+
+    /**
+     * The trial is down to two, and Manrope is first because it is what the app now ships in.
+     *
+     * Inter, IBM Plex Sans and Noto Sans were answers to "which grotesk"; the answer turned out
+     * to be "the one the task app already wears". Pinned so the three do not quietly come back.
+     */
+    @Test fun theTrialIsDownToTwo() {
+        assertEquals(listOf(FontChoice.MANROPE, FontChoice.NUNITO), FontChoice.entries.toList())
+    }
+
     /** Anything that is not Nunito is a grotesk here, and a grotesk at 900 is a shout. */
     @Test fun aGroteskComesInLighterThanNunito() {
         for (face in FontChoice.entries - FontChoice.NUNITO) {
@@ -56,6 +73,6 @@ class FontChoiceTest {
      * styles asks for a few of its own.
      */
     @Test fun aWeightOutsideTheThreeIsStillAnswered() {
-        assertTrue(FontChoice.INTER.weightFor(400) in 1..1000)
+        assertTrue(FontChoice.MANROPE.weightFor(400) in 1..1000)
     }
 }

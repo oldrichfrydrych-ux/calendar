@@ -410,7 +410,7 @@ fun SettingsSheet(
 
                     // The font trial. Here so Olda can judge the four candidates on his own
                     // day rather than in a specimen; it leaves with the three losers.
-                    val face = current?.theme?.face ?: FontChoice.NUNITO
+                    val face = current?.theme?.face ?: FontChoice.MANROPE
                     Picked(
                         label = stringResource(R.string.settings_font),
                         value = stringResource(face.wording()),
@@ -455,10 +455,8 @@ private fun DarkMode.wording(): Int = when (this) {
 /** The faces by name — the only place in the app where a font is named to Olda. */
 @StringRes
 private fun FontChoice.wording(): Int = when (this) {
+    FontChoice.MANROPE -> R.string.settings_font_manrope
     FontChoice.NUNITO -> R.string.settings_font_nunito
-    FontChoice.INTER -> R.string.settings_font_inter
-    FontChoice.PLEX -> R.string.settings_font_plex
-    FontChoice.NOTO -> R.string.settings_font_noto
 }
 
 /** A country whose holidays Do-day can draw, by its ISO code and its Czech name. */

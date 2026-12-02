@@ -118,7 +118,7 @@ fun typeSetOf(face: FontChoice): DoDayTypeSet =
  * single style often enough to be worth tracking separately — the same reasoning as
  * [LocalDoDayColors].
  */
-val LocalDoDayTypeSet = staticCompositionLocalOf { typeSetOf(FontChoice.NUNITO) }
+val LocalDoDayTypeSet = staticCompositionLocalOf { typeSetOf(FontChoice.MANROPE) }
 
 /**
  * The named styles `docs/design.md` → Look asks for.

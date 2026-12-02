@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
             runBlocking { SettingsStore(applicationContext).settings.first().theme }
         }.getOrNull()
         val chosenMode = chosenTheme?.darkMode ?: DarkMode.SYSTEM
-        val chosenFace = chosenTheme?.face ?: FontChoice.NUNITO
+        val chosenFace = chosenTheme?.face ?: FontChoice.MANROPE
         setContent {
             // Read here rather than inside the theme: the status-bar icons below are decided
             // by the same answer, and two reads of it could disagree for a frame.

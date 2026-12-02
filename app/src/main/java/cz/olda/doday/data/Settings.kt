@@ -61,7 +61,7 @@ data class ThemeSettings(
      * Stored while Olda compares the four candidates on his own day; when he has picked one it
      * stops being a preference and goes back to being a fixed choice in the design.
      */
-    val face: FontChoice = FontChoice.NUNITO,
+    val face: FontChoice = FontChoice.MANROPE,
 )
 
 enum class DarkMode { SYSTEM, LIGHT, DARK }
@@ -128,7 +128,7 @@ class SettingsStore(
         return CalendarSettings(
             theme = ThemeSettings(
                 darkMode = p[K.dark].enumOr(DarkMode.SYSTEM),
-                face = p[K.face].enumOr(FontChoice.NUNITO),
+                face = p[K.face].enumOr(FontChoice.MANROPE),
             ),
             freeWindow = storedWindow(p[K.windowStart], p[K.windowEnd]),
             defaultReminderMinutes = p[K.reminder] ?: -1,

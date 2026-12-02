@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.theme
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -7,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The scale in each of the four candidate faces.
+ * The scale in each of the two candidate faces.
  *
  * The trial is only worth running if the face is the *only* thing that changes: same sizes, same
  * line heights, same tabular figures, so what Olda sees on his day is the typeface and not a
@@ -88,12 +89,27 @@ class TypeSetTest {
 
     /** A set is built once: switching the face must not rebuild the scale on every frame. */
     @Test fun aFacesSetIsBuiltOnlyOnce() {
-        assertSame(typeSetOf(FontChoice.INTER), typeSetOf(FontChoice.INTER))
+        assertSame(typeSetOf(FontChoice.MANROPE), typeSetOf(FontChoice.MANROPE))
     }
 
-    /** The four faces are four different files, so four different families. */
-    @Test fun theFourFacesAreFourFamilies() {
+    /** Each face is its own file, so its own family. */
+    @Test fun everyFaceIsItsOwnFamily() {
         val families = FontChoice.entries.map { typeSetOf(it).title.fontFamily }
         assertEquals(families.distinct().size, families.size)
+    }
+
+    /**
+     * What the app now ships in, pinned by figure.
+     *
+     * The other tests here say the sizes do not move between faces and that the weights climb;
+     * this one says what Manrope's three actually are, so a later edit cannot drift the shipped
+     * face's weights while every relative assertion still passes.
+     */
+    @Test fun manropeTakesTheGroteskWeights() {
+        val set = typeSetOf(FontChoice.MANROPE)
+        assertEquals(32.sp, set.title.fontSize)
+        assertEquals(FontWeight(700), set.title.fontWeight)
+        assertEquals(FontWeight(600), set.body.fontWeight)
+        assertEquals(FontWeight(500), set.small.fontWeight)
     }
 }

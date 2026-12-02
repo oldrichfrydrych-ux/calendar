@@ -14,24 +14,33 @@ Do-day is Olda's Android calendar in the Option 2 "Soft" look: Agenda as home, a
 
 ## Look
 
-Rounded, friendly and light: pastel capsules, icons in white circles, one violet accent. Light-theme values below come from the mockups; the dark theme uses the same roles, and its values were confirmed on the phone in Phase 0 — the table below is the confirmed set, unchanged from the Phase 0 proposal.
+Rounded and quiet: a tinted paper with white cards lying on it, pastel capsules, icons in white circles, one violet accent, and a near-black bar at the bottom. Since 2 December it is deliberately the cool half of a pair whose warm half is the task app's, so the two apps read as one piece of work while a glance still says which one you are in. What they share, what keeps them apart, and why, is `docs/superpowers/specs/2026-12-02-sibling-look-design.md`.
 
-**Type:** Nunito, bundled in the app, weights 700–900. Titles 32 / 900, section headings 17 / 900, body 15–16 / 700–800, small text 13 / 700. Times use tabular figures.
+**Authority.** The mockups in `docs/mockups/` rule the layout and the structure of every screen. Colour, typeface and corner radii come from this section instead; where a mockup still shows a white screen, a white bottom bar or Nunito, this section wins. Olda accepted that split on 2 December when he approved the sibling design.
 
-**Under trial, 1 December.** Olda finds the app insufficiently professional and said it is the typeface rather than the typesetting. Inter, IBM Plex Sans and Noto Sans are bundled beside Nunito and a row in Nastavení switches between them live, so the comparison happens on his own week rather than on a specimen. Sizes, line heights, letter spacing and the tabular figures are identical for all four; the one thing that differs is the weights, because the 700/800/900 above were chosen for a rounded face and a grotesk drawn on the same numbers shouts — the three grotesks substitute 500/600/700. When he has chosen, the winner replaces Nunito in the line above, the other three files leave the APK, and the row and its stored preference go with them. The month widget stays in Nunito for the length of the trial: it draws through the platform's `Typeface` and has its own family XML, and giving it a switch too would be work thrown away three quarters of the time.
+**Type:** Manrope, bundled in the app, weights 500–700 — the task app's typeface at the task app's weights. Titles 32 / 700, section headings 17 / 700, body 15–16 / 500–600, small text 13 / 500. Times use tabular figures.
+
+**Still in the picker, 2 December.** Nunito, the face the app wore until now, is kept beside Manrope in Nastavení → Vzhled → Písmo for as long as Olda wants to live with the pair. It takes 700/800/900 where Manrope takes 500/600/700, because those numbers were chosen for a rounded face and a grotesk drawn on them shouts. Sizes, line heights, letter spacing and the tabular figures are identical for both, so the only thing the row changes is the typeface. When he is done, the row, its Czech strings, the stored `font_face` preference and `FontChoice` go with it. The month widget is Manrope unconditionally, even while the picker stands: wiring it to the preference would be two family files and a redraw on every change, thrown away as soon as the row goes.
 
 | Role | Light | Dark | Used for |
 | --- | --- | --- | --- |
-| Background | #FFFFFF | #121216 | screens |
-| Surface | #F7F6FB | #1C1B23 | week strip, rows, chips, and the bottom bar in the dark theme |
-| Accent soft | #F1EFF8 | #2A2442 | selected tab, suggestion rows, segmented control |
-| Text | #1B1B1F | #F1F0F6 | everything you read |
-| Secondary text | #5E5E6A | #A7A6B4 | times, meta lines, hour labels |
-| Hairline | #F0EFF5 | #2A2933 | row dividers, hour lines |
-| Accent | #5B3FD1 | #9F8CFF | add button, selected day, now line, + on suggestions |
-| On accent | #FFFFFF | #1B1430 | icons and text on top of the accent |
-| Accent text | #432CA6 | #C3B8FF | accent-coloured words |
-| Holiday | #C62828 | #FF8A80 | a public holiday's date number, in Měsíc and on the widget |
+| `paper` | #F6F5FB | #121216 | the background behind everything |
+| `card` | #FFFFFF | #1C1B23 | week strip, rows, chips, sheets, the floating circles |
+| `accentSoft` | #EFEDF8 | #2A2442 | suggestion rows, segmented control |
+| `ink` | #1B1B22 | #F1F0F6 | everything you read |
+| `quietInk` | #5A5A68 | #A7A6B4 | times, meta lines, hour labels |
+| `lines` | #E3E1EC | #2A2933 | row dividers, hour lines |
+| `accent` | #5B3FD1 | #9F8CFF | add button, selected day, + on suggestions |
+| `onAccent` | #FFFFFF | #1B1430 | icons and text on top of the accent |
+| `accentText` | #432CA6 | #C3B8FF | accent-coloured words |
+| `holiday` | #C62828 | #FF8A80 | a public holiday's date number, in Měsíc and on the widget |
+| `nowLine` | #C63F22 | #FF7A59 | the line across the hour grid, and the time written beside it |
+| `bar` | #1B1B22 | #231F2E | the floating bottom bar |
+| `barSelectedPill` | #332D47 | #3A3350 | the pill behind the selected tab |
+| `onBar` | #F1F0F6 | #F1F0F6 | the selected tab's icon and label |
+| `onBarUnselected` | #A7A6B4 | #A7A6B4 | the other tabs' icons |
+| `barAccent` | #9F8CFF | #9F8CFF | the add button, where it sits on the bar |
+| `onBarAccent` | #1B1430 | #1B1430 | the + glyph on that button |
 
 | Calendar | Strong | Capsule | Text on capsule | Dark strong | Dark capsule | Dark text on capsule |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -43,11 +52,11 @@ Rounded, friendly and light: pastel capsules, icons in white circles, one violet
 | Money | #9A6B00 | #FFE7A8 | #3D2E00 | #F2C14E | #43340A | #FFE7A8 |
 | Home | #8A5A3C | #F3E4D8 | #5E3E28 | #D9A784 | #3D2C21 | #F3E4D8 |
 
-Every pair above that carries text clears WCAG 4.5:1, and on-accent clears 3:1 for icons, in both themes; `ContrastTest` holds them there. The tightest pair is light secondary text on accent soft, at 5.61:1.
+Every pair above that carries text clears WCAG 4.5:1 and every non-text pair clears 3:1, in both themes; `ContrastTest` holds them there. The now line is held against all seven capsule fills it crosses as well as against the paper, which is why it is #C63F22 and not the task app's lighter coral — that one lands at 2.75:1 over a capsule. The tightest text pair is the now line's time on light paper, at 4.68:1; the tightest non-text pair is the now line over a Work or Tasks capsule, at 3.93:1. Two pairs are deliberately not held: `barSelectedPill` against `bar` (1.31:1) and `onBar` against `onBarUnselected` (2.12:1), because what marks the selected tab is its label and its width, not its colour, and both icon colours clear 4.5:1 against the bar on their own.
 
-**Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 24; chips 18–22; buttons are 44–52 dp circles. Icons are rounded strokes; inside capsules they sit in a white circle.
+**Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 22; chips 18–22; buttons are 44–52 dp circles. Material's own five slots are 8 / 12 / 16 / 20 / 22 — the task app's scale, and 22 at the top is what stops a bottom sheet being rounder than the cards behind it. Icons are rounded strokes; inside capsules they sit in a white circle.
 
-**Components:** floating bottom bar with a soft shadow — white in the light theme, the surface tone in the dark one, where white is not an option and the background would leave the bar invisible. The selected tab is a violet-tinted pill with its label, and is wider than the others, which are icons alone: equal quarters cannot hold "Kalendář" beside an icon. Past a text size of 1.5× the labels come off altogether and the four tabs go back to equal shares, because a truncated word tells the reader less than the icon does. Then:  Day / Week / Month segmented control; week strip of day pills; event capsules; dashed "ghost" capsules for Inbox suggestions with a + button; progress rings for every-week and every-month goals; suggestion chips with a time.
+**Components:** floating bottom bar with a soft shadow, near-black in both themes as the task app's is; on a dark pill the shadow reads as depth rather than as a halo. The selected tab is a violet-tinted pill with its label, and is wider than the others, which are icons alone: equal quarters cannot hold "Kalendář" beside an icon. Past a text size of 1.5× the labels come off altogether and the four tabs go back to equal shares, because a truncated word tells the reader less than the icon does. The add button at the bar's right end wears `barAccent`, a lighter violet, because the plain accent is 2.51:1 against that field. Then:  Day / Week / Month segmented control; week strip of day pills; event capsules; dashed "ghost" capsules for Inbox suggestions with a + button; progress rings for every-week and every-month goals; suggestion chips with a time.
 
 ## Navigation and screens
 
@@ -59,7 +68,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 
 | Screen | What it shows | What you do there |
 | --- | --- | --- |
-| Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps | scroll ahead, tick tasks, accept a suggestion with +, open an event |
+| Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps. Two floating circles in the top corner: the task app, and Nastavení | scroll ahead, tick tasks, accept a suggestion with +, open an event, step into the task app |
 | Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, long-press the grid or drop the + on it to make an event at that time, accept or dismiss ghosts |
 | Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
@@ -572,6 +581,7 @@ Three things were found on the way, none of them on the list:
 ## Open questions
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
-- [ ] Which face the app keeps: Nunito, Inter, IBM Plex Sans or Noto Sans. All four are on the phone since 1 December, switchable in Nastavení → Vzhled → Písmo. See Look above for what leaves with the losers.
+- [ ] Whether the task app gets a button back into Do-day. The door is one-way for now; the other side is its own repository and its own change.
+- [ ] How long Nunito stays beside Manrope in Nastavení → Vzhled → Písmo. When Olda is done living with the pair, the row and everything behind it goes. See Look above.
 - [x] Working hours for free time: decided in Phase 2, 26 November — one window every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. Since 28 November the window itself is a Settings row, defaulting to the 06:00–22:00 Phase 2 chose.
 - [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.

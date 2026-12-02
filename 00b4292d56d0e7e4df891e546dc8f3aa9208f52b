@@ -1,0 +1,18 @@
+feat: the palette turns cool and names its roles as the task app does
+
+The screen stops being white: the paper is a tinted #F6F5FB and the white
+moves to the cards lying on it, which is the shape the task app's palette
+already has. Seven roles join the ten — the now line, and six for a bottom
+bar that is about to go dark — and the five shared roles take the task app's
+own names, so the two apps stop keeping two vocabularies for one design.
+
+Three fills that were white only because the screen was white — Agenda's
+settings circle, the event detail's back circle and a Plán chip — become
+`card` rather than following `background` into `paper`. On a tinted paper a
+raised thing painted in paper is a raised thing nobody can see.
+
+ContrastTest gains the fourteen pairs for the now line over every capsule
+fill, five for the bar, and one that pins the reason barAccent exists at all:
+the plain accent is 2.51:1 on the bar, so the add button cannot wear it.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

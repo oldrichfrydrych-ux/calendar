@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manrope as a family of named weights rather than one variable file.
+
+  The widget draws through the platform's Typeface, not Compose, and Typeface.create(font, 600)
+  on the bare variable file does not move the wght axis: it leaves the font at its default 400
+  and asks the renderer to fake the difference, which smears the outlines and gives 500 and 600
+  the same faux-bold look. Declaring the instances here pins the axis, so each weight is the
+  real one the type designer drew.
+
+  Three instances, 500/600/700 — the grotesk scale, the same three the app and the task app use.
+  The widget asks for 600 and 500; 700 is here so a later edit has the whole scale to hand
+  without touching this file.
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font
+        android:font="@font/manrope"
+        android:fontStyle="normal"
+        android:fontWeight="500"
+        android:fontVariationSettings="'wght' 500" />
+    <font
+        android:font="@font/manrope"
+        android:fontStyle="normal"
+        android:fontWeight="600"
+        android:fontVariationSettings="'wght' 600" />
+    <font
+        android:font="@font/manrope"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        android:fontVariationSettings="'wght' 700" />
+</font-family>

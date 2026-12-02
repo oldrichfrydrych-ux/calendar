@@ -94,7 +94,7 @@ fun EventDetailScreen(
     Box(modifier = modifier.fillMaxSize().testTag("screen-detail")) {
         // The backdrop fades on its own rather than travelling with the capsule: what shrinks
         // back into the list is the coloured pill, not a black rectangle with the screen in it.
-        Box(modifier = Modifier.fillMaxSize().fadeWithScreen().background(colors.background))
+        Box(modifier = Modifier.fillMaxSize().fadeWithScreen().background(colors.paper))
 
         val event = instance
         when {
@@ -102,7 +102,7 @@ fun EventDetailScreen(
             event == null -> Text(
                 text = stringResource(R.string.event_missing),
                 style = DoDayType.bodySoft,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp),
             )
             else -> {
@@ -179,7 +179,7 @@ fun EventDetailScreen(
                                 Text(
                                     text = stringResource(R.string.detail_delete),
                                     style = DoDayType.body,
-                                    color = colors.textSecondary,
+                                    color = colors.quietInk,
                                     modifier = Modifier
                                         .padding(horizontal = 20.dp, vertical = 10.dp),
                                 )
@@ -201,8 +201,8 @@ fun EventDetailScreen(
 private fun Field(label: String, value: String) {
     val colors = LocalDoDayColors.current
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = label, style = DoDayType.small, color = colors.textSecondary)
-        Text(text = value, style = DoDayType.body, color = colors.text)
+        Text(text = label, style = DoDayType.small, color = colors.quietInk)
+        Text(text = value, style = DoDayType.body, color = colors.ink)
     }
 }
 
@@ -224,10 +224,10 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 .testTag("detail-back-face")
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(colors.background),
+                .background(colors.card),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = description, tint = colors.text)
+            Icon(imageVector = Icons.Rounded.ArrowBack, contentDescription = description, tint = colors.ink)
         }
     }
 }

@@ -107,7 +107,7 @@ fun GhostCapsule(
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.ghost_dismiss),
-                tint = colors.textSecondary,
+                tint = colors.quietInk,
                 modifier = Modifier.size(16.dp),
             )
         }

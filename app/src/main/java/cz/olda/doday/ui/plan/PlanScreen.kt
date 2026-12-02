@@ -119,7 +119,7 @@ fun PlanScreen(
         modifier = modifier
             .fillMaxSize()
             // Opaque, like every tab: one slides over another and must hide what it covers.
-            .background(colors.background)
+            .background(colors.paper)
             .testTag("screen-${Destination.PLAN.name}")
             .padding(contentPadding)
             .padding(horizontal = 12.dp),
@@ -132,7 +132,7 @@ fun PlanScreen(
                 Text(
                     text = stringResource(R.string.plan_title),
                     style = DoDayType.title,
-                    color = colors.text,
+                    color = colors.ink,
                 )
                 Text(
                     text = stringResource(
@@ -140,7 +140,7 @@ fun PlanScreen(
                         DayFormats.dayTitle(day),
                     ),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.testTag("plan-day"),
                 )
             }
@@ -165,7 +165,7 @@ fun PlanScreen(
                     Text(
                         text = stringResource(R.string.plan_nothing_free),
                         style = DoDayType.bodySoft,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         modifier = Modifier.align(Alignment.Center).padding(16.dp),
                     )
                 } else {
@@ -182,7 +182,7 @@ fun PlanScreen(
                         Text(
                             text = stringResource(R.string.plan_nothing_free),
                             style = DoDayType.small,
-                            color = colors.textSecondary,
+                            color = colors.quietInk,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = 4.dp),
@@ -268,7 +268,7 @@ private fun Arrow(forward: Boolean, label: String, tag: String, onClick: () -> U
         Icon(
             imageVector = if (forward) Icons.Rounded.ChevronRight else Icons.Rounded.ChevronLeft,
             contentDescription = label,
-            tint = colors.textSecondary,
+            tint = colors.quietInk,
         )
     }
 }

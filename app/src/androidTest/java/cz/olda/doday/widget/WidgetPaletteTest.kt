@@ -24,9 +24,9 @@ class WidgetPaletteTest {
 
     @Test fun theWidgetUsesTheAppsOwnColours() {
         val light = WidgetPalette.of(dark = false)
-        assertSame(LightColors.background.toArgb(), light.background, "background")
-        assertSame(LightColors.text.toArgb(), light.text, "text")
-        assertSame(LightColors.textSecondary.toArgb(), light.textSecondary, "textSecondary")
+        assertSame(LightColors.card.toArgb(), light.card, "card")
+        assertSame(LightColors.ink.toArgb(), light.ink, "ink")
+        assertSame(LightColors.quietInk.toArgb(), light.quietInk, "quietInk")
         assertSame(LightColors.accent.toArgb(), light.accent, "accent")
         assertSame(LightColors.onAccent.toArgb(), light.onAccent, "onAccent")
         assertSame(LightColors.holiday.toArgb(), light.holiday, "holiday")
@@ -34,12 +34,34 @@ class WidgetPaletteTest {
 
     @Test fun andItsOwnDarkOnes() {
         val dark = WidgetPalette.of(dark = true)
-        assertSame(DarkColors.background.toArgb(), dark.background, "background")
-        assertSame(DarkColors.text.toArgb(), dark.text, "text")
-        assertSame(DarkColors.textSecondary.toArgb(), dark.textSecondary, "textSecondary")
+        assertSame(DarkColors.card.toArgb(), dark.card, "card")
+        assertSame(DarkColors.ink.toArgb(), dark.ink, "ink")
+        assertSame(DarkColors.quietInk.toArgb(), dark.quietInk, "quietInk")
         assertSame(DarkColors.accent.toArgb(), dark.accent, "accent")
         assertSame(DarkColors.onAccent.toArgb(), dark.onAccent, "onAccent")
         assertSame(DarkColors.holiday.toArgb(), dark.holiday, "holiday")
+    }
+
+    /**
+     * A widget is a card lying on the wallpaper, not a screen.
+     *
+     * Since the app's paper stopped being white, "the app's background colour" and "the colour a
+     * card is" are two different answers, and the widget wants the second one. Asserting the
+     * negative as well, because `card` and `paper` are one hex apart in the light theme and a
+     * careless edit would look right there and wrong in the dark.
+     */
+    @Test fun theWidgetIsACardNotAScreen() {
+        for ((themeName, app, widget) in listOf(
+            Triple("light", LightColors, WidgetPalette.of(dark = false)),
+            Triple("dark", DarkColors, WidgetPalette.of(dark = true)),
+        )) {
+            assertSame(app.card.toArgb(), widget.card, "$themeName card")
+            if (widget.card == app.paper.toArgb()) {
+                throw AssertionError(
+                    "$themeName: the widget is drawing on the app's paper, not on a card",
+                )
+            }
+        }
     }
 
     /** Says which role drifted, in hex, because "expected -14540254" names nothing. */

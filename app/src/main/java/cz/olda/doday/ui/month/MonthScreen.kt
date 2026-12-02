@@ -177,7 +177,7 @@ private fun DayList(
             Text(
                 text = DayFormats.dayHeader(day),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
             )
         }
@@ -186,7 +186,7 @@ private fun DayList(
                 Text(
                     text = stringResource(R.string.no_events),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
                 )
             }
@@ -251,12 +251,12 @@ private fun MonthHeader(
             Text(
                 text = DayFormats.monthTitle(month.atDay(1)),
                 style = DoDayType.title,
-                color = colors.text,
+                color = colors.ink,
             )
             Text(
                 text = stringResource(freeDaysWording(freeDays), freeDays),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
             )
         }
         Arrow(Icons.Rounded.ChevronLeft, R.string.month_previous, "month-back", onBack)
@@ -281,7 +281,7 @@ private fun Arrow(icon: ImageVector, description: Int, tag: String, onClick: () 
         Icon(
             imageVector = icon,
             contentDescription = stringResource(description),
-            tint = colors.textSecondary,
+            tint = colors.quietInk,
             modifier = Modifier.testTag("$tag-face").size(24.dp),
         )
     }
@@ -298,7 +298,7 @@ private fun WeekdayRow(month: YearMonth) {
             Text(
                 text = DayFormats.weekdayShort(day),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )

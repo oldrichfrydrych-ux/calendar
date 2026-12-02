@@ -51,10 +51,10 @@ fun Picked(
         Text(
             text = label,
             style = DoDayType.bodySoft,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             modifier = Modifier.weight(1f),
         )
-        Text(text = value, style = DoDayType.body, color = colors.text)
+        Text(text = value, style = DoDayType.body, color = colors.ink)
     }
     if (open) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { choices() }
@@ -68,7 +68,7 @@ fun Choice(text: String, tag: String, onPick: () -> Unit) {
     Text(
         text = text,
         style = DoDayType.bodySoft,
-        color = colors.text,
+        color = colors.ink,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(tag)

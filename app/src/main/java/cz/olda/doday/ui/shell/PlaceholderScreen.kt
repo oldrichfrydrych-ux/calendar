@@ -34,12 +34,12 @@ fun PlaceholderScreen(destination: Destination, modifier: Modifier = Modifier) {
         Text(
             text = stringResource(destination.labelRes),
             style = DoDayType.title,
-            color = colors.text,
+            color = colors.ink,
         )
         Text(
             text = stringResource(R.string.soon),
             style = DoDayType.bodySoft,
-            color = colors.textSecondary,
+            color = colors.quietInk,
         )
     }
 }

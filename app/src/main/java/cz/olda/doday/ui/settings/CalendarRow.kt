@@ -83,7 +83,7 @@ fun CalendarRow(
                 Text(
                     text = calendar.name,
                     style = DoDayType.body,
-                    color = if (shown) colors.text else colors.textSecondary,
+                    color = if (shown) colors.ink else colors.quietInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -91,7 +91,7 @@ fun CalendarRow(
                     text = if (calendar.writable) calendar.account
                     else calendar.account + " · " + stringResource(R.string.settings_read_only),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -164,8 +164,8 @@ internal fun Tick(on: Boolean) {
         modifier = Modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(if (on) colors.accent else colors.surface)
-            .border(if (on) 0.dp else 2.dp, colors.hairline, CircleShape)
+            .background(if (on) colors.accent else colors.card)
+            .border(if (on) 0.dp else 2.dp, colors.lines, CircleShape)
             .width(24.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -197,11 +197,11 @@ private fun RoutineChip(on: Boolean, onClick: () -> Unit, calendarId: Long) {
         Text(
             text = stringResource(R.string.settings_routine),
             style = DoDayType.small,
-            color = if (on) colors.accentText else colors.textSecondary,
+            color = if (on) colors.accentText else colors.quietInk,
             modifier = Modifier
                 .clip(DoDayShape.chip)
                 .background(if (on) colors.accentSoft else Color.Transparent)
-                .border(if (on) 0.dp else 1.dp, colors.hairline, DoDayShape.chip)
+                .border(if (on) 0.dp else 1.dp, colors.lines, DoDayShape.chip)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }

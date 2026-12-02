@@ -89,7 +89,7 @@ fun FreeBars(
                 Text(
                     text = DayFormats.weekdayShort(day),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                 )
             }
         }
@@ -109,7 +109,7 @@ fun FreeWeek(
         Text(
             text = heading,
             style = DoDayType.heading,
-            color = colors.text,
+            color = colors.ink,
             modifier = Modifier.padding(top = 16.dp, bottom = 10.dp),
         )
         FreeBars(days = days, minutesOf = minutesOf)

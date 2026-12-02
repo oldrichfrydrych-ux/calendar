@@ -57,14 +57,14 @@ fun ScopeDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.testTag("scope-dialog"),
-        title = { Text(text = title, style = DoDayType.body, color = colors.text) },
+        title = { Text(text = title, style = DoDayType.body, color = colors.ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (note != null) {
                     Text(
                         text = note,
                         style = DoDayType.small,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
@@ -116,7 +116,7 @@ private fun Choice(
         Text(
             text = stringResource(labelRes),
             style = DoDayType.bodySoft,
-            color = colors.text,
+            color = colors.ink,
             modifier = Modifier.padding(start = 8.dp).clickable { onPick(scope) },
         )
     }

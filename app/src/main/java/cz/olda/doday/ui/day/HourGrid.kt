@@ -128,7 +128,7 @@ fun HourGrid(
             for (hour in 0..24) {
                 val y = hour * hourPx
                 drawLine(
-                    color = colors.hairline,
+                    color = colors.lines,
                     start = Offset(left, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1f,
@@ -189,7 +189,7 @@ fun HourGrid(
                         Text(
                             text = DayFormats.time(LocalTime.of(hour, 0)),
                             style = DoDayType.timeSmall,
-                            color = colors.textSecondary,
+                            color = colors.quietInk,
                             // Never split an hour across two lines, whatever the column holds.
                             maxLines = 1,
                             softWrap = false,

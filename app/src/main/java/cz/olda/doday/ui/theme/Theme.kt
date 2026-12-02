@@ -61,7 +61,7 @@ fun DoDayTheme(
 }
 
 /**
- * The nine roles poured into Material 3's much larger scheme, so a component we have not written
+ * The roles poured into Material 3's much larger scheme, so a component we have not written
  * ourselves yet still lands in the right colours. Option 2 has no second accent, so the secondary
  * and tertiary families all point back at the violet.
  */
@@ -79,19 +79,19 @@ private fun DoDayColors.toColorScheme(darkTheme: Boolean) = if (darkTheme) {
         onTertiary = onAccent,
         tertiaryContainer = accentSoft,
         onTertiaryContainer = accentText,
-        background = background,
-        onBackground = text,
-        surface = background,
-        onSurface = text,
-        surfaceVariant = surface,
-        onSurfaceVariant = textSecondary,
-        surfaceContainerLowest = background,
-        surfaceContainerLow = surface,
-        surfaceContainer = surface,
+        background = paper,
+        onBackground = ink,
+        surface = paper,
+        onSurface = ink,
+        surfaceVariant = card,
+        onSurfaceVariant = quietInk,
+        surfaceContainerLowest = paper,
+        surfaceContainerLow = card,
+        surfaceContainer = card,
         surfaceContainerHigh = accentSoft,
         surfaceContainerHighest = accentSoft,
-        outline = textSecondary,
-        outlineVariant = hairline,
+        outline = quietInk,
+        outlineVariant = lines,
     )
 } else {
     lightColorScheme(
@@ -107,18 +107,18 @@ private fun DoDayColors.toColorScheme(darkTheme: Boolean) = if (darkTheme) {
         onTertiary = onAccent,
         tertiaryContainer = accentSoft,
         onTertiaryContainer = accentText,
-        background = background,
-        onBackground = text,
-        surface = background,
-        onSurface = text,
-        surfaceVariant = surface,
-        onSurfaceVariant = textSecondary,
-        surfaceContainerLowest = background,
-        surfaceContainerLow = surface,
-        surfaceContainer = surface,
+        background = paper,
+        onBackground = ink,
+        surface = paper,
+        onSurface = ink,
+        surfaceVariant = card,
+        onSurfaceVariant = quietInk,
+        surfaceContainerLowest = paper,
+        surfaceContainerLow = card,
+        surfaceContainer = card,
         surfaceContainerHigh = accentSoft,
         surfaceContainerHighest = accentSoft,
-        outline = textSecondary,
-        outlineVariant = hairline,
+        outline = quietInk,
+        outlineVariant = lines,
     )
 }

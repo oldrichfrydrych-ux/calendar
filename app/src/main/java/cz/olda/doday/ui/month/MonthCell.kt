@@ -94,9 +94,9 @@ fun MonthCell(
                 style = DoDayType.small,
                 color = when {
                     isToday -> colors.onAccent
-                    !inMonth || spent -> colors.textSecondary.copy(alpha = 0.5f)
+                    !inMonth || spent -> colors.quietInk.copy(alpha = 0.5f)
                     holiday -> colors.holiday
-                    else -> colors.text
+                    else -> colors.ink
                 },
                 maxLines = 1,
                 modifier = if (holiday) Modifier.testTag("holiday-$day") else Modifier,
@@ -124,7 +124,7 @@ fun MonthCell(
                         .height(4.dp)
                         .testTag("mark-$day")
                         .clip(DoDayShape.capsule(4.dp))
-                        .background(colors.textSecondary),
+                        .background(colors.quietInk),
                 )
             }
             dots.forEachIndexed { index, dot ->

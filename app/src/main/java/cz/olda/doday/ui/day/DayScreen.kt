@@ -222,15 +222,15 @@ private fun DayHeader(
                 // The Měsíc cell this day was opened from grows into these two lines.
                 .sharedDay(dayKey(day.toEpochDay())),
         ) {
-            Text(text = DayFormats.dayTitle(day), style = DoDayType.title, color = colors.text)
+            Text(text = DayFormats.dayTitle(day), style = DoDayType.title, color = colors.ink)
             Text(
                 text = DayFormats.monthName(day) + " · " +
                     stringResource(R.string.day_free_hours, freeHours),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
             )
             holiday?.let {
-                Text(text = it, style = DoDayType.small, color = colors.textSecondary)
+                Text(text = it, style = DoDayType.small, color = colors.quietInk)
             }
         }
         // Only away from today: a pill that takes you where you already are is noise.
@@ -314,7 +314,7 @@ private fun DayPage(
                 Text(
                     text = stringResource(R.string.no_events),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                 )
             }
         }

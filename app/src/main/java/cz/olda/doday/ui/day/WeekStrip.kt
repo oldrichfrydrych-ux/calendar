@@ -44,7 +44,7 @@ fun WeekStrip(
         modifier = modifier
             .fillMaxWidth()
             .clip(DoDayShape.card)
-            .background(colors.surface)
+            .background(colors.card)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -71,7 +71,7 @@ private fun DayPill(date: LocalDate, chosen: Boolean, isToday: Boolean, onClick:
     val text = when {
         chosen -> colors.onAccent
         isToday -> colors.accentText
-        else -> colors.text
+        else -> colors.ink
     }
 
     Column(
@@ -88,7 +88,7 @@ private fun DayPill(date: LocalDate, chosen: Boolean, isToday: Boolean, onClick:
         androidx.compose.material3.Text(
             text = DayFormats.weekdayShort(date),
             style = DoDayType.small,
-            color = if (chosen) colors.onAccent else colors.textSecondary,
+            color = if (chosen) colors.onAccent else colors.quietInk,
         )
         androidx.compose.material3.Text(
             text = DayFormats.dayOfMonth(date),

@@ -58,7 +58,7 @@ fun LevelSwitch(
         modifier = modifier
             .height(SwitchHeight)
             .clip(DoDayShape.capsule(SwitchHeight))
-            .background(colors.surface),
+            .background(colors.card),
     ) {
         val segment = maxWidth / levels.size
         val segmentPx = with(LocalDensity.current) { segment.toPx() }
@@ -89,7 +89,7 @@ fun LevelSwitch(
                     Text(
                         text = stringResource(entry.labelRes),
                         style = DoDayType.small,
-                        color = if (chosen) colors.accentText else colors.textSecondary,
+                        color = if (chosen) colors.accentText else colors.quietInk,
                     )
                 }
             }

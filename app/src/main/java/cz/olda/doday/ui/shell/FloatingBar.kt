@@ -111,7 +111,7 @@ fun FloatingBar(
         // White in the light theme, as the mockups have it. In the dark theme white is not an
         // option and the background is not either, or the bar would be a shadow with nothing
         // inside it, so there the bar takes the raised surface tone.
-        color = if (dark) colors.surface else colors.background,
+        color = if (dark) colors.card else colors.paper,
         shadowElevation = 10.dp,
     ) {
         Row(

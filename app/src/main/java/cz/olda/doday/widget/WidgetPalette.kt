@@ -1,7 +1,7 @@
 package cz.olda.doday.widget
 
 /**
- * The Soft palette as plain `Int`s, for the one thing in Do-day that cannot ask Compose.
+ * The app's palette as plain `Int`s, for the one thing in Do-day that cannot ask Compose.
  *
  * The widget draws itself to a bitmap with `android.graphics.Paint`, which wants colours as ints
  * and knows nothing about `DoDayColors` — and the rule that keeps this app ready for Windows says
@@ -9,15 +9,17 @@ package cz.olda.doday.widget
  * out again. Two copies of one truth, and `WidgetPaletteTest` is what keeps them one: it reads
  * both sides and fails if a role drifts.
  *
- * Six roles, not nine: a home screen has no rows to tint and no accent-coloured words.
+ * Six roles, not seventeen: a home screen has no rows to tint, no accent-coloured words and no
+ * bottom bar. Nor any rules to draw, which is why `lines` is not here either — a widget is a card
+ * lying on the wallpaper, so its base is [card] and the app's `paper` has no job on it.
  */
 internal class WidgetPalette(
-    /** The card the month is drawn on. The app's screen colour, so the widget looks cut from it. */
-    val background: Int,
+    /** The card the month is drawn on. Not the app's paper: a widget lies on the wallpaper. */
+    val card: Int,
     /** The month's name and every date number. */
-    val text: Int,
+    val ink: Int,
     /** Weekday letters, and an observance's dot. */
-    val textSecondary: Int,
+    val quietInk: Int,
     /** Today's cookie, and the dot under a day with something on it. */
     val accent: Int,
     /** Today's own number, on top of that cookie. */
@@ -36,18 +38,18 @@ internal class WidgetPalette(
          */
         fun of(dark: Boolean): WidgetPalette = if (dark) {
             WidgetPalette(
-                background = 0xFF121216.toInt(),
-                text = 0xFFF1F0F6.toInt(),
-                textSecondary = 0xFFA7A6B4.toInt(),
+                card = 0xFF1C1B23.toInt(),
+                ink = 0xFFF1F0F6.toInt(),
+                quietInk = 0xFFA7A6B4.toInt(),
                 accent = 0xFF9F8CFF.toInt(),
                 onAccent = 0xFF1B1430.toInt(),
                 holiday = 0xFFFF8A80.toInt(),
             )
         } else {
             WidgetPalette(
-                background = 0xFFFFFFFF.toInt(),
-                text = 0xFF1B1B1F.toInt(),
-                textSecondary = 0xFF5E5E6A.toInt(),
+                card = 0xFFFFFFFF.toInt(),
+                ink = 0xFF1B1B22.toInt(),
+                quietInk = 0xFF5A5A68.toInt(),
                 accent = 0xFF5B3FD1.toInt(),
                 onAccent = 0xFFFFFFFF.toInt(),
                 holiday = 0xFFC62828.toInt(),

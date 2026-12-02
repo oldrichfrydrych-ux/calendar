@@ -71,21 +71,21 @@ fun GhostRow(
         Text(
             text = DayFormats.time(ghost.at.toLocalTime()),
             style = DoDayType.timeSmall,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             modifier = Modifier.width(TimeWidth),
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = ghost.title,
                 style = DoDayType.body,
-                color = colors.text,
+                color = colors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.agenda_ghost_from_inbox),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
             )
         }
         // A thumb's worth of room around each; the circles inside stay the 28 dp they were.
@@ -100,7 +100,7 @@ fun GhostRow(
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.ghost_dismiss),
-                tint = colors.textSecondary,
+                tint = colors.quietInk,
                 modifier = Modifier.size(16.dp),
             )
         }

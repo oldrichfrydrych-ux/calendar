@@ -163,7 +163,7 @@ fun CalendarPermissionScreen(
         Text(
             text = stringResource(R.string.permission_title),
             style = DoDayType.title,
-            color = colors.text,
+            color = colors.ink,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -171,7 +171,7 @@ fun CalendarPermissionScreen(
                 if (throughSettings) R.string.permission_body_settings else R.string.permission_body,
             ),
             style = DoDayType.bodySoft,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             textAlign = TextAlign.Center,
         )
         Button(

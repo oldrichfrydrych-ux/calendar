@@ -91,7 +91,7 @@ fun PlanCalendarSheet(
                     .fillMaxWidth()
                     .testTag("plan-calendar-sheet")
                     .clip(DoDayShape.sheet)
-                    .background(colors.surface)
+                    .background(colors.card)
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -99,7 +99,7 @@ fun PlanCalendarSheet(
                 Text(
                     text = stringResource(R.string.plan_calendar_title),
                     style = DoDayType.heading,
-                    color = colors.text,
+                    color = colors.ink,
                     modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                 )
                 for (calendar in calendars) {

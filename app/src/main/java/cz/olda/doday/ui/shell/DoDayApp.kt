@@ -548,7 +548,7 @@ fun DoDayApp(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
+    Box(modifier = modifier.fillMaxSize().background(colors.paper)) {
       // The window is edge to edge so the background runs under the system bars, but nothing
       // the app writes may sit under the clock. The bar below keeps its own inset.
       Box(modifier = Modifier.fillMaxSize().statusBarsPadding().nestedScroll(slimming)) {
@@ -610,7 +610,7 @@ fun DoDayApp(
                     CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
                       // Opaque, like every tab: one slides over another and must hide what it
                       // covers, or Agenda's dates read through Den's hour labels.
-                      Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
+                      Column(modifier = Modifier.fillMaxSize().background(colors.paper)) {
                         LevelSwitch(
                             level = level,
                             onPick = { picked ->
@@ -1260,7 +1260,7 @@ private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modif
             .fillMaxWidth()
             .testTag("undo-bar")
             .clip(DoDayShape.card)
-            .background(colors.surface)
+            .background(colors.card)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onUndo)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1268,7 +1268,7 @@ private fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modif
         Text(
             text = text,
             style = DoDayType.bodySoft,
-            color = colors.text,
+            color = colors.ink,
             modifier = Modifier.weight(1f),
         )
         Text(

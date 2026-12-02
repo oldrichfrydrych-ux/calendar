@@ -50,7 +50,7 @@ fun PlanStrip(
     Column(
         modifier = modifier
             .clip(DoDayShape.row)
-            .background(colors.surface)
+            .background(colors.card)
             .verticalScroll(rememberScrollState())
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -58,7 +58,7 @@ fun PlanStrip(
         Text(
             text = stringResource(R.string.plan_strip),
             style = DoDayType.small,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
         )
 
@@ -66,7 +66,7 @@ fun PlanStrip(
             Text(
                 text = stringResource(R.string.plan_nothing_waiting),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
@@ -86,7 +86,7 @@ fun PlanStrip(
                     .testTag("plan-chip-${row.id}")
                     .graphicsLayer { alpha = lit }
                     .clip(DoDayShape.chip)
-                    .background(colors.background)
+                    .background(colors.card)
                     .semantics(mergeDescendants = true) {}
                     // No click at all when the day cannot take it, rather than a disabled one:
                     // a chip that answers a tap by doing nothing is a chip he taps twice.
@@ -97,14 +97,14 @@ fun PlanStrip(
                 Text(
                     text = row.title,
                     style = DoDayType.small,
-                    color = colors.text,
+                    color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = row.saying(),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     maxLines = 1,
                 )
                 if (!fits) {
@@ -113,7 +113,7 @@ fun PlanStrip(
                         // how long a thing needs is the thing he is deciding with.
                         text = stringResource(R.string.plan_chip_full),
                         style = DoDayType.small,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         maxLines = 1,
                         // Tagged inside the chip rather than on it: a node keeps only the first
                         // tag it is given, and the chip's own is the one every other test reaches

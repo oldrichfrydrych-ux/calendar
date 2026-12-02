@@ -77,7 +77,7 @@ fun InboxScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.paper)
             .testTag("screen-${Destination.INBOX.name}"),
     ) {
         LazyColumn(
@@ -129,7 +129,7 @@ fun InboxScreen(
                     Text(
                         text = stringResource(R.string.inbox_empty),
                         style = DoDayType.bodySoft,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
                     )
                 }
@@ -141,18 +141,18 @@ fun InboxScreen(
                         .fillMaxWidth()
                         .testTag("inbox-${captured.id}")
                         .clip(DoDayShape.row)
-                        .background(colors.surface)
+                        .background(colors.card)
                         .clickable(role = Role.Button) { onOpen(captured) }
                         .semantics(mergeDescendants = true) {}
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = captured.title, style = DoDayType.body, color = colors.text)
+                        Text(text = captured.title, style = DoDayType.body, color = colors.ink)
                         Text(
                             text = captured.saying(),
                             style = DoDayType.small,
-                            color = colors.textSecondary,
+                            color = colors.quietInk,
                         )
                     }
                     ThumbTarget(
@@ -162,7 +162,7 @@ fun InboxScreen(
                         Text(
                             text = stringResource(R.string.inbox_delete),
                             style = DoDayType.small,
-                            color = colors.textSecondary,
+                            color = colors.quietInk,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )
                     }
@@ -177,7 +177,7 @@ private fun Heading(text: String) {
     Text(
         text = text,
         style = DoDayType.heading,
-        color = LocalDoDayColors.current.text,
+        color = LocalDoDayColors.current.ink,
         modifier = Modifier.padding(top = 18.dp, bottom = 4.dp),
     )
 }

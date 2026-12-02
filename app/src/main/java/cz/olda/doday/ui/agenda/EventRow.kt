@@ -76,18 +76,18 @@ fun EventRow(
                 Text(
                     text = stringResource(R.string.all_day),
                     style = DoDayType.timeSmall,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                 )
             } else {
                 Text(
                     text = DayFormats.time(instance.start.toLocalTime()),
                     style = DoDayType.time,
-                    color = colors.text,
+                    color = colors.ink,
                 )
                 Text(
                     text = DayFormats.time(instance.end.toLocalTime()),
                     style = DoDayType.timeSmall,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                 )
             }
         }

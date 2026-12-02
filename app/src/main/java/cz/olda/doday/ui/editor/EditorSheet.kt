@@ -222,7 +222,7 @@ fun EditorSheet(
                     // very first one has nothing to measure and comes up from the bottom.
                     .onGloballyPositioned { sheet = it.boundsInRoot() }
                     .clip(DoDayShape.sheet)
-                    .background(colors.surface)
+                    .background(colors.card)
                     // The keyboard and the sheet move together, as the Motion table asks.
                     .imePadding()
                     .navigationBarsPadding()
@@ -234,7 +234,7 @@ fun EditorSheet(
                 Text(
                     text = stringResource(R.string.editor_title_new),
                     style = DoDayType.title,
-                    color = colors.text,
+                    color = colors.ink,
                 )
 
                 // Only when making something new. On an edit the line would re-read the fields
@@ -331,7 +331,7 @@ fun EditorSheet(
                     Text(
                         text = stringResource(R.string.editor_all_day),
                         style = DoDayType.bodySoft,
-                        color = colors.text,
+                        color = colors.ink,
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -415,7 +415,7 @@ fun EditorSheet(
                     Text(
                         text = stringResource(R.string.editor_failed),
                         style = DoDayType.small,
-                        color = colors.text,
+                        color = colors.ink,
                     )
                 }
 

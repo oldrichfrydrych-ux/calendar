@@ -120,7 +120,7 @@ fun GoalSheet(
                     .fillMaxWidth()
                     .testTag("goal-sheet")
                     .clip(DoDayShape.sheet)
-                    .background(colors.surface)
+                    .background(colors.card)
                     // The keyboard and the sheet move together, as the Motion table asks and as
                     // `EditorSheet` does it. Without this the window is edge to edge, so the
                     // keyboard covers the sheet: he types a name and Uložit is behind it, with
@@ -137,7 +137,7 @@ fun GoalSheet(
                         if (editing == null) R.string.goal_sheet_new else R.string.goal_sheet_edit,
                     ),
                     style = DoDayType.title,
-                    color = colors.text,
+                    color = colors.ink,
                     modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                 )
 

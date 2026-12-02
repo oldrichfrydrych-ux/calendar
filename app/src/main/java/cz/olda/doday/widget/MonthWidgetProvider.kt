@@ -160,12 +160,12 @@ class MonthWidgetProvider : AppWidgetProvider() {
 
         // Card
         val radius = dp(context, 28).toFloat()
-        paint.color = c.background
+        paint.color = c.card
         canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, paint)
 
         val pad = dp(context, 14).toFloat()
         val titleSize = min(w, h) * .10f
-        paint.typeface = bold; paint.textSize = titleSize; paint.color = c.text
+        paint.typeface = bold; paint.textSize = titleSize; paint.color = c.ink
         canvas.drawText(d.month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()), pad + 4, pad + titleSize, paint)
         paint.color = c.accent; paint.typeface = regular; paint.textSize = titleSize * .62f
         val yearText = d.month.year.toString()
@@ -177,7 +177,7 @@ class MonthWidgetProvider : AppWidgetProvider() {
         paint.textSize = cellW * .28f; paint.typeface = bold
         order.forEachIndexed { i, dow ->
             // Every letter the same: Mesic marks no weekend, and the widget says what Mesic says.
-            paint.color = c.textSecondary
+            paint.color = c.quietInk
             val s = dow.getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault())
             canvas.drawText(s, pad + cellW * i + (cellW - paint.measureText(s)) / 2, top + paint.textSize, paint)
         }
@@ -205,14 +205,14 @@ class MonthWidgetProvider : AppWidgetProvider() {
                 day == today -> c.onAccent
                 // A red number, the way Mesic marks one, instead of a pill of its own.
                 day in d.publicHolidays -> c.holiday
-                else -> c.text
+                else -> c.ink
             }
             paint.alpha = if (inMonth) 255 else 90
             val s = day.dayOfMonth.toString()
             canvas.drawText(s, cx - paint.measureText(s) / 2, cy + numSize * .35f, paint)
             val dots = listOfNotNull(
                 if (day in d.eventDays) (if (day == today) c.onAccent else c.accent) else null,
-                if (day in d.observances && day !in d.publicHolidays) c.textSecondary else null,
+                if (day in d.observances && day !in d.publicHolidays) c.quietInk else null,
             )
             dots.forEachIndexed { k, col ->
                 paint.color = col; paint.alpha = if (inMonth) 255 else 90

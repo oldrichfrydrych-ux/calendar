@@ -120,7 +120,7 @@ fun AgendaScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.paper)
             .testTag("screen-${Destination.AGENDA.name}"),
     ) {
         // Nothing at all until the answer is in: an empty screen for a moment is honest, and
@@ -129,7 +129,7 @@ fun AgendaScreen(
             Text(
                 text = stringResource(R.string.no_calendars),
                 style = DoDayType.bodySoft,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
             )
         } else if (choices != null) {
@@ -184,13 +184,13 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 .testTag("agenda-settings-face")
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(colors.background),
+                .background(colors.card),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = description,
-                tint = colors.textSecondary,
+                tint = colors.quietInk,
             )
         }
     }
@@ -271,7 +271,7 @@ private fun DayHeader(date: LocalDate, today: LocalDate, holiday: String?) {
         Text(
             text = relative ?: DayFormats.dayHeader(date),
             style = DoDayType.heading,
-            color = if (date == today) colors.accentText else colors.text,
+            color = if (date == today) colors.accentText else colors.ink,
         )
         // The date under a relative word, and the holiday's name after it. Phase 1 hid Google's
         // holiday calendars and left the days unmarked; this is where they say themselves.
@@ -280,7 +280,7 @@ private fun DayHeader(date: LocalDate, today: LocalDate, holiday: String?) {
             Text(
                 text = under.joinToString(" · "),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
             )
         }
     }
@@ -292,7 +292,7 @@ private fun EmptyDay() {
     Text(
         text = stringResource(R.string.no_events),
         style = DoDayType.small,
-        color = colors.textSecondary,
+        color = colors.quietInk,
         modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
     )
 }

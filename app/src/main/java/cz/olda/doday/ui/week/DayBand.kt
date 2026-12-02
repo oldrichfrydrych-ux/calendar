@@ -106,12 +106,12 @@ fun DayBand(
             Text(
                 text = DayFormats.weekdayShort(day),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
             )
             Text(
                 text = DayFormats.dayOfMonth(day),
                 style = DoDayType.small,
-                color = if (isToday) colors.accentText else colors.text,
+                color = if (isToday) colors.accentText else colors.ink,
             )
         }
 
@@ -156,7 +156,7 @@ fun DayBand(
                 // reported rather than worked out from outside.
                 .onGloballyPositioned { onTrackPlaced(it.boundsInRoot()) }
                 .padding(vertical = 4.dp)
-                .background(colors.surface, DoDayShape.capsule(bandHeight)),
+                .background(colors.card, DoDayShape.capsule(bandHeight)),
         ) { measurables, constraints ->
             val width = constraints.maxWidth
             val height = constraints.maxHeight

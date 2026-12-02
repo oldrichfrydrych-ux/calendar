@@ -81,7 +81,7 @@ fun GoalRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(DoDayShape.row)
-            .background(colors.surface),
+            .background(colors.card),
     ) {
         Row(
             modifier = Modifier
@@ -98,14 +98,14 @@ fun GoalRow(
                 Text(
                     text = goal.title,
                     style = DoDayType.body,
-                    color = colors.text,
+                    color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = goal.counting(done.size),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.testTag("goal-count-${goal.id}"),
                 )
             }
@@ -130,7 +130,7 @@ fun GoalRow(
                 else -> Text(
                     text = stringResource(R.string.inbox_no_slot, stringResource(goal.saying())),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                 )
             }
         }
@@ -150,7 +150,7 @@ fun GoalRow(
                     Text(
                         text = instance.start.saying() + " · " + instance.title,
                         style = DoDayType.small,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("goal-counted-${instance.eventId}"),
@@ -231,7 +231,7 @@ private fun Ring(done: Int, target: Int) {
         val inset = stroke / 2
         val box = Size(size.width - stroke, size.height - stroke)
         drawArc(
-            color = colors.hairline,
+            color = colors.lines,
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -261,11 +261,11 @@ private fun Word(text: String, tag: String, onClick: () -> Unit) {
         Text(
             text = text,
             style = DoDayType.small,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             modifier = Modifier
                 .clip(DoDayShape.chip)
                 .background(Color.Transparent)
-                .border(1.dp, colors.hairline, DoDayShape.chip)
+                .border(1.dp, colors.lines, DoDayShape.chip)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }

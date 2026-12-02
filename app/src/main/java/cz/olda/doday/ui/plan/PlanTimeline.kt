@@ -205,14 +205,14 @@ fun PlanTimeline(
                         .offset(x = GutterWidth, y = y)
                         .width(trackWidth)
                         .height(1.dp)
-                        .background(colors.hairline),
+                        .background(colors.lines),
                 )
                 if (hour < hours) {
                     CompositionLocalProvider(LocalDensity provides labelDensity) {
                         Text(
                             text = (window.start.hour + hour).toString(),
                             style = DoDayType.timeSmall,
-                            color = colors.textSecondary,
+                            color = colors.quietInk,
                             modifier = Modifier
                                 .offset(y = y + 1.dp)
                                 .width(GutterWidth)
@@ -258,7 +258,7 @@ fun PlanTimeline(
                         Text(
                             text = freeSaying(gap.minutes),
                             style = DoDayType.small,
-                            color = if (dim) colors.textSecondary else colors.accentText,
+                            color = if (dim) colors.quietInk else colors.accentText,
                             maxLines = 1,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                         )

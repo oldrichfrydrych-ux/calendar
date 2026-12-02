@@ -187,7 +187,7 @@ fun SettingsSheet(
                     .fillMaxWidth()
                     .testTag("sheet-settings")
                     .clip(DoDayShape.sheet)
-                    .background(colors.surface)
+                    .background(colors.card)
                     .navigationBarsPadding()
                     .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState())
@@ -197,7 +197,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_title),
                     style = DoDayType.title,
-                    color = colors.text,
+                    color = colors.ink,
                     modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
                 )
 
@@ -229,7 +229,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_routine_hint),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
@@ -296,7 +296,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_window_hint),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
@@ -308,7 +308,7 @@ fun SettingsSheet(
                     Text(
                         text = stringResource(R.string.settings_reminders_body),
                         style = DoDayType.small,
-                        color = colors.textSecondary,
+                        color = colors.quietInk,
                         modifier = Modifier.weight(1f),
                     )
                     Switch(
@@ -354,7 +354,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_default_reminder_hint),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
@@ -384,7 +384,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_holidays_hint),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
 
@@ -431,7 +431,7 @@ fun SettingsSheet(
                 Text(
                     text = stringResource(R.string.settings_font_hint),
                     style = DoDayType.small,
-                    color = colors.textSecondary,
+                    color = colors.quietInk,
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
                 )
             }
@@ -491,7 +491,7 @@ private fun CountryRow(code: String, name: String, on: Boolean, onToggle: () -> 
         Text(
             text = name,
             style = DoDayType.body,
-            color = if (on) colors.text else colors.textSecondary,
+            color = if (on) colors.ink else colors.quietInk,
         )
     }
 }
@@ -514,7 +514,7 @@ private fun SectionLabel(text: String) {
     Text(
         text = text,
         style = DoDayType.small,
-        color = colors.textSecondary,
+        color = colors.quietInk,
         modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
     )
 }

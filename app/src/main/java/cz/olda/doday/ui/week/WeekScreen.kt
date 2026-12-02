@@ -150,13 +150,13 @@ private fun WeekHeader(
             Text(
                 text = stringResource(R.string.week_number, week),
                 style = DoDayType.title,
-                color = colors.text,
+                color = colors.ink,
             )
             Text(
                 text = DayFormats.weekRange(monday) + " · " +
                     stringResource(R.string.week_free_hours, freeHours),
                 style = DoDayType.small,
-                color = colors.textSecondary,
+                color = colors.quietInk,
                 modifier = Modifier.testTag("week-free"),
             )
         }
@@ -187,7 +187,7 @@ private fun Arrow(
         Icon(
             imageVector = icon,
             contentDescription = stringResource(description),
-            tint = colors.textSecondary,
+            tint = colors.quietInk,
             modifier = Modifier.testTag("$tag-face").size(24.dp),
         )
     }
@@ -265,7 +265,7 @@ private fun HourAxis(window: FreeWindow) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         axisHours(window).forEach { hour ->
-            Text(text = "$hour", style = DoDayType.timeSmall, color = colors.textSecondary)
+            Text(text = "$hour", style = DoDayType.timeSmall, color = colors.quietInk)
         }
     }
 }

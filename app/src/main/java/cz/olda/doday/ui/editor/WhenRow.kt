@@ -74,7 +74,7 @@ fun WhenRow(
         Text(
             text = label,
             style = DoDayType.bodySoft,
-            color = colors.textSecondary,
+            color = colors.quietInk,
             modifier = Modifier.weight(1f),
         )
         Half(
@@ -122,7 +122,7 @@ private fun Half(text: String, tag: String, onClick: () -> Unit) {
     Text(
         text = text,
         style = DoDayType.body,
-        color = colors.text,
+        color = colors.ink,
         modifier = Modifier
             .testTag(tag)
             .clip(DoDayShape.row)
@@ -171,10 +171,10 @@ private fun TimeDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismis
             TimePicker(
                 state = state,
                 colors = TimePickerDefaults.colors(
-                    clockDialColor = colors.surface,
+                    clockDialColor = colors.card,
                     selectorColor = colors.accent,
                     timeSelectorSelectedContainerColor = colors.accentSoft,
-                    timeSelectorContainerColor = colors.surface,
+                    timeSelectorContainerColor = colors.card,
                 ),
             )
         }

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The one app Do-day asks the phone about, for the door from Agenda into the tasks.
+         Without this, package visibility on API 30 and up makes getLaunchIntentForPackage
+         return null even when the task app is installed. Not a permission: a declaration that
+         names one package and lets us see nothing else. -->
+    <queries>
+        <package android:name="cz.olda.tasks" />
+    </queries>
+
     <!-- Events live in the phone's own calendars (Google, Samsung, local), read and written via
          CalendarContract, so everything syncs through whatever accounts the phone already has. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />

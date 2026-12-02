@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.agenda
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,6 +46,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
@@ -81,6 +83,8 @@ fun AgendaScreen(
     today: LocalDate = LocalDate.now(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     onOpenSettings: () -> Unit = {},
+    /** Null when this phone has no task app: then no button is drawn at all. */
+    onOpenTasks: (() -> Unit)? = null,
     slim: Boolean = false,
     holidays: Map<LocalDate, String> = emptyMap(),
     ghostsOn: (LocalDate) -> List<Ghost> = { emptyList() },
@@ -154,7 +158,14 @@ fun AgendaScreen(
             exit = fadeOut(Motion.quick()) + scaleOut(Motion.move(), targetScale = 0.8f),
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 4.dp),
         ) {
-            SettingsButton(onClick = onOpenSettings)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // First, so the settings circle keeps the corner Olda's thumb already knows.
+                if (onOpenTasks != null) TaskAppButton(onClick = onOpenTasks)
+                SettingsButton(onClick = onOpenSettings)
+            }
         }
     }
 }
@@ -189,6 +200,44 @@ private fun SettingsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Icon(
                 imageVector = Icons.Rounded.Settings,
+                contentDescription = description,
+                tint = colors.quietInk,
+            )
+        }
+    }
+}
+
+/**
+ * The way into the task app, beside the way into Settings.
+ *
+ * The same circle as [SettingsButton] on purpose: they are two doors out of the same corner, and
+ * a second shape there would read as a second kind of thing. Agenda has no top bar to hang either
+ * of them in — giving it one would be a layout change, and the mockups still rule the layout.
+ *
+ * Drawn only when there is a task app to open; the caller passes null otherwise.
+ */
+@Composable
+private fun TaskAppButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalDoDayColors.current
+    val description = stringResource(R.string.task_app_open)
+    Box(
+        modifier = modifier
+            .testTag("agenda-taskapp")
+            .touchTarget()
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .testTag("agenda-taskapp-face")
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(colors.card),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Checklist,
                 contentDescription = description,
                 tint = colors.quietInk,
             )

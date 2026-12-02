@@ -205,6 +205,7 @@
     <string name="settings_dark_light">Světlý</string>
     <string name="settings_dark_dark">Tmavý</string>
     <!-- Dočasné, než se Olda rozhodne pro jedno písmo; pak řádek i tyhle texty zmizí. -->
+    <string name="task_app_open">Otevřít Úkoly</string>
     <string name="settings_font">Písmo</string>
     <string name="settings_font_manrope">Manrope</string>
     <string name="settings_font_nunito">Nunito</string>

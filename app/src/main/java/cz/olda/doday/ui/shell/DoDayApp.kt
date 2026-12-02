@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.offset
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import cz.olda.doday.ui.theme.DoDayShape
+import cz.olda.doday.task.taskAppDoor
 import cz.olda.doday.ui.theme.DoDayType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -170,6 +172,13 @@ fun DoDayApp(
     // One clock for the whole shell, so the now line moves and "Dnes" is still today after
     // midnight on a phone that was left running.
     val now by rememberNow()
+
+    // The door into the task app. Null when this phone has no task app — every phone but Olda's
+    // — and then Agenda draws no button rather than a dead one. Asked per composition rather
+    // than once at startup, because an app can be installed while Do-day is in the background.
+    val context = LocalContext.current
+    val taskApp = remember(context) { taskAppDoor(context) }
+    val openTasks: (() -> Unit)? = if (taskApp.isOpen) ({ taskApp.open() }) else null
     val today = now.toLocalDate()
 
     // A window wide enough for Agenda's list and Day's pager, fetched once for both. Měsíc
@@ -596,6 +605,7 @@ fun DoDayApp(
                                 navController.openEvent(event, day, EventSurface.AGENDA)
                             },
                             onOpenSettings = { settingsOpen = true },
+                            onOpenTasks = openTasks,
                             slim = slimming.slim,
                             holidays = holidays,
                             ghostsOn = { day -> ghosts.filter { it.at.toLocalDate() == day } },

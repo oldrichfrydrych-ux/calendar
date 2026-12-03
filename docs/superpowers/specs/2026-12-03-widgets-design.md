@@ -1,7 +1,7 @@
 # Home-screen widgets — design
 
 **Date:** 3 December 2026
-**Status:** draft for Olda's approval
+**Status:** **approved by Olda on 3 December 2026.** Built in two plans: `plans/2026-12-03-widgets-foundations.md` (the gate, the shared pieces, the app's new entry points and Přidat) and a second plan for Další, Dnes, Cíle, Agenda and the refresh plumbing, written once the first lands and its interfaces are real rather than predicted.
 **Mockups:** https://claude.ai/artifact/2uYHbvgNviwxeAUpsC9Yat — the canvas "Do-day – widgety".
 Widgets 1, 2, 4, 6 and 7 are in scope. Widgets 3 (Týden) and 5 (the Měsíc variants) are not.
 **Touches:** five new widgets in `widget/`, their layouts and drawables, one shared loader, the

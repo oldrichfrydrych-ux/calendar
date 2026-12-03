@@ -169,7 +169,7 @@ Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its s
 | .ics import and backup | `data/Ics.kt`, `data/CalendarBackup.kt` | keep |
 | Settings | `data/Settings.kt` | done, 28 November: his calendars, the free-time window, a default reminder, holiday countries and dark mode; four stored options that described nothing are gone. The planning calendar is still Phase 5's |
 | Reminders | `notify/ReminderNotifications.kt` | keep |
-| Home-screen widget | `widget/MonthWidgetProvider.kt` | keep, restyle in the polish phase |
+| Home-screen widgets | `widget/MonthWidgetProvider.kt`, `widget/AddWidgetProvider.kt` | Měsíc is as it was. **Přidat (4×1) built on 3 December:** a pill saying what to type and a + beside it, either opening the editor with the quick-add line focused. Four more — Dnes, Další, Cíle, Agenda — are designed in `superpowers/specs/2026-12-03-widgets-design.md` and are part two's |
 | Screens, dock, glass, ten colour themes | everything in `ui/` | replace with the Option 2 screens |
 
 **Changes in Phase 0**
@@ -580,7 +580,7 @@ Three things were found on the way, none of them on the list:
 
 ## Open questions
 
-- [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), **approved on 3 December**, designed in `superpowers/specs/2026-12-03-widgets-design.md`. Being built in two plans; the first is blocked on one question only Olda's phone can answer (whether a launcher renders Manrope in a widget).
+- [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **Přidat is built**; the shared pieces behind the other four — `ghostsFor`, the palette's new roles, the two new ways into the app — are built too. The four remaining widgets and the refresh plumbing are part two, which waits on one question: whether a launcher renders Manrope in a widget. The throwaway Gate widget on Olda's phone asks it.
 - [x] App icon: **direction 4 "Vybraný den"**, chosen by Olda on 3 December and built the same day. See `proposals/2026-12-03-app-icon.md` for the three that were not chosen and for the one way the built icon differs from the proposal (the monochrome layer).
 - [ ] Sound profile: proposed in `proposals/2026-12-03-sound-profile.md`, with two questions for Olda (a switch in Nastavení, and whether the drag tick makes a sound).
 

@@ -29,13 +29,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import cz.olda.doday.ui.motion.Feel
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.layout.ThumbWide
@@ -256,7 +256,7 @@ fun HourGrid(
                                             movedTo += delta.y / hourPx * 60f
                                             val step = snappedMove(placed, movedTo)
                                             if (step != movedTick) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                                haptics.performHapticFeedback(Feel.Tick.type())
                                             }
                                             movedTick = step
                                         },
@@ -331,9 +331,7 @@ fun HourGrid(
                                                 // this drag has never actually done.
                                                 val step = resizedEnd(placed.startMinute, minutes.roundToInt())
                                                 if (step != ticked) {
-                                                    haptics.performHapticFeedback(
-                                                        HapticFeedbackType.TextHandleMove,
-                                                    )
+                                                    haptics.performHapticFeedback(Feel.Tick.type())
                                                     ticked = step
                                                 }
                                             },

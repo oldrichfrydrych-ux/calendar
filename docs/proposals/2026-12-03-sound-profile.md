@@ -1,8 +1,20 @@
 # Sound profile — proposal
 
 **Date:** 3 December 2026
-**Status:** proposal with two open questions for Olda (end of this file). Nothing here is to be
-built until he settles them; then it becomes a short design and a plan like any other change.
+**Status:** **Olda answered on 3 December, and the haptic half plus the drag click are being
+built now** (`plans/2026-12-03-haptics.md`). His answers:
+
+- **The drag tick gets the quiet click as well as the vibration.** "Ano, přidej cvaknutí."
+- **No switch in Nastavení.** *(Claude's call, 3 December, since he answered only the tick.)*
+  One quiet touch sound does not earn a row of its own: it is played with
+  `USAGE_ASSISTANCE_SONIFICATION`, so the phone's own "Zvuky při dotyku" setting and its volume
+  already govern it, and on silent or in Do Not Disturb only the haptic is left. If the other six
+  sounds are built later, a switch can arrive with them, when there is something to switch.
+
+**Not being built yet:** the six sounds other than the tick, and the reminder vibrations. Both
+reminder entries need *new notification channels* — Android cannot change a channel's sound once
+it exists — and a new channel loses whatever Olda set for the old one in the phone's settings.
+That is his decision to make, not one to slip in beside a haptic.
 **Listen:** https://claude.ai/artifact/6xaJwJ5mBneo6B5r3NmBU2 — the page "Zvukový profil Do-day"
 plays every sound. The same sounds are in `sounds/` as OGG.
 

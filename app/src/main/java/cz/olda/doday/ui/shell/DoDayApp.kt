@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -99,6 +98,7 @@ import cz.olda.doday.ui.editor.prefillFor
 import cz.olda.doday.ui.agenda.AgendaScreen
 import cz.olda.doday.ui.event.EventDetailScreen
 import cz.olda.doday.ui.motion.EventSurface
+import cz.olda.doday.ui.motion.Feel
 import cz.olda.doday.ui.motion.LocalAnimatedVisibilityScope
 import cz.olda.doday.ui.motion.LocalLevelVisibilityScope
 import cz.olda.doday.ui.motion.LocalSharedTransitionScope
@@ -136,7 +136,7 @@ import cz.olda.doday.ui.week.WeekScreen
 private val BarInset = 16.dp
 
 /** The tick a snapped step makes: the one Compose has everywhere, not a vibration of our own. */
-private val Tick = HapticFeedbackType.TextHandleMove
+private val Tick = Feel.Tick.type()
 
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight

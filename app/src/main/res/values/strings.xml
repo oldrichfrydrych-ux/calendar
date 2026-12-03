@@ -223,6 +223,8 @@
     <string name="widget_add_plus_label">Nová událost</string>
     <!-- Every widget that reads the calendar says this when it may not. -->
     <string name="widget_no_access">Povol Do-day přístup ke kalendáři</string>
+    <!-- Access is granted but the read failed or timed out: not his permission's fault. -->
+    <string name="widget_not_read">Kalendář se teď nepodařilo přečíst</string>
     <!-- Další: the next event. -->
     <string name="widget_next_label">Další událost</string>
     <string name="widget_next_description">Co má Olda nejbližšího a za jak dlouho</string>

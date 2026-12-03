@@ -1,6 +1,7 @@
 package cz.olda.doday.widget
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -63,9 +64,15 @@ class GoalsWidgetTest {
     private fun content(goals: List<Goal>, events: List<EventInstance> = emptyList(), rows: Int = 3) =
         goalsContent(WidgetData(events, choices, goals, FreeWindow.Default, dark = false), today, rows)
 
-    private fun inflate(content: GoalsContent?): View =
-        goalsViews(context, appWidgetId = 9, content = content, today = today, dark = false)
+    private fun inflate(content: GoalsContent?, noAccess: Boolean = true): View =
+        goalsViews(context, 9, content, today, dark = false, noAccess = noAccess)
             .apply(context, FrameLayout(context))
+
+    private fun allTextViews(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { allTextViews(view.getChildAt(it)) }
+        else -> emptyList()
+    }
 
     private fun text(view: View, id: Int) = view.findViewById<TextView>(id).text.toString()
 
@@ -123,4 +130,27 @@ class GoalsWidgetTest {
         assertEquals(context.getString(R.string.widget_no_access), text(view, R.id.goals_empty))
         assertEquals(View.GONE, view.findViewById<View>(R.id.goals_row_0).visibility)
     }
+    /** Access granted, but the read failed: that is not his permission's fault. */
+    @Test fun whenTheReadFailedItDoesNotBlameThePermission() {
+        val view = inflate(null, noAccess = false)
+
+        assertEquals(context.getString(R.string.widget_not_read), text(view, R.id.goals_empty))
+    }
+
+    /** More rows than the card has slots must not throw: a widget that throws vanishes. */
+    @Test fun moreGoalsThanSlotsDoesNotThrow() {
+        val many = content((1..8).map { goal("Cil $it", it) }, rows = 8)
+
+        assertEquals(View.VISIBLE, inflate(many).findViewById<View>(R.id.goals_row_4).visibility)
+    }
+
+    /** The launcher's cell does the clipping, not the layout: every string must survive it. */
+    @Test fun everyWordOnTheCardCanBeTruncated() {
+        allTextViews(inflate(content(listOf(goal("Beh", 2))))).forEach {
+            val id = context.resources.getResourceEntryName(it.id)
+            assertTrue("$id has no maxLines", it.maxLines in 1..4)
+            assertNotNull("$id cannot be truncated", it.ellipsize)
+        }
+    }
+
 }

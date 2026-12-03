@@ -28,7 +28,7 @@
             <TextView android:id="@+id/goals_period" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:layout_marginStart="8dp"
                 android:fontFamily="@font/manrope_family" android:textFontWeight="600"
-                android:textSize="12sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+                android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
         <TextView android:id="@+id/goals_empty" android:layout_width="match_parent"

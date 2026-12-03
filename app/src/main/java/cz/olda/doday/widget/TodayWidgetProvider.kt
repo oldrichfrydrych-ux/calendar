@@ -71,6 +71,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)
                 val content = data?.let { todayContent(it, LocalDateTime.now()) }
+                val access = hasCalendarAccess(context)
                 withContext(Dispatchers.Main) {
                     for (id in ids) {
                         val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
@@ -80,6 +81,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                             todayViews(
                                 context, id, content, today, dark,
                                 widthDp = w.coerceAtLeast(DEFAULT_WIDTH_DP),
+                                noAccess = !access,
                             ),
                         )
                     }
@@ -88,6 +90,7 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 // the next wake is decided. It also heals the chain after a reboot or a
                 // force-stop: the half-hourly tick renders, and rendering arms the alarm.
                 scheduleWakeAt(context, nextWake(LocalDateTime.now(), data?.events.orEmpty()))
+                ensureCalendarWatch(context)
 
             } finally {
                 finished.finish()
@@ -152,6 +155,7 @@ internal fun todayViews(
     today: LocalDate,
     dark: Boolean,
     widthDp: Int = DEFAULT_WIDTH_DP,
+    noAccess: Boolean,
 ): RemoteViews {
     val palette = WidgetPalette.of(dark)
     val views = RemoteViews(context.packageName, R.layout.widget_today)
@@ -177,7 +181,7 @@ internal fun todayViews(
         ),
     )
 
-    if (content == null) return views.alsoNoAccess(context, palette)
+    if (content == null) return views.alsoNothingToShow(context, palette, noAccess)
 
     views.setTextViewText(
         R.id.today_subtitle,
@@ -266,17 +270,30 @@ private fun RemoteViews.sayEmpty(ids: CapsuleIds, line: String, palette: WidgetP
 }
 
 /**
- * No calendar access: the date still stands, and the one line asking for it fills the row.
+ * Nothing to show: the date still stands, and one line says why.
+ *
+ * Two different reasons and two different lines. The loader answers null for a denied
+ * permission, for a provider that misbehaves and for an eight-second timeout alike, and
+ * telling him to grant access he has already granted would send him to a screen with nothing
+ * to do on it — so the provider asks the permission itself and [noAccess] carries the answer.
  *
  * The bar and the hour labels go rather than draw an empty day, which would read as a day with
  * nothing in it instead of a day nobody is allowed to look at.
  */
-private fun RemoteViews.alsoNoAccess(context: Context, palette: WidgetPalette): RemoteViews {
+private fun RemoteViews.alsoNothingToShow(
+    context: Context,
+    palette: WidgetPalette,
+    noAccess: Boolean,
+): RemoteViews {
     setTextViewText(R.id.today_subtitle, "")
     setViewVisibility(R.id.today_free_box, View.GONE)
     setViewVisibility(R.id.today_bar, View.GONE)
     setViewVisibility(R.id.today_hours, View.GONE)
-    sayEmpty(CAPSULE_IDS[0], context.getString(R.string.widget_no_access), palette)
+    sayEmpty(
+        CAPSULE_IDS[0],
+        context.getString(if (noAccess) R.string.widget_no_access else R.string.widget_not_read),
+        palette,
+    )
     setViewVisibility(CAPSULE_IDS[1].box, View.GONE)
     return this
 }

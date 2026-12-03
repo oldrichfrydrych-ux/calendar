@@ -1,7 +1,9 @@
 package cz.olda.doday.widget
 
+import android.appwidget.AppWidgetManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertTrue
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -13,16 +15,27 @@ import org.junit.runner.RunWith
  * reboot: `updatePeriodMillis` is 0 and its only intent filter is APPWIDGET_UPDATE, so nothing
  * else would ever have redrawn it. The spec lists exactly that under *Anti-goals*.
  *
- * This list is also where part two's four widgets have to be added, which is why it is a list
- * with a test and not four call sites.
+ * It asks the system which providers this app declares rather than naming them here. Named,
+ * the test said only that Měsíc and Přidat were on the list and passed happily while part
+ * two's three were added — it never failed for one of them, and would not fail if one were
+ * dropped tomorrow. The manifest is the thing that cannot be forgotten, because a widget that
+ * is not in it cannot be placed at all.
  */
 @RunWith(AndroidJUnit4::class)
 class WidgetRefreshTargetsTest {
 
     @Test fun everyWidgetTheAppDrawsIsOnTheList() {
-        val named = WIDGET_PROVIDERS.map { it.name }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val declared = AppWidgetManager.getInstance(context)
+            .installedProviders
+            .filter { it.provider.packageName == context.packageName }
+            .map { it.provider.className }
+            .toSortedSet()
 
-        assertTrue("Měsíc is not refreshed", named.contains(MonthWidgetProvider::class.java.name))
-        assertTrue("Přidat is not refreshed", named.contains(AddWidgetProvider::class.java.name))
+        assertEquals(
+            "a widget the app declares is never told a setting changed",
+            declared,
+            WIDGET_PROVIDERS.map { it.name }.toSortedSet(),
+        )
     }
 }

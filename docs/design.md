@@ -235,8 +235,12 @@ What keeps them current (`widget/WidgetWatch.kt`):
 - An **inexact alarm** at `nextWake()`: every five minutes while a countdown is on screen, every
   quarter hour otherwise, and at every event's start and end. Inexact on purpose — the app holds
   `USE_EXACT_ALARM` for reminders, which are promises, and a card two minutes late with a
-  countdown is not one. Each provider arms the next wake after it renders, so a reboot or a
-  force-stop heals itself at the next half-hourly tick.
+  countdown is not one.
+- **Each provider arms the next wake and makes sure of the watch after it renders**, so a reboot
+  or a force-stop heals itself at the next half-hourly tick. The job is not asked to persist
+  across a reboot — that would be a permission — and `onEnabled` fires only for the first widget
+  placed, so without this the watch would have been gone for good after every restart and an
+  event added on the laptop would have taken half an hour instead of seconds.
 - A **poke from the app** when a setting the home screen can see changes (`widgetNeedsRefresh`),
   and from `LocalInbox` whenever a goal is written.
 - `updatePeriodMillis` of **30 minutes**, the system floor, in case everything above is dropped.
@@ -247,6 +251,7 @@ Only the shapes are bitmaps — Dnes' cookie and its bar, Cíle's rings — beca
 segment, arrived in API 31, two above this app's floor. Everything made of words is a real
 `TextView`, so his font-size setting still moves it, and each drawn part carries its own content
 description for TalkBack.
+
 ## Roadmap
 
 Eight phases, about 12–14 weekends plus the task app link (rough estimates). Usable for reading the day after Phase 1; planning from the Inbox arrives in Phase 5. Every phase ships its own animations.

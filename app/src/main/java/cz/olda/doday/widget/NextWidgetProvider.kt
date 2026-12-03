@@ -13,6 +13,7 @@ import cz.olda.doday.R
 import cz.olda.doday.notify.ReminderNotifications
 import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.czechCount
+import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +65,7 @@ class NextWidgetProvider : AppWidgetProvider() {
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)
                 val content = data?.let { nextContent(it, LocalDateTime.now()) }
+                val access = hasCalendarAccess(context)
                 withContext(Dispatchers.Main) {
                     for (id in ids) {
                         val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
@@ -75,6 +77,7 @@ class NextWidgetProvider : AppWidgetProvider() {
                                 context, id, content, dark,
                                 tall = h >= TWO_ROW_HEIGHT_DP,
                                 wide = w >= WIDE_WIDTH_DP,
+                                noAccess = !access,
                             ),
                         )
                     }
@@ -83,6 +86,7 @@ class NextWidgetProvider : AppWidgetProvider() {
                 // the next wake is decided. It also heals the chain after a reboot or a
                 // force-stop: the half-hourly tick renders, and rendering arms the alarm.
                 scheduleWakeAt(context, nextWake(LocalDateTime.now(), data?.events.orEmpty()))
+                ensureCalendarWatch(context)
 
             } finally {
                 finished.finish()
@@ -112,6 +116,7 @@ internal fun nextViews(
     dark: Boolean,
     tall: Boolean,
     wide: Boolean,
+    noAccess: Boolean,
 ): RemoteViews {
     val layout = if (tall) R.layout.widget_next_2x2 else R.layout.widget_next_1row
     val palette = WidgetPalette.of(dark)
@@ -125,12 +130,12 @@ internal fun nextViews(
     views.setInt(R.id.next_card, "setColorFilter", cardColour)
 
     if (content == null || content.empty) {
-        return views.alsoEmpty(context, palette, tall, onCard, content == null, appWidgetId)
+        return views.alsoEmpty(context, palette, tall, content == null && noAccess, content == null, appWidgetId)
     }
 
     views.setTextViewText(R.id.next_title, content.title)
     views.setTextColor(R.id.next_title, onCard)
-    views.setTextViewText(R.id.next_detail, detailLine(context, content))
+    views.setTextViewText(R.id.next_detail, detailLine(context, content, tall, wide))
     views.setTextColor(R.id.next_detail, if (tall) palette.quietInk else onCard)
     views.setViewVisibility(R.id.next_title, View.VISIBLE)
     views.setViewVisibility(R.id.next_detail, View.VISIBLE)
@@ -179,18 +184,30 @@ internal fun nextViews(
     return views
 }
 
-/** Nothing ahead, or no access to look: one line and a tap that opens Agenda. */
+/**
+ * Nothing ahead, no access to look, or a read that failed: one line, and a tap into Agenda.
+ *
+ * Three states and three lines. The loader answers null for a denied permission, a provider
+ * that misbehaves and an eight-second timeout alike, so telling him to grant access he has
+ * already granted would send him to a screen with nothing to do on it.
+ */
 private fun RemoteViews.alsoEmpty(
     context: Context,
     palette: WidgetPalette,
     tall: Boolean,
-    onCard: Int,
     noAccess: Boolean,
+    nothingRead: Boolean,
     appWidgetId: Int,
 ): RemoteViews {
     setTextViewText(
         R.id.next_title,
-        context.getString(if (noAccess) R.string.widget_no_access else R.string.widget_next_empty),
+        context.getString(
+            when {
+                noAccess -> R.string.widget_no_access
+                nothingRead -> R.string.widget_not_read
+                else -> R.string.widget_next_empty
+            },
+        ),
     )
     setTextColor(R.id.next_title, palette.quietInk)
     setViewVisibility(R.id.next_detail, View.GONE)
@@ -210,22 +227,45 @@ private fun RemoteViews.alsoEmpty(
         PendingIntent.getActivity(
             context,
             widgetRequestCode(WidgetKind.NEXT, appWidgetId),
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(EXTRA_OPEN_TAB, Destination.start.name),
+            agendaIntent(context),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ),
     )
     return this
 }
 
-/** "do 11:30 · Zasedačka 3", or whichever half of it there is. */
-internal fun detailLine(context: Context, content: NextContent): String {
-    val until = content.end?.let { context.getString(R.string.widget_next_until, it.format(hhmm)) }
+/**
+ * The line under the title, which is a different line at each size.
+ *
+ * At 2×2 the start time and the countdown have views of their own, so this is "do 11:30 ·
+ * Zasedačka 3". The one-row sizes have neither, and this used to say "do 11:30" there too —
+ * the *end* time, on the sizes whose whole job is saying when the next thing is. So 4×1, which
+ * keeps its trailing countdown pill, says "10:25 – 11:30 · Zasedačka 3", and 2×1, which drops
+ * the pill for want of room, says "10:25 · za 25 minut". Both are what the spec asks for.
+ *
+ * Whichever half there is: an event with no end and no place leaves this empty rather than
+ * printing a separator with nothing either side of it.
+ */
+internal fun detailLine(
+    context: Context,
+    content: NextContent,
+    tall: Boolean,
+    wide: Boolean,
+): String {
+    val start = content.start?.format(hhmm)
+    val end = content.end?.format(hhmm)
+    val soon = soonLine(context, content)
+    val lead = when {
+        tall || start == null -> content.end?.let { context.getString(R.string.widget_next_until, end!!) }
+        // Narrow: the countdown has nowhere else to go, so it comes first and the place waits.
+        !wide -> return if (soon != null) context.getString(R.string.widget_next_dot, start, soon) else start
+        end != null -> DayFormats.timeRange(content.start!!.toLocalTime(), content.end.toLocalTime())
+        else -> start
+    }
     val place = content.place
     return when {
-        until != null && place != null -> context.getString(R.string.widget_next_dot, until, place)
-        until != null -> until
+        lead != null && place != null -> context.getString(R.string.widget_next_dot, lead, place)
+        lead != null -> lead
         else -> place.orEmpty()
     }
 }

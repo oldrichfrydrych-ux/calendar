@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -82,4 +83,47 @@ class WidgetWatchTest {
             ),
         )
     }
+    /**
+     * The watch comes back by itself, which the ledger claimed and the code did not do.
+     *
+     * `JobScheduler` is not asked to persist the job — that is a permission — so a reboot or a
+     * force-stop drops it, and `onEnabled` fires only when the *first* widget of a provider is
+     * placed. Nothing in the render path armed it, so after every reboot an event added on the
+     * laptop took up to half an hour to arrive instead of seconds, for good. Rendering now
+     * arms it, and arming twice must be free.
+     */
+    @Test fun ensuringTheWatchBringsItBackAndIsFreeTwice() {
+        cancelCalendarWatch(context)
+        assertFalse("the watch was still there", calendarWatchScheduled(context))
+
+        ensureCalendarWatch(context)
+        assertTrue("rendering did not bring the watch back", calendarWatchScheduled(context))
+
+        ensureCalendarWatch(context)
+        assertTrue("a second render dropped the watch", calendarWatchScheduled(context))
+    }
+
+    /**
+     * Only the three that read the calendar hold the watch open.
+     *
+     * `stopWatching` used to count every widget in `WIDGET_PROVIDERS`, which includes Měsíc
+     * (its own loader) and Přidat (reads nothing). With Přidat on the home screen, removing
+     * Dnes left the job re-arming itself on every calendar change for ever, with no widget
+     * that needed redrawing.
+     */
+    @Test fun onlyTheCalendarReadersKeepTheWatchOpen() {
+        assertEquals(
+            listOf(
+                NextWidgetProvider::class.java,
+                TodayWidgetProvider::class.java,
+                GoalsWidgetProvider::class.java,
+            ),
+            WATCHING_PROVIDERS,
+        )
+        assertTrue(
+            "a watcher is not a widget the app refreshes",
+            WIDGET_PROVIDERS.containsAll(WATCHING_PROVIDERS),
+        )
+    }
+
 }

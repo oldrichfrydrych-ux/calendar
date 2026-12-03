@@ -26,7 +26,7 @@
                 <TextView android:id="@+id/today_day" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:layout_gravity="center_vertical"
                     android:gravity="center" android:fontFamily="@font/manrope_family"
-                    android:textFontWeight="700" android:textSize="19sp" android:maxLines="1"
+                    android:textFontWeight="700" android:textSize="19sp" android:maxLines="1" android:ellipsize="end"
                     android:fontFeatureSettings="tnum" android:importantForAccessibility="no" />
             </FrameLayout>
 
@@ -51,7 +51,7 @@
                     android:layout_height="wrap_content" android:paddingStart="10dp"
                     android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp"
                     android:fontFamily="@font/manrope_family" android:textFontWeight="700"
-                    android:textSize="13sp" android:maxLines="1" />
+                    android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
             </FrameLayout>
         </LinearLayout>
 
@@ -65,19 +65,19 @@
             <TextView android:id="@+id/today_hour_0" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1" android:gravity="start"
                 android:fontFamily="@font/manrope_family" android:textFontWeight="600"
-                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+                android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:fontFeatureSettings="tnum" />
             <TextView android:id="@+id/today_hour_1" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
                 android:fontFamily="@font/manrope_family" android:textFontWeight="600"
-                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+                android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:fontFeatureSettings="tnum" />
             <TextView android:id="@+id/today_hour_2" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
                 android:fontFamily="@font/manrope_family" android:textFontWeight="600"
-                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+                android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:fontFeatureSettings="tnum" />
             <TextView android:id="@+id/today_hour_3" android:layout_width="0dp"
                 android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
                 android:fontFamily="@font/manrope_family" android:textFontWeight="600"
-                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+                android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"

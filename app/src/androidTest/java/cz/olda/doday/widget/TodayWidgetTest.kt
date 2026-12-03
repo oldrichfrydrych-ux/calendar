@@ -1,6 +1,7 @@
 package cz.olda.doday.widget
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -58,9 +59,15 @@ class TodayWidgetTest {
         now,
     )
 
-    private fun inflate(content: TodayContent?): View =
-        todayViews(context, appWidgetId = 7, content = content, today = today, dark = false)
+    private fun inflate(content: TodayContent?, noAccess: Boolean = true): View =
+        todayViews(context, 7, content, today, dark = false, noAccess = noAccess)
             .apply(context, FrameLayout(context))
+
+    private fun allTextViews(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { allTextViews(view.getChildAt(it)) }
+        else -> emptyList()
+    }
 
     private fun text(view: View, id: Int) = view.findViewById<TextView>(id).text.toString()
 
@@ -150,4 +157,32 @@ class TodayWidgetTest {
             bar.contentDescription.toString(),
         )
     }
+    /**
+     * Access granted, but the read failed: that is not his permission's fault.
+     *
+     * The loader answers null for a provider that misbehaves and for an eight-second timeout as
+     * well as for a denied permission, and all three cards used to read null as "no access" â
+     * so a slow sync on a cold boot sent him to a permission screen with nothing to do on it.
+     */
+    @Test fun whenTheReadFailedItDoesNotBlameThePermission() {
+        val view = inflate(null, noAccess = false)
+
+        assertEquals(context.getString(R.string.widget_not_read), text(view, R.id.today_first_empty))
+    }
+
+    /**
+     * Every string on a card, truncatable.
+     *
+     * The launcher's cell does the clipping, not the layout, so a string without `ellipsize` is
+     * cut mid-character at his font size. Part one's gate proved it; this is the plan's own
+     * global constraint, walked over the whole inflated tree rather than trusted.
+     */
+    @Test fun everyWordOnTheCardCanBeTruncated() {
+        allTextViews(inflate(content(event(now.plusHours(1), now.plusHours(2), "Porada")))).forEach {
+            val id = context.resources.getResourceEntryName(it.id)
+            assertTrue("$id has no maxLines", it.maxLines in 1..4)
+            assertNotNull("$id cannot be truncated", it.ellipsize)
+        }
+    }
+
 }

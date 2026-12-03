@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
+import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -155,19 +156,52 @@ class WidgetWakeReceiver : BroadcastReceiver() {
 }
 
 /**
- * The first of these widgets has been placed, or the last taken away.
+ * The widgets that read the calendar, and so the ones the watch and the wake are for.
  *
- * Called from every provider's `onEnabled`/`onDisabled`; the watch and the wake are shared, so
- * the second widget placed finds them already there and the first removed must not take them
- * from the others — which is why [stopWatching] counts what is left.
+ * Not `WIDGET_PROVIDERS`: that list is everything the app redraws when a setting changes, and
+ * it holds Měsíc, which has a loader of its own, and Přidat, which reads nothing at all.
+ * Counting those two would have had Přidat alone hold the calendar watch open for ever.
+ */
+internal val WATCHING_PROVIDERS: List<Class<out AppWidgetProvider>> = listOf(
+    NextWidgetProvider::class.java,
+    TodayWidgetProvider::class.java,
+    GoalsWidgetProvider::class.java,
+)
+
+/**
+ * The first of these widgets has been placed.
+ *
+ * The watch and the wake are shared, so the second widget placed finds them already there.
  */
 internal fun startWatching(context: Context) {
     scheduleCalendarWatch(context)
 }
 
+/**
+ * Make sure the watch is there, called from every render.
+ *
+ * `onEnabled` fires only when the *first* widget of a provider is placed, and the job is not
+ * persisted — that would be a permission — so a reboot or a force-stop drops it and nothing
+ * would ever have asked for it again. Rendering is the one thing that keeps happening, through
+ * the half-hourly `updatePeriodMillis` floor, so rendering is where the watch is made sure of.
+ *
+ * Guarded rather than scheduled blindly: re-scheduling a job with the same id replaces the
+ * pending one, and with it the content changes it has already recorded.
+ */
+internal fun ensureCalendarWatch(context: Context) {
+    if (!calendarWatchScheduled(context)) scheduleCalendarWatch(context)
+}
+
+/**
+ * One of these widgets has been taken away.
+ *
+ * The first removed must not take the watch from the others, so this counts the ones that are
+ * left — and counts only [WATCHING_PROVIDERS], because a Přidat still on the home screen is no
+ * reason to keep reading the calendar.
+ */
 internal fun stopWatching(context: Context) {
     val manager = android.appwidget.AppWidgetManager.getInstance(context)
-    val anyLeft = WIDGET_PROVIDERS.any {
+    val anyLeft = WATCHING_PROVIDERS.any {
         manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty()
     }
     if (anyLeft) return

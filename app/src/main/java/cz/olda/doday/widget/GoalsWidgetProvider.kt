@@ -72,18 +72,23 @@ class GoalsWidgetProvider : AppWidgetProvider() {
                 }
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)
+                val access = hasCalendarAccess(context)
                 withContext(Dispatchers.Main) {
                     for (id in ids) {
                         val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
                         val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
                         val content = data?.let { goalsContent(it, today, rowsThatFit(h)) }
-                        manager.updateAppWidget(id, goalsViews(context, id, content, today, dark))
+                        manager.updateAppWidget(
+                            id,
+                            goalsViews(context, id, content, today, dark, noAccess = !access),
+                        )
                     }
                 }
                 // Rendering is where the events are already in hand, so this is where
                 // the next wake is decided. It also heals the chain after a reboot or a
                 // force-stop: the half-hourly tick renders, and rendering arms the alarm.
                 scheduleWakeAt(context, nextWake(LocalDateTime.now(), data?.events.orEmpty()))
+                ensureCalendarWatch(context)
 
             } finally {
                 finished.finish()
@@ -121,10 +126,13 @@ internal fun rowsThatFit(heightDp: Int): Int =
 /**
  * What the launcher is handed.
  *
- * [content] is null when there is no calendar access — a goal's progress is counted from the
- * calendar, so without it there is nothing to count — and the card then carries the one line
- * asking for it. [today] is passed in rather than read from the clock so the whole card can be
- * inflated and read in a test on a day that is not today.
+ * [content] is null when the day could not be read — a goal's progress is counted from the
+ * calendar, so without it there is nothing to count. Two reasons and two lines: [noAccess]
+ * says whether the permission is the reason, because telling him to grant access he has
+ * already granted would send him to a screen with nothing to do on it.
+ *
+ * [today] is passed in rather than read from the clock so the whole card can be inflated and
+ * read in a test on a day that is not today.
  */
 internal fun goalsViews(
     context: Context,
@@ -132,6 +140,7 @@ internal fun goalsViews(
     content: GoalsContent?,
     today: LocalDate,
     dark: Boolean,
+    noAccess: Boolean,
 ): RemoteViews {
     val palette = WidgetPalette.of(dark)
     val views = RemoteViews(context.packageName, R.layout.widget_goals)
@@ -151,14 +160,18 @@ internal fun goalsViews(
         ),
     )
 
-    val rows = content?.rows.orEmpty()
+    // Capped here and not only by `rowsThatFit`: a widget that throws vanishes off the
+    // wallpaper until the phone is rebooted, and that must not depend on a caller.
+    val rows = content?.rows.orEmpty().take(ROW_IDS.size)
     ROW_IDS.forEachIndexed { slot, id ->
         views.setViewVisibility(id, if (slot < rows.size) View.VISIBLE else View.GONE)
     }
 
     if (content == null) {
         views.setTextViewText(R.id.goals_period, "")
-        return views.alsoOneLine(context.getString(R.string.widget_no_access))
+        return views.alsoOneLine(
+            context.getString(if (noAccess) R.string.widget_no_access else R.string.widget_not_read),
+        )
     }
 
     views.setTextViewText(R.id.goals_period, periodLine(context, content.header, today))

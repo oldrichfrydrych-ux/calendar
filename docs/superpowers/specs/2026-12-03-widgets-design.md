@@ -157,7 +157,9 @@ One widget whose layout follows its size. The next timed event that has not ende
   shown is a monthly one, it reads "prosinec" instead.
 - One row per goal, most behind first (the order `slots(...)` uses): a ring (drawn, 30 dp), the
   title (13/700), and "1 ze 2 týdně" or "0 z 1 měsíčně" (12/600), worded by the Inbox's own
-  `inbox_goal_count_*` strings. Progress comes from
+  `inbox_goal_count_*` strings — which read "1 ze 2 tento týden" and "0 z 1 tento měsíc", so
+  that is what shipped: the two examples above were written before this line and the rule wins.
+  Progress comes from
   `counted(goal, instances, periodOf(goal, today))`, the same as the Inbox.
 - **Ring colour:** `accent` on a `lines` track, as `GoalRow` draws it in the Inbox. The mockup's
   rings in calendar colours were illustrative. A goal has no calendar of its own, and the widget

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Do-day icon direction "ukoly-sibling". Adaptive canvas 108 dp; launchers show the middle 72 dp, keep key shapes inside the 66 dp circle. -->
+  <g id="background"><rect width="108" height="108" fill="#E2502A"/></g>
+  <g id="foreground">
+    <rect x="32" y="32" width="44" height="44" rx="10" fill="#FFFFFF"/>
+    <rect x="38.5" y="40" width="11" height="11" rx="3.2" fill="#E2502A"/>
+    <path d="M41.2 45.6l2.6 2.6 4.6-5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="53.5" y="43.5" width="16" height="4" rx="2" fill="#E2DAD0"/>
+    <rect x="39.5" y="57" width="9" height="9" rx="2.6" fill="none" stroke="#E2502A" stroke-width="2"/>
+    <rect x="53.5" y="59.5" width="12" height="4" rx="2" fill="#E2DAD0"/>
+  </g>
+</svg>

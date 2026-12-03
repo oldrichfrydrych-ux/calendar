@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Do-day icon direction "pill". Adaptive canvas 108 dp; launchers show the middle 72 dp, keep key shapes inside the 66 dp circle. -->
+  <g id="background"><rect width="108" height="108" fill="#EFEDF8"/></g>
+  <g id="foreground">
+    <rect x="12" y="35" width="22" height="38" rx="11" fill="#FFFFFF"/>
+    <rect x="74" y="35" width="22" height="38" rx="11" fill="#FFFFFF"/>
+    <circle cx="25" cy="54" r="3" fill="#C3B8FF"/>
+    <circle cx="83" cy="54" r="3" fill="#C3B8FF"/>
+    <rect x="38" y="29" width="32" height="50" rx="16" fill="#5B3FD1"/>
+    <rect x="48" y="37" width="12" height="3.5" rx="1.75" fill="#FFFFFF" opacity="0.75"/>
+    <circle cx="52" cy="60" r="7" fill="none" stroke="#FFFFFF" stroke-width="4.8"/>
+    <line x1="59" y1="46.5" x2="59" y2="67" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round"/>
+  </g>
+</svg>

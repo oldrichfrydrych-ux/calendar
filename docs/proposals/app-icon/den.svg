@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Do-day icon direction "den". Adaptive canvas 108 dp; launchers show the middle 72 dp, keep key shapes inside the 66 dp circle. -->
+  <g id="background"><rect width="108" height="108" fill="#5B3FD1"/></g>
+  <g id="foreground">
+    <rect x="32" y="33" width="44" height="41" rx="9" fill="#FFFFFF"/>
+    <path d="M41 33h26a9 9 0 0 1 9 9v3H32v-3a9 9 0 0 1 9-9z" fill="#E6DEFF"/>
+    <rect x="42" y="28.5" width="4.5" height="9" rx="2.25" fill="#C3B8FF"/>
+    <rect x="61.5" y="28.5" width="4.5" height="9" rx="2.25" fill="#C3B8FF"/>
+    <rect x="38" y="50" width="26" height="7" rx="3.5" fill="#D5E3FF"/>
+    <line x1="38" y1="62" x2="71" y2="62" stroke="#E2502A" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="38" cy="62" r="3.6" fill="#E2502A"/>
+    <rect x="44" y="66.5" width="20" height="5" rx="2.5" fill="#CDEFD9"/>
+  </g>
+</svg>

@@ -244,6 +244,13 @@
     <string name="widget_today_empty">Zbytek dne je volný</string>
     <string name="widget_today_tomorrow">zítra %1$s</string>
     <string name="widget_today_bar">Den od %1$d do %2$d hodin, %3$s</string>
+    <!-- Cíle: the standing goals and how the week is going. -->
+    <string name="widget_goals_label">Cíle</string>
+    <string name="widget_goals_description">Pravidelné cíle a jak jsi na tom tento týden</string>
+    <string name="widget_goals_title">Pravidelně</string>
+    <string name="widget_goals_week">týden %1$d</string>
+    <string name="widget_goals_empty">Žádné pravidelné cíle</string>
+    <string name="widget_goals_ring">%1$s: %2$d ze %3$d</string>
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

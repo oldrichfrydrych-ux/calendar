@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cíle at 2×2: "Pravidelně" and the stretch on one line, then a ring and a line of words per
+  goal.
+
+  Five rows are written out and the ones that do not fit are hidden, because RemoteViews
+  addresses views by id and five <include>s of one row layout would give all five the same
+  ones — only the first would ever be filled. The rings are bitmaps; every word is a TextView,
+  so his font-size setting still moves them.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/goals_card" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:src="@drawable/widget_card" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="14dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:layout_marginBottom="6dp">
+            <TextView android:id="@+id/goals_title" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="700"
+                android:textSize="15sp" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/goals_period" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="12sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+        </LinearLayout>
+
+        <TextView android:id="@+id/goals_empty" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:visibility="gone" android:fontFamily="@font/manrope_family"
+            android:textFontWeight="600" android:textSize="13sp" android:maxLines="2"
+            android:ellipsize="end" />
+
+        <LinearLayout android:id="@+id/goals_row_0" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="5dp"
+            android:visibility="gone">
+            <ImageView android:id="@+id/goals_ring_0" android:layout_width="30dp"
+                android:layout_height="30dp" android:layout_marginEnd="9dp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/goals_name_0" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/goals_count_0" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="600" android:textSize="12sp" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/goals_row_1" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="5dp"
+            android:visibility="gone">
+            <ImageView android:id="@+id/goals_ring_1" android:layout_width="30dp"
+                android:layout_height="30dp" android:layout_marginEnd="9dp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/goals_name_1" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/goals_count_1" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="600" android:textSize="12sp" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/goals_row_2" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="5dp"
+            android:visibility="gone">
+            <ImageView android:id="@+id/goals_ring_2" android:layout_width="30dp"
+                android:layout_height="30dp" android:layout_marginEnd="9dp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/goals_name_2" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/goals_count_2" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="600" android:textSize="12sp" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/goals_row_3" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="5dp"
+            android:visibility="gone">
+            <ImageView android:id="@+id/goals_ring_3" android:layout_width="30dp"
+                android:layout_height="30dp" android:layout_marginEnd="9dp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/goals_name_3" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/goals_count_3" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="600" android:textSize="12sp" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/goals_row_4" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="5dp"
+            android:visibility="gone">
+            <ImageView android:id="@+id/goals_ring_4" android:layout_width="30dp"
+                android:layout_height="30dp" android:layout_marginEnd="9dp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/goals_name_4" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/goals_count_4" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="600" android:textSize="12sp" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

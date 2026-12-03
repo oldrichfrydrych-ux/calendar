@@ -138,6 +138,15 @@ private val BarInset = 16.dp
 /** The tick a snapped step makes: the one Compose has everywhere, not a vibration of our own. */
 private val Tick = Feel.Tick.type()
 
+/** The day changed: an event saved, moved, stretched, or a suggestion taken. */
+private val Done = Feel.Done.type()
+
+/** It left his day. */
+private val Gone = Feel.Gone.type()
+
+/** He took it back. */
+private val Undone = Feel.Undone.type()
+
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight
 
@@ -224,6 +233,10 @@ fun DoDayApp(
         if (editorOpen) calendars = runCatching { store.calendars() }.getOrDefault(calendars)
     }
 
+    // Every feeling the app has goes through one hand, declared before the first thing that
+    // asks for one: a delete happens well above the drag that ticks.
+    val haptics = LocalHapticFeedback.current
+
     // Deleting: held for five seconds so Undo has something to undo, with the event hidden
     // from every screen in the meantime. `deleting` is a series waiting to be asked about.
     val heldDelete = remember { HeldDelete() }
@@ -242,6 +255,10 @@ fun DoDayApp(
 
     fun startDelete(request: DeleteRequest) {
         deleting = null
+        // On the tap, not when the five-second window runs out: the event is hidden everywhere
+        // and the screen pops back now, so now is when it has left his day. The window is the
+        // provider's problem, and an unexplained buzz five seconds later would be noise.
+        haptics.performHapticFeedback(Gone)
         undoable = Undoable.Deleted
         // A second delete takes the Undo bar, so the first one can no longer be taken back —
         // which means writing it now rather than leaving its wait to find itself superseded and
@@ -286,7 +303,6 @@ fun DoDayApp(
     var ticked by remember { mutableStateOf<LocalDateTime?>(null) }
     // Whether the finger ever moved after picking the + up.
     var carried by remember { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
     val dropTarget = remember { DropTarget() }
 
     // What has been captured without a calendar, and the one being opened back into the sheet.
@@ -336,7 +352,7 @@ fun DoDayApp(
             val scope = editScope ?: EditScope.ALL
             runCatching {
                 writer.save(here.copy(start = start, end = end), scope, instance.beginMillis)
-            }
+            }.onSuccess { haptics.performHapticFeedback(Done) }
             undoable = if (editScope == null) {
                 Undoable.Moved(here, instance.beginMillis)
             } else {
@@ -354,7 +370,7 @@ fun DoDayApp(
             val moved = series.onOccurrence(request.instance.start).copy(end = request.end)
             runCatching {
                 writer.save(moved, editScope, request.instance.beginMillis)
-            }
+            }.onSuccess { haptics.performHapticFeedback(Done) }
         }
     }
 
@@ -560,6 +576,7 @@ fun DoDayApp(
             // A Někdy item has been given its time and leaves the store; a goal comes round
             // again, so it stays and the new event simply counts towards it.
             item?.let { inbox.remove(it.id) }
+            haptics.performHapticFeedback(Done)
             undoable = Undoable.Planned(id, item, goalId)
         }
     }
@@ -1136,6 +1153,7 @@ fun DoDayApp(
             occurrenceStart = editing?.beginMillis,
             onCapture = { item -> inbox.add(item) },
             onSaved = {
+                haptics.performHapticFeedback(Done)
                 capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
             },
             defaultReminderMinutes = stored?.defaultReminderMinutes ?: NO_REMINDER,
@@ -1203,6 +1221,7 @@ fun DoDayApp(
                     },
                 ),
                 onUndo = {
+                    haptics.performHapticFeedback(Undone)
                     undoable = null
                     when (undo) {
                         is Undoable.Planned -> {

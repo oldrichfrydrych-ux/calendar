@@ -160,7 +160,7 @@ The spec's own boundaries, each as its own test:
 @Test fun oneMinuteIsStillSoon()                       // 1 -> "za 1 min"
 @Test fun anEventUnderWayReadsTeď()                    // 0 and -5 min -> "teď"
 @Test fun czechPluralsFollowTheCount()                 // 1/2/5 min, through czechCount
-@Test@Test fun withNothingInSevenDaysThereIsAnEmptyMarker()  // title and startLabel null, emptyLabel set
+@Test fun withNothingInSevenDaysThereIsAnEmptyMarker()  // title and startLabel null, emptyLabel set
 @Test fun anEventOnTheEighthDayIsStillNothing()         // the seven-day horizon is a horizon
 @Test fun theEventAfterItIsNamed()                     // afterLabel
 @Test fun withOnlyOneEventThereIsNoPotom()

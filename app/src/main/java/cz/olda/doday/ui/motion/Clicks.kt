@@ -20,3 +20,25 @@ object NoClicks : Clicks {
  * is the one place that turns the sound on, and `ClickSoundTest` pins that it does.
  */
 val LocalClicks = staticCompositionLocalOf<Clicks> { NoClicks }
+
+/**
+ * A [Clicks] that plays only while the phone's touch sounds are on.
+ *
+ * `USAGE_ASSISTANCE_SONIFICATION` already buys the right volume stream — silent, vibrate, Do
+ * Not Disturb and the system volume all govern a sound played with it. What it does not buy is
+ * Android's own "Zvuky při dotyku" switch: that writes `SOUND_EFFECTS_ENABLED`, which only
+ * `AudioManager.playSoundEffect` and `View.playSoundEffect` consult. Nothing that plays a
+ * sample of its own reads it, so Do-day honours it here instead — which is what lets the app
+ * keep its promise of having no switch of its own to get out of step with his.
+ *
+ * [on] is asked at every tick rather than once, because he can turn the switch off while a
+ * finger is still on the grid.
+ */
+internal class WhenTouchSoundsOn(
+    private val on: () -> Boolean,
+    private val inner: Clicks,
+) : Clicks {
+    override fun tick() {
+        if (on()) inner.tick()
+    }
+}

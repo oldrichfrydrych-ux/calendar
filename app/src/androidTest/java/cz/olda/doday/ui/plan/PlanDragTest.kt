@@ -24,6 +24,7 @@ import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.FakeEventWriter
 import cz.olda.doday.data.CalendarSettings
 import cz.olda.doday.data.FakeInbox
+import cz.olda.doday.ui.motion.Feel
 import cz.olda.doday.data.FakeSettings
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.calendar.CalendarStore
@@ -60,11 +61,17 @@ class PlanDragTest {
     private val today: LocalDate = LocalDate.now()
     private val tomorrow: LocalDate = today.plusDays(1)
 
-    /** Counts what the gesture asks the phone for, and does nothing to it. */
+    /**
+     * Counts the ticks the gesture asks for, and does nothing to the phone.
+     *
+     * The ticks and not every feeling: a drop that lands writes the event, and a write asks for
+     * `Feel.Done` as well. Counting the total made "one tick per quarter-hour" depend on whether
+     * the gesture ended in a write, which is a different question.
+     */
     private class Ticks : HapticFeedback {
         var count = 0
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-            count++
+            if (hapticFeedbackType == Feel.Tick.type()) count++
         }
     }
 

@@ -42,7 +42,7 @@ the day actually changes: an event is coming, something was planned, saved or de
 | `ulozeno.ogg` | Uloženo | an event saved from the editor, or moved or stretched on the grid | 0.35 s | −15 dBFS | `Confirm` |
 | `smazano.ogg` | Smazáno | the delete he tapped, when the event leaves his day (falling, muffled) | 0.5 s | −16 dBFS | `Reject` |
 | `zpet.ogg` | Zpět | Undo tapped in the snackbar (a short glide up) | 0.4 s | −15 dBFS | `ToggleOff` |
-| `tik.ogg` | Tik | each 15-minute step while dragging. **Proposed: vibration only**, the sound off | 0.05 s | −24 dBFS | `SegmentTick` (today `TextHandleMove`) |
+| `tik.ogg` | Tik | each 15-minute step while dragging. **Built: the vibration and the click.** A *lift* gets the vibration alone, since a lift is not a step | 0.05 s | −24 dBFS | `SegmentTick` |
 
 No sound for switching tabs, scrolling, opening sheets or anything else that changes nothing.
 
@@ -75,8 +75,11 @@ No sound for switching tabs, scrolling, opening sheets or anything else that cha
 - `sounds/synth.py` writes all seven as 48 kHz WAV (`python3 synth.py <folder>`). The OGGs here
   were encoded from them with `ffmpeg -c:a libvorbis -q:a 5`. Change the script, not the files.
 
-## Open questions for Olda
+## Answered, 3 December
 
-- [ ] **A switch in Nastavení?** Either "Zvuky v aplikaci" (default on), or Do-day follows only
-  the phone's own "Zvuky při dotyku" setting.
-- [ ] **The drag tick:** vibration only (proposed), or a very quiet click as well?
+- [x] **A switch in Nastavení?** No switch. Do-day follows the phone: the click is played with
+  `USAGE_ASSISTANCE_SONIFICATION`, so silent, vibrate, Do Not Disturb and the system volume
+  already govern it -- and because that usage does *not* reach the "Zvuky při dotyku" switch
+  (only `playSoundEffect` consults `SOUND_EFFECTS_ENABLED`), the app reads and watches that
+  setting itself. So his one switch really is the only one.
+- [x] **The drag tick:** the quiet click as well as the vibration. "Ano, přidej cvaknutí."

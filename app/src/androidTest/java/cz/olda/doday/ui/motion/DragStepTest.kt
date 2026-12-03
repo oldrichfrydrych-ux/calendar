@@ -21,6 +21,7 @@ import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.DeviceCalendar
+import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
 import cz.olda.doday.data.FakeEventWriter
@@ -41,14 +42,18 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * The click beside the tick: one per snapped step, and never one without the other.
+ * One snapped step of a drag, felt and heard: never one without the other, never two for one.
  *
  * The proposal's first rule is that haptics lead and sound adds, so the two are counted together
- * here rather than apart: a click with no tick would be a sound where the finger felt nothing,
- * and a tick with no click on a phone that is not on silent would be half the step.
+ * rather than apart: a click with no tick would be a sound where the finger felt nothing, and a
+ * tick with no click on a phone that is not on silent would be half the step.
+ *
+ * This replaced `ui/day/HapticsTest`, which drove the same two gestures through the same fixture
+ * and counted every feeling rather than the ticks -- so a fixture that let a drop write would
+ * have broken it with no change to the app.
  */
 @RunWith(AndroidJUnit4::class)
-class ClickGestureTest {
+class DragStepTest {
 
     @get:Rule
     val rule = createComposeRule()
@@ -64,10 +69,17 @@ class ClickGestureTest {
         }
     }
 
+    /**
+     * Counts the ticks only.
+     *
+     * Not the total: a drag that ends in a write also asks for `Feel.Done`, and comparing a
+     * total against the clicks would then pass or fail on whether the fixture happened to let
+     * the write through -- a test that breaks when somebody tidies the fake.
+     */
     private class Felt : HapticFeedback {
-        var count = 0
+        var ticks = 0
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-            count++
+            if (hapticFeedbackType == Feel.Tick.type()) ticks++
         }
     }
 
@@ -86,6 +98,15 @@ class ClickGestureTest {
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
     )
 
+    /** The real draft behind `porada`, so a resize actually reaches the writer. */
+    private val poradaDraft = EventDraft(
+        eventId = 1,
+        calendarId = 2,
+        title = "Porada",
+        start = porada.start,
+        end = porada.end,
+    )
+
     private lateinit var heard: Heard
     private lateinit var felt: Felt
 
@@ -101,7 +122,7 @@ class ClickGestureTest {
                     DoDayApp(
                         permission = CalendarPermissionState(granted = true, request = {}),
                         store = CalendarStore(FakeEventSource(listOf(porada), listOf(mine))),
-                        writer = FakeEventWriter(),
+                        writer = FakeEventWriter(drafts = mapOf(1L to poradaDraft)),
                         choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
                     )
                 }
@@ -127,7 +148,7 @@ class ClickGestureTest {
         return Offset(((b.left + b.right) / 2).value, ((b.top + b.bottom) / 2).value)
     }
 
-    @Test fun aDragAcrossThreeQuarterHoursClicksThreeTimes() {
+    @Test fun aDragAcrossThreeQuarterHoursStepsThreeTimes() {
         den()
         val from = plusCentre()
         val to = onTheGrid()
@@ -148,12 +169,13 @@ class ClickGestureTest {
         }
         rule.waitForIdle()
 
-        assertTrue("landing on the grid made no sound", landed >= 1)
-        assertEquals(landed + 3, heard.count)
+        assertTrue("landing on the grid said nothing", landed >= 1)
+        assertEquals("the clicks", landed + 3, heard.count)
+        assertEquals("the ticks", felt.ticks, heard.count)
     }
 
     /** Review Focus 2: inside one quarter-hour there is nothing to say, so nothing is said. */
-    @Test fun movingInsideOneQuarterHourIsSilent() {
+    @Test fun movingInsideOneQuarterHourSaysNothing() {
         den()
         val from = plusCentre()
         val to = onTheGrid()
@@ -173,7 +195,8 @@ class ClickGestureTest {
         }
         rule.waitForIdle()
 
-        assertEquals(landed, heard.count)
+        assertEquals("the clicks", landed, heard.count)
+        assertEquals("the ticks", felt.ticks, heard.count)
     }
 
     /** Haptics lead, sound adds: neither of them ever steps without the other. */
@@ -193,7 +216,7 @@ class ClickGestureTest {
         rule.waitForIdle()
 
         assertTrue("the drag said nothing at all", heard.count >= 1)
-        assertEquals(felt.count, heard.count)
+        assertEquals(felt.ticks, heard.count)
     }
 
     /** The resize is the other tick, and it has the other half too. */
@@ -211,6 +234,6 @@ class ClickGestureTest {
         rule.waitForIdle()
 
         assertTrue("the resize made no sound: ${heard.count}", heard.count >= 2)
-        assertEquals(felt.count, heard.count)
+        assertEquals(felt.ticks, heard.count)
     }
 }

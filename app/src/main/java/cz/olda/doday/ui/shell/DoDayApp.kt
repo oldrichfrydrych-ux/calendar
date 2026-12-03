@@ -120,6 +120,7 @@ import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.calendar.rememberCalendarStore
 import cz.olda.doday.ui.motion.LocalClicks
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.motion.feel
 import cz.olda.doday.ui.motion.step
 import androidx.activity.compose.BackHandler
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
@@ -136,15 +137,6 @@ import cz.olda.doday.ui.month.MonthScreen
 import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
-
-/** The day changed: an event saved, moved, stretched, or a suggestion taken. */
-private val Done = Feel.Done.type()
-
-/** It left his day. */
-private val Gone = Feel.Gone.type()
-
-/** He took it back. */
-private val Undone = Feel.Undone.type()
 
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight
@@ -258,7 +250,7 @@ fun DoDayApp(
         // On the tap, not when the five-second window runs out: the event is hidden everywhere
         // and the screen pops back now, so now is when it has left his day. The window is the
         // provider's problem, and an unexplained buzz five seconds later would be noise.
-        haptics.performHapticFeedback(Gone)
+        haptics.feel(Feel.Gone)
         undoable = Undoable.Deleted
         // A second delete takes the Undo bar, so the first one can no longer be taken back —
         // which means writing it now rather than leaving its wait to find itself superseded and
@@ -352,7 +344,7 @@ fun DoDayApp(
             val scope = editScope ?: EditScope.ALL
             runCatching {
                 writer.save(here.copy(start = start, end = end), scope, instance.beginMillis)
-            }.onSuccess { haptics.performHapticFeedback(Done) }
+            }.onSuccess { haptics.feel(Feel.Done) }
             undoable = if (editScope == null) {
                 Undoable.Moved(here, instance.beginMillis)
             } else {
@@ -370,7 +362,7 @@ fun DoDayApp(
             val moved = series.onOccurrence(request.instance.start).copy(end = request.end)
             runCatching {
                 writer.save(moved, editScope, request.instance.beginMillis)
-            }.onSuccess { haptics.performHapticFeedback(Done) }
+            }.onSuccess { haptics.feel(Feel.Done) }
         }
     }
 
@@ -576,7 +568,7 @@ fun DoDayApp(
             // A Někdy item has been given its time and leaves the store; a goal comes round
             // again, so it stays and the new event simply counts towards it.
             item?.let { inbox.remove(it.id) }
-            haptics.performHapticFeedback(Done)
+            haptics.feel(Feel.Done)
             undoable = Undoable.Planned(id, item, goalId)
         }
     }
@@ -897,8 +889,9 @@ fun DoDayApp(
                             carriedMoved = false
                             carriedTick = dropTarget.drop(centre)?.at
                             // The lift is felt as well as seen, which the Motion table has
-                            // asked for since it was written.
-                            step(haptics, clicks)
+                            // asked for since it was written -- but felt only. The sound
+                            // belongs to a step, and a lift is not one.
+                            haptics.feel(Feel.Tick)
                         },
                         onCarryMove = { moved ->
                             if (carriedAt == null) return@PlanScreen
@@ -1153,7 +1146,7 @@ fun DoDayApp(
             occurrenceStart = editing?.beginMillis,
             onCapture = { item -> inbox.add(item) },
             onSaved = {
-                haptics.performHapticFeedback(Done)
+                haptics.feel(Feel.Done)
                 capturedItem?.let { item -> deleteScope.launch { inbox.remove(item.id) } }
             },
             defaultReminderMinutes = stored?.defaultReminderMinutes ?: NO_REMINDER,
@@ -1221,7 +1214,7 @@ fun DoDayApp(
                     },
                 ),
                 onUndo = {
-                    haptics.performHapticFeedback(Undone)
+                    haptics.feel(Feel.Undone)
                     undoable = null
                     when (undo) {
                         is Undoable.Planned -> {

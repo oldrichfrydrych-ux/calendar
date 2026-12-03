@@ -490,7 +490,18 @@ class CalendarRepository(private val context: Context) : EventSource, EventWrite
         val id = if (d.eventId == null) {
             ContentUris.parseId(resolver.insert(Events.CONTENT_URI, v)!!)
         } else {
-            resolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, d.eventId), v, null, null)
+            // Ask first whether the event is still there. A sync can take it while the sheet is
+            // open or a finger is still on a capsule, and neither answer from the provider
+            // reads as a failure on its own: a hard-removed row changes nothing and reports a
+            // count of zero, while the ordinary delete only sets DELETED, so the update still
+            // reports one. Both are a save that did nothing — and Do-day now says a save
+            // happened in his fingers, so a silent no-op here became a lie he can feel.
+            val uri = ContentUris.withAppendedId(Events.CONTENT_URI, d.eventId)
+            val here = resolver.query(uri, arrayOf(Events.DELETED), null, null, null)?.use {
+                it.moveToFirst() && it.getInt(0) == 0
+            } ?: false
+            check(here) { "the event is no longer in the calendar" }
+            check(resolver.update(uri, v, null, null) > 0) { "the event could not be changed" }
             d.eventId
         }
         writeReminder(id, d.reminderMinutes)

@@ -54,3 +54,12 @@ internal fun step(haptics: HapticFeedback, clicks: Clicks) {
     haptics.performHapticFeedback(Feel.Tick.type())
     clicks.tick()
 }
+
+/**
+ * Ask the phone for one feeling.
+ *
+ * The one way a screen reaches the hand. Without it every caller writes
+ * `performHapticFeedback(SomeType)` and the app drifts back to naming Compose's constants in
+ * nine places, which is what [Feel] was made to stop.
+ */
+internal fun HapticFeedback.feel(feel: Feel) = performHapticFeedback(feel.type())

@@ -146,12 +146,17 @@ Haptics lead, sound adds: without the sound the vibration alone still tells the 
 
 | Feeling | When | Compose |
 | --- | --- | --- |
-| Tick | each fifteen-minute step of a drag: the + carried onto the grid, a Plán chip, an event moved, an event stretched | `SegmentTick` |
+| Tick | each fifteen-minute step of a drag: the + carried onto the grid, a Plán chip, an event moved, an event stretched. Also the Plán chip's lift — but a lift gets the vibration alone, because the sound belongs to a step | `SegmentTick` |
 | Done | an event saved, moved or stretched; a suggestion taken; a goal slot or an Inbox item given its hour | `Confirm` |
 | Undone | Undo, tapped in the bar | `ToggleOff` |
 | Gone | the delete he tapped: the event is hidden everywhere and the screen pops back, so that is the moment, not the end of the five-second window | `Reject` |
 
-One sound, `res/raw/tik.ogg`, played beside Tick and nowhere else. It goes through a `SoundPool` built with `USAGE_ASSISTANCE_SONIFICATION`, which is the whole of respecting the phone: Android's own touch-sounds setting and its volume govern it, and silent and Do Not Disturb already do. So Do-day has no switch of its own in Nastavení to get out of step with his. `Clicks` is the interface; the `SoundPool` lives behind it in `ui/motion/AndroidClicks.kt`, and the tree is silent unless `ProvideClicks` turned it on, which only the running app does.
+One sound, `res/raw/tik.ogg`, played beside a Tick that is a step and nowhere else. Respecting the phone takes two things, not one, and only the first comes free:
+
+- The `SoundPool` is built with `USAGE_ASSISTANCE_SONIFICATION`, which puts the click on the system stream. Silent, vibrate, Do Not Disturb and the system volume all govern it from there.
+- That usage does **not** reach Android's "Zvuky při dotyku" switch. That switch writes `SOUND_EFFECTS_ENABLED`, which only `AudioManager.playSoundEffect` and `View.playSoundEffect` consult — no `SoundPool`, `AudioTrack` or `MediaPlayer` reads it. So Do-day reads it itself, through `WhenTouchSoundsOn` in front of the player, and watches it with a `ContentObserver` rather than asking Android inside the gesture.
+
+Together those are why Do-day needs no switch of its own in Nastavení: his one setting really does govern it. `Clicks` is the interface; the `SoundPool` lives behind it in `ui/motion/AndroidClicks.kt`, and the tree is silent unless `ProvideClicks` turned it on, which only the running app does.
 
 The other six sounds in `docs/proposals/2026-12-03-sound-profile.md` are not built, and neither are the two reminder vibrations: both reminder entries need new notification channels, and a new channel silently loses whatever Olda set for the old one. That is his decision, not something to slip in beside a haptic.
 
@@ -598,7 +603,7 @@ Three things were found on the way, none of them on the list:
 
 - [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **Přidat is built**; the shared pieces behind the other four — `ghostsFor`, the palette's new roles, the two new ways into the app — are built too. The four remaining widgets and the refresh plumbing are part two, which waits on one question: whether a launcher renders Manrope in a widget. The throwaway Gate widget on Olda's phone asks it.
 - [x] App icon: **direction 4 "Vybraný den"**, chosen by Olda on 3 December and built the same day. See `proposals/2026-12-03-app-icon.md` for the three that were not chosen and for the one way the built icon differs from the proposal (the monochrome layer).
-- [ ] Sound profile: proposed in `proposals/2026-12-03-sound-profile.md`, with two questions for Olda (a switch in Nastavení, and whether the drag tick makes a sound).
+- [x] Sound profile: the haptic half and the drag click are built (`proposals/2026-12-03-sound-profile.md`, and Motion -> Feel above). The other six sounds and the two reminder vibrations wait on Olda, because both reminder entries need new notification channels and a new channel loses his per-channel settings.
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.
 - [ ] Whether the task app gets a button back into Do-day. The door is one-way for now; the other side is its own repository and its own change.

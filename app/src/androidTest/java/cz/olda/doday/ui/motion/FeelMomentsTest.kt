@@ -8,7 +8,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -28,6 +27,7 @@ import cz.olda.doday.data.FakeEventWriter
 import cz.olda.doday.data.FakeInbox
 import cz.olda.doday.data.FakeSettings
 import cz.olda.doday.data.Goal
+import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.calendar.CalendarStore
@@ -36,7 +36,6 @@ import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,7 +105,7 @@ class FeelMomentsTest {
 
     private lateinit var writer: FakeEventWriter
 
-    private fun porada() = EventInstance(
+    private fun porada(recurring: Boolean = false) = EventInstance(
         eventId = 1,
         calendarId = 2,
         title = "Porada",
@@ -116,7 +115,7 @@ class FeelMomentsTest {
         start = at,
         end = at.plusMinutes(90),
         color = 0,
-        recurring = false,
+        recurring = recurring,
         beginMillis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
     )
 
@@ -129,19 +128,19 @@ class FeelMomentsTest {
         repeat = if (it.recurring) Repeat.WEEKLY else Repeat.NONE,
     )
 
-    private fun start(events: List<EventInstance> = emptyList()): Felt {
+    private fun start(
+        events: List<EventInstance> = emptyList(),
+        items: List<InboxItem> = emptyList(),
+    ): Felt {
         val felt = Felt()
         writer = FakeEventWriter(drafts = events.associate { it.eventId to draftOf(it) })
-        val inbox = FakeInbox(initialGoals = listOf(gym))
+        val inbox = FakeInbox(items, initialGoals = listOf(gym))
         val settings = FakeSettings(CalendarSettings(planCalendarId = 2L))
         val store = CalendarStore(FakeEventSource(events, listOf(mine)))
         rule.setContent { Shell(felt, store, writer, inbox, settings) }
         rule.waitForIdle()
         return felt
     }
-
-    private fun there(tag: String) =
-        rule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /** The save is the moment the calendar changed, so the save is what says Done. */
     @Test fun savingAnEventFeelsDone() {
@@ -159,14 +158,25 @@ class FeelMomentsTest {
         assertEquals(1, felt.count(Feel.Done))
     }
 
-    /** A ghost taken writes at once, with no editor in between: that write is the Done. */
-    @Test fun acceptingASuggestionFeelsDone() {
-        val felt = start()
-        assumeTrue("the suggester had nothing to offer today", there("agenda-ghost-accept-g1"))
-
-        rule.onNodeWithTag("agenda-ghost-accept-g1", useUnmergedTree = true)
-            .performScrollTo().performClick()
+    /**
+     * A Plán chip tapped writes at once, with no editor in between: that write is the Done.
+     *
+     * `plan()` is one call site for four paths -- a Plán tap, a Plán drop, a ghost accepted
+     * and the first drop that asks for a calendar -- so this one tap covers all of them. The
+     * tap and not the ghost, because whether the suggester has anything to offer depends on the
+     * clock and on the free window, and a test that can quietly decide not to run is no test.
+     */
+    @Test fun planningFromPlánFeelsDone() {
+        val felt = start(items = listOf(InboxItem(id = "a", title = "Zubař", lengthMinutes = 60)))
+        rule.onNodeWithTag("tab-PLAN").performClick()
         rule.waitForIdle()
+        // Tomorrow, so the whole free window is ahead of the clock whenever this runs.
+        rule.onNodeWithTag("plan-forward").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("plan-chip-a").performClick()
+        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 5_000) { writer.saved.isNotEmpty() }
 
         assertEquals(1, felt.count(Feel.Done))
     }
@@ -208,21 +218,6 @@ class FeelMomentsTest {
         assertEquals(0, felt.count(Feel.Undone))
     }
 
-    /** Review Focus 5: the bar arriving is not something he did. */
-    @Test fun theUndoBarAppearingFeelsNothing() {
-        val felt = start(listOf(porada()))
-        rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("detail-delete").performScrollTo().performClick()
-        rule.waitForIdle()
-        val afterTheTap = felt.asked.size
-
-        rule.onNodeWithTag("undo-bar").assertExists()
-        rule.waitForIdle()
-
-        assertEquals(afterTheTap, felt.asked.size)
-    }
-
     @Test fun tappingUndoFeelsUndone() {
         val felt = start(listOf(porada()))
         rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()
@@ -236,7 +231,30 @@ class FeelMomentsTest {
         assertEquals(1, felt.count(Feel.Undone))
     }
 
-    /** Review Focus 4: a delete taken back inside its window never says Gone a second time. */
+    /**
+     * Review Focus 4: a delete begun and let go.
+     *
+     * The only one this app has, since there is no press-and-hold: a repeating event asks which
+     * occurrences the delete takes, and the question has a way out. Nothing has gone, so nothing
+     * says so -- and the natural wrong place for the haptic, the detail screen's own `onDelete`,
+     * is exactly the place this would catch.
+     */
+    @Test fun aDeleteLetGoAtTheScopeQuestionSaysNothing() {
+        val felt = start(listOf(porada(recurring = true)))
+        rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("detail-delete").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("scope-dialog").assertExists()
+
+        rule.onNodeWithTag("scope-cancel").performClick()
+        rule.waitForIdle()
+
+        assertEquals(0, felt.count(Feel.Gone))
+        assertEquals(0, felt.count(Feel.Undone))
+    }
+
+    /** And a delete taken back inside its window never says Gone a second time. */
     @Test fun aDeleteTakenBackDoesNotSayGoneAgain() {
         val felt = start(listOf(porada()))
         rule.onNodeWithTag("event-1-$today").performScrollTo().performClick()

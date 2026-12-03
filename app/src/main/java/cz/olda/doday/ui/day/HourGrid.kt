@@ -256,11 +256,11 @@ fun HourGrid(
                                             // Vertical only: changing the day belongs to a
                                             // screen that shows more than one.
                                             movedTo += delta.y / hourPx * 60f
-                                            val step = snappedMove(placed, movedTo)
-                                            if (step != movedTick) {
+                                            val snapped = snappedMove(placed, movedTo)
+                                            if (snapped != movedTick) {
                                                 step(haptics, clicks)
                                             }
-                                            movedTick = step
+                                            movedTick = snapped
                                         },
                                     )
                                 },
@@ -331,10 +331,11 @@ fun HourGrid(
                                                 // A tick per quarter hour, which the Motion
                                                 // table has promised since Phase 2 and which
                                                 // this drag has never actually done.
-                                                val step = resizedEnd(placed.startMinute, minutes.roundToInt())
-                                                if (step != ticked) {
+                                                val snapped =
+                                                    resizedEnd(placed.startMinute, minutes.roundToInt())
+                                                if (snapped != ticked) {
                                                     step(haptics, clicks)
-                                                    ticked = step
+                                                    ticked = snapped
                                                 }
                                             },
                                             onDragEnd = {

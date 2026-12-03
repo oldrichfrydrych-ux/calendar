@@ -1,8 +1,13 @@
 package cz.olda.doday.ui.motion
 
+import android.content.ContentResolver
 import android.content.Context
+import android.database.ContentObserver
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -40,9 +45,12 @@ internal class AndroidClicks(context: Context) : Clicks {
         .build()
 
     /** False until the pool reports the sample decoded: playing before that makes no sound. */
+    @Volatile
     var ready = false
         private set
 
+    
+    @Volatile
     private var released = false
 
     private val sound: Int
@@ -70,7 +78,49 @@ internal class AndroidClicks(context: Context) : Clicks {
 @Composable
 fun ProvideClicks(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val clicks = remember(context) { AndroidClicks(context) }
-    DisposableEffect(clicks) { onDispose { clicks.release() } }
+    val pool = remember(context) { AndroidClicks(context) }
+    val touch = remember(context) { TouchSounds(context.contentResolver) }
+    val clicks = remember(pool, touch) { WhenTouchSoundsOn({ touch.on }, pool) }
+    DisposableEffect(pool, touch) {
+        onDispose {
+            pool.release()
+            touch.stop()
+        }
+    }
     CompositionLocalProvider(LocalClicks provides clicks, content = content)
+}
+
+/**
+ * The phone's "Zvuky při dotyku", watched rather than read in the gesture.
+ *
+ * `Settings.System.getInt` is a binder call, and a drag asks about the sound every fifteen
+ * minutes of grid it crosses. So the answer is read once and kept current by an observer, and
+ * [on] is a field rather than a call to Android.
+ */
+internal class TouchSounds(private val resolver: ContentResolver) {
+
+    @Volatile
+    var on: Boolean = read()
+        private set
+
+    private val watching = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            on = read()
+        }
+    }
+
+    init {
+        resolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.SOUND_EFFECTS_ENABLED),
+            false,
+            watching,
+        )
+    }
+
+    /** Harmless twice, as `release` is: a composition can leave more than once. */
+    fun stop() = resolver.unregisterContentObserver(watching)
+
+    /** On unless he has turned it off: a phone that has never been asked makes touch sounds. */
+    private fun read(): Boolean =
+        Settings.System.getInt(resolver, Settings.System.SOUND_EFFECTS_ENABLED, 1) != 0
 }

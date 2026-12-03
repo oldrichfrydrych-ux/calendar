@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.motion
 
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -34,5 +35,19 @@ class FeelTest {
         val types = Feel.entries.map { it.type() }
 
         assertEquals("two feelings answer the same type", types.size, types.distinct().size)
+    }
+
+    /** The one way a screen reaches the hand: `feel` asks for exactly the mapped type. */
+    @Test fun feelAsksForTheTypeTheFeelingMapsTo() {
+        val asked = mutableListOf<HapticFeedbackType>()
+        val hand = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                asked += hapticFeedbackType
+            }
+        }
+
+        for (feel in Feel.entries) hand.feel(feel)
+
+        assertEquals(Feel.entries.map { it.type() }, asked)
     }
 }

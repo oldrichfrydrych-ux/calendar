@@ -21,10 +21,13 @@ import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.notify.ReminderEvent
 import cz.olda.doday.notify.reminderEvent
 import cz.olda.doday.ui.calendar.rememberSettings
+import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.DoDayTheme
 import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.theme.darkTheme
+import cz.olda.doday.widget.opensEditor
+import cz.olda.doday.widget.opensTab
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -38,10 +41,16 @@ class MainActivity : ComponentActivity() {
      */
     private var openEvent by mutableStateOf<ReminderEvent?>(null)
 
+    /** The same, for the two things a widget can ask for. */
+    private var openEditor by mutableStateOf(false)
+    private var openTab by mutableStateOf<Destination?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         openEvent = intent?.reminderEvent()
+        openEditor = intent?.opensEditor() == true
+        openTab = intent?.opensTab()
         // The two preferences read before the first frame rather than after it. Everything else
         // can arrive a moment late and only fills a screen in; these are the whole screen, and
         // waiting for the flow would open Do-day light and then turn it dark in front of him —
@@ -79,6 +88,10 @@ class MainActivity : ComponentActivity() {
                     // Cleared once the shell has navigated, so coming back from the detail
                     // does not reopen it, and a rotation does not either.
                     onEventOpened = { openEvent = null },
+                    openEditor = openEditor,
+                    onEditorOpened = { openEditor = false },
+                    openTab = openTab,
+                    onTabOpened = { openTab = null },
                 )
             }
         }
@@ -88,5 +101,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         openEvent = intent.reminderEvent()
+        openEditor = intent.opensEditor()
+        openTab = intent.opensTab()
     }
 }

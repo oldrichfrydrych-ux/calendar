@@ -167,6 +167,17 @@ fun DoDayApp(
     inbox: InboxSource = rememberInbox(),
     openEvent: ReminderEvent? = null,
     onEventOpened: () -> Unit = {},
+    /**
+     * A widget asked for the editor, with the quick-add line focused.
+     *
+     * Cleared by [onEditorOpened] once the shell has opened it, the same way [openEvent] is, so
+     * coming back from the editor does not reopen it and neither does a rotation.
+     */
+    openEditor: Boolean = false,
+    onEditorOpened: () -> Unit = {},
+    /** A widget asked for one of the tabs. Cleared by [onTabOpened] for the same reason. */
+    openTab: Destination? = null,
+    onTabOpened: () -> Unit = {},
 ) {
     val colors = LocalDoDayColors.current
 
@@ -402,6 +413,29 @@ fun DoDayApp(
             popUpTo(Destination.start.route)
         }
         onEventOpened()
+    }
+
+    // A widget asked for the editor. Gated on permission for the same reason the reminder is:
+    // without calendar access the shell shows the permission screen, and an editor floating
+    // over it would be a sheet he cannot save from. The flag survives until access is granted,
+    // and the effect runs again then.
+    LaunchedEffect(openEditor, permission.granted) {
+        if (!openEditor || !permission.granted) return@LaunchedEffect
+        settingsOpen = false
+        editorOpen = true
+        onEditorOpened()
+    }
+
+    // A widget asked for a tab.
+    LaunchedEffect(openTab, permission.granted) {
+        val wanted = openTab ?: return@LaunchedEffect
+        if (!permission.granted) return@LaunchedEffect
+        settingsOpen = false
+        navController.navigate(wanted.route) {
+            // One of each, as the reminder does: a second tap replaces rather than stacks.
+            popUpTo(Destination.start.route)
+        }
+        onTabOpened()
     }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val selected = Destination.ofRoute(currentRoute) ?: Destination.start

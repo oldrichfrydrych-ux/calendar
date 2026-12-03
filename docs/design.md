@@ -190,7 +190,7 @@ Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its s
 | .ics import and backup | `data/Ics.kt`, `data/CalendarBackup.kt` | keep |
 | Settings | `data/Settings.kt` | done, 28 November: his calendars, the free-time window, a default reminder, holiday countries and dark mode; four stored options that described nothing are gone. The planning calendar is still Phase 5's |
 | Reminders | `notify/ReminderNotifications.kt` | keep |
-| Home-screen widgets | `widget/MonthWidgetProvider.kt`, `widget/AddWidgetProvider.kt` | Měsíc is as it was. **Přidat (4×1) built on 3 December:** a pill saying what to type and a + beside it, either opening the editor with the quick-add line focused. Four more — Dnes, Další, Cíle, Agenda — are designed in `superpowers/specs/2026-12-03-widgets-design.md` and are part two's |
+| Home-screen widgets | `widget/` — one provider and one content builder per widget, one loader (`WidgetData.kt`), one palette, one refresh file | Měsíc is as it was. **Přidat (4×1) built on 3 December**, and with it the shared pieces: the loader, `WidgetPalette`, the icons as VectorDrawables, the two new ways into the app. **Další (2×2, down to 2×1 and across to 4×1), Dnes (4×2, wider only) and Cíle (2×2, to 2×3 and 4×2) built on 3 December**, with the refresh plumbing in `WidgetWatch.kt`. **Agenda is part three.** See the table below |
 | Screens, dock, glass, ten colour themes | everything in `ui/` | replace with the Option 2 screens |
 
 **Changes in Phase 0**
@@ -201,6 +201,52 @@ Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its s
 - Add Navigation Compose (tabs, back swipe, shared elements); replace Google Sans Flex with Nunito (bundled).
 - Keep Kotlin 2.4 and AGP 9.2 for now; line both apps up later.
 
+
+## The home screen
+
+Four cards, each a window onto one tab. Every one takes its light-or-dark from Olda's own setting
+rather than the phone's, reads its numbers from one loader (`widget/WidgetData.kt`) so two cards
+on one home screen cannot show two different Tuesdays, and draws its words in bundled Manrope —
+a launcher does render a bundled family, which is what part two waited to find out.
+
+| Card | Size | What it says | A tap opens |
+|------|------|--------------|-------------|
+| **Přidat** | 4×1 | a pill saying what to type, and a + | the editor, quick-add line focused |
+| **Další** | 2×2, down to 2×1 and across to 4×1 | the one next event, where it is, and how soon ("za 25 minut"); at 2×2 also what is after it | that event's own detail |
+| **Dnes** | 4×2, wider only | the date on a cookie, how many events the day holds, how many hours are free, the day as one bar across his free window with a tick at now, and the next two things under it | the capsule's event, or Agenda from anywhere else |
+| **Cíle** | 2×2, to 2×3 and 4×2 | "Pravidelně" and the week, then a ring per goal with "1 ze 2 tento týden" — as many rows as fit, three at 2×2 | Inbox |
+| **Měsíc** | as it was | the month, with holidays and event dots | the app |
+
+Two rules the cards follow and the app does not have to:
+
+- **Every number is the app's own.** Dnes' free hours come from `freeMinutesOn` with his window;
+  Cíle counts with the Inbox's `counted` over the Inbox's `periodOf` and words it with the
+  Inbox's own strings. A card that counted its own way would tell him he is behind on a screen
+  where he is not, and he would have no way of telling which had it right.
+- **A widget may never throw.** The loader catches everything and answers null, and null draws
+  the "allow access" line rather than an empty card — a provider that throws disappears off the
+  wallpaper and does not come back until the phone is rebooted.
+
+What keeps them current (`widget/WidgetWatch.kt`):
+
+- A **JobScheduler content trigger** on the calendar provider, so an event added on the laptop
+  arrives in seconds. It waits ten seconds for a sync to settle, and re-schedules itself,
+  because a content-trigger job runs once.
+- An **inexact alarm** at `nextWake()`: every five minutes while a countdown is on screen, every
+  quarter hour otherwise, and at every event's start and end. Inexact on purpose — the app holds
+  `USE_EXACT_ALARM` for reminders, which are promises, and a card two minutes late with a
+  countdown is not one. Each provider arms the next wake after it renders, so a reboot or a
+  force-stop heals itself at the next half-hourly tick.
+- A **poke from the app** when a setting the home screen can see changes (`widgetNeedsRefresh`),
+  and from `LocalInbox` whenever a goal is written.
+- `updatePeriodMillis` of **30 minutes**, the system floor, in case everything above is dropped.
+  Přidat keeps 0: it has nothing that goes stale.
+
+Only the shapes are bitmaps — Dnes' cookie and its bar, Cíle's rings — because neither is a shape
+`RemoteViews` can describe and `setViewLayoutWidth`, which would let a plain `View` stand in for a
+segment, arrived in API 31, two above this app's floor. Everything made of words is a real
+`TextView`, so his font-size setting still moves it, and each drawn part carries its own content
+description for TalkBack.
 ## Roadmap
 
 Eight phases, about 12–14 weekends plus the task app link (rough estimates). Usable for reading the day after Phase 1; planning from the Inbox arrives in Phase 5. Every phase ships its own animations.
@@ -214,7 +260,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
 | 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | **Built on 29 November.** A week planned in under five minutes by dragging is Olda's own acceptance and is still running |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
-| 7 · Polish | widget restyle, baseline profile, legibility and reach | 1–2 weekends | **Built on 29–30 November.** No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone. Olda's own checks on the phone are still to come |
+| 7 · Polish | widget restyle, baseline profile, legibility and reach, the five home-screen widgets | 1–2 weekends | **Built on 29–30 November.** No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone. Olda's own checks on the phone are still to come. **Four of the five new widgets — Přidat, Další, Dnes and Cíle — were built on 3 December, with the plumbing that keeps them current; Agenda is part three.** See The home screen above |
 
 A Windows version follows the task app's Phase 8.
 
@@ -601,7 +647,7 @@ Three things were found on the way, none of them on the list:
 
 ## Open questions
 
-- [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **Přidat is built**; the shared pieces behind the other four — `ghostsFor`, the palette's new roles, the two new ways into the app — are built too. The four remaining widgets and the refresh plumbing are part two, which waits on one question: whether a launcher renders Manrope in a widget. The throwaway Gate widget on Olda's phone asks it.
+- [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **Four of the five are built:** Přidat and the shared pieces in part one, then Další, Dnes and Cíle with the refresh plumbing in part two, both on 3 December. The Manrope question part two waited on is answered: a launcher does render a bundled family, so every word on these cards is a real `TextView` and only the shapes are bitmaps. **Agenda (4×4, scrolling) is part three** — it needs `RemoteCollectionItems`, a `PendingIntent` template per row and the suggestion rows from `ghostsFor`, which is a plan of its own.
 - [x] App icon: **direction 4 "Vybraný den"**, chosen by Olda on 3 December and built the same day. See `proposals/2026-12-03-app-icon.md` for the three that were not chosen and for the one way the built icon differs from the proposal (the monochrome layer).
 - [x] Sound profile: the haptic half and the drag click are built (`proposals/2026-12-03-sound-profile.md`, and Motion -> Feel above). The other six sounds and the two reminder vibrations wait on Olda, because both reminder entries need new notification channels and a new channel loses his per-channel settings.
 

@@ -2,7 +2,11 @@ package cz.olda.doday.widget
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import cz.olda.doday.data.SettingsStore
+import cz.olda.doday.data.store
+import cz.olda.doday.ui.free.FreeWindow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -64,6 +68,46 @@ class WidgetDataTest {
             "an event from a calendar he does not show got through",
             data.events.all { data.choices.shows(it.calendarId) },
         )
+    }
+
+    /**
+     * A widget placed before Do-day has ever been opened.
+     *
+     * Inherited from part one's Review Focus, where nothing could break on it: part one drew a
+     * month grid from the calendar alone. Now the loader reads a free window, a set of ticked
+     * calendars and a list of goals out of DataStore, and on that phone none of the three has
+     * ever been written. It must answer with the defaults rather than nothing, because nothing
+     * draws the "allow access" card — which would be a lie about why the widget is empty.
+     *
+     * Olda's own settings are in that file, so they are read out whole, cleared, and written
+     * back. His goals are left alone: an empty goal list is what a fresh install has anyway,
+     * and clearing them to prove it would risk losing them.
+     */
+    @Test fun aWidgetPlacedBeforeTheAppHasEverRunStillDraws() = runBlocking {
+        val his = context.store.data.first().asMap()
+        try {
+            context.store.edit { it.clear() }
+
+            val data = loadWidgetData(context, today, today.plusDays(1))
+
+            assertNotNull("a fresh phone gave the no-access card instead of an empty day", data)
+            val fresh = requireNotNull(data)
+            assertEquals(FreeWindow.Default, fresh.window)
+            // The whole chain, not just the loader: every one of these reads the window, the
+            // choices and the goals, and on this phone all three are absent.
+            val now = today.atTime(10, 0)
+            assertEquals(4, todayContent(fresh, now).hourLabels.size)
+            assertNotNull(nextContent(fresh, now))
+            // His goals were not cleared, so how many rows there are is his business: what
+            // matters is that the card is built at all and does not ask for more than it has.
+            assertTrue("Cile asked for rows it was not given", goalsContent(fresh, today, rows = 3).rows.size <= 3)
+        } finally {
+            context.store.edit { p ->
+                @Suppress("UNCHECKED_CAST")
+                for ((key, value) in his) p[key as Preferences.Key<Any>] = value
+            }
+        }
+        Unit
     }
 
     /** A span nobody would ask for, because a widget may never throw. */

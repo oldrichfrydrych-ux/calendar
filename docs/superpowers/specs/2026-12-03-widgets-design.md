@@ -1,7 +1,7 @@
 # Home-screen widgets — design
 
 **Date:** 3 December 2026
-**Status:** **approved by Olda on 3 December 2026.** Built in two plans: `plans/2026-12-03-widgets-foundations.md` (the gate, the shared pieces, the app's new entry points and Přidat) and a second plan for Další, Dnes, Cíle, Agenda and the refresh plumbing, written once the first lands and its interfaces are real rather than predicted.
+**Status:** **approved by Olda on 3 December 2026; four of the five built the same day.** `plans/2026-12-03-widgets-foundations.md` built the gate, the shared pieces, the app's new entry points and Přidat; `plans/2026-12-03-widgets-part-two.md` built Další, Dnes, Cíle and the refresh plumbing. Agenda turned out not to belong with them — a scrolling list shares none of their painting — so it is a third plan, still to be written. See Task order below.
 **Mockups:** https://claude.ai/artifact/2uYHbvgNviwxeAUpsC9Yat — the canvas "Do-day – widgety".
 Widgets 1, 2, 4, 6 and 7 are in scope. Widgets 3 (Týden) and 5 (the Měsíc variants) are not.
 **Touches:** five new widgets in `widget/`, their layouts and drawables, one shared loader, the
@@ -272,6 +272,14 @@ One widget whose layout follows its size. The next timed event that has not ende
 ---
 
 ## Task order
+
+**Where it stands, 3 December.** 1–8 and 10–11 are done: 1–5 in
+`plans/2026-12-03-widgets-foundations.md`, then 6–8 and 10–11 in
+`plans/2026-12-03-widgets-part-two.md`. The gate answered yes — a launcher does render a bundled
+Manrope — so no text is drawn into a bitmap and the throwaway widget is gone. **9, Agenda, is
+part three's**, written on its own: a scrolling list is `RemoteCollectionItems`, a `PendingIntent`
+template per row and the suggestion rows from `ghostsFor`, and none of that is like the four
+cards above it.
 
 1. **Gate — Manrope in a widget.** One throwaway widget with three `TextView`s using
    `android:fontFamily="@font/manrope_family"` at 500, 600 and 700, installed on Olda's phone. He

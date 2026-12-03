@@ -1,6 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- What Android paints before the first frame. Must equal the light `paper`, or a cold
+         start flashes a colour the app is not about to draw. WindowBackgroundTest holds it. -->
     <color name="window_bg">#F6F5FB</color>
-    <color name="ic_bg">#97F0FF</color>
-    <color name="ic_fg">#004F58</color>
+
+    <!--
+      The launcher icon, direction 4 "Vybraný den" from docs/proposals/2026-12-03-app-icon.md:
+      the selected day pill out of the week strip, with a white "d" in it.
+
+      Every value is a role from docs/design.md → Look, written out again because an icon is
+      resource XML and cannot read `DoDayColors`. AppIconTest is what keeps the two in step —
+      the icon wore Expressive Calendar's teal for weeks after teal left the rest of the app.
+    -->
+    <!-- accentSoft: the lilac field the pill sits on. -->
+    <color name="ic_bg">#EFEDF8</color>
+    <!-- accent: the selected day itself. -->
+    <color name="ic_fg">#5B3FD1</color>
+    <!-- onAccent: the "d" and the little label line on the pill. -->
+    <color name="ic_on">#FFFFFF</color>
+    <!-- accentText (dark): the dot under each neighbouring day. -->
+    <color name="ic_dot">#C3B8FF</color>
 </resources>

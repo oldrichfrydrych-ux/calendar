@@ -1,10 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launcher icon's foreground: direction 4 "Vybraný den" from
+  docs/proposals/2026-12-03-app-icon.md, converted from app-icon/pill.svg.
+
+  Adaptive canvas is 108 dp and launchers show the middle 72, so the selected pill and the "d"
+  sit inside the 66 dp safe circle while the two neighbouring days run past the edge on purpose
+  — every launcher mask crops them, which is what makes the middle one read as *selected*.
+
+  SVG rects become paths because VectorDrawable has none; each capsule is two arcs and two lines,
+  and the radii are half the short side, so the ends are true half-circles.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/ic_fg" android:pathData="M54.00,30.00 L54.83,30.10 L55.65,30.39 L56.43,30.85 L57.17,31.43 L57.86,32.09 L58.51,32.77 L59.13,33.41 L59.74,33.97 L60.36,34.42 L61.01,34.74 L61.71,34.91 L62.47,34.97 L63.30,34.93 L64.19,34.83 L65.12,34.73 L66.08,34.67 L67.02,34.70 L67.91,34.85 L68.72,35.16 L69.43,35.61 L70.00,36.23 L70.44,36.98 L70.75,37.83 L70.94,38.75 L71.04,39.70 L71.11,40.63 L71.17,41.53 L71.27,42.35 L71.46,43.09 L71.75,43.75 L72.18,44.34 L72.73,44.87 L73.39,45.37 L74.13,45.87 L74.91,46.39 L75.68,46.96 L76.38,47.58 L76.96,48.27 L77.39,49.03 L77.64,49.83 L77.68,50.67 L77.54,51.53 L77.22,52.38 L76.78,53.20 L76.25,54.00 L75.70,54.76 L75.17,55.48 L74.72,56.18 L74.39,56.86 L74.19,57.56 L74.14,58.28 L74.22,59.04 L74.40,59.85 L74.65,60.71 L74.91,61.61 L75.13,62.54 L75.27,63.47 L75.27,64.37 L75.12,65.23 L74.78,66.00 L74.28,66.67 L73.62,67.23 L72.83,67.68 L71.96,68.03 L71.04,68.30 L70.13,68.53 L69.27,68.74 L68.47,68.99 L67.77,69.30 L67.18,69.70 L66.67,70.22 L66.25,70.86 L65.87,71.59 L65.50,72.41 L65.12,73.27 L64.70,74.12 L64.20,74.92 L63.63,75.62 L62.96,76.17 L62.21,76.55 L61.39,76.74 L60.52,76.75 L59.63,76.59 L58.74,76.29 L57.86,75.91 L57.02,75.50 L56.22,75.11 L55.45,74.78 L54.72,74.57 L54.00,74.50 L53.28,74.57 L52.55,74.78 L51.78,75.11 L50.98,75.50 L50.14,75.91 L49.26,76.29 L48.37,76.59 L47.48,76.75 L46.61,76.74 L45.79,76.55 L45.04,76.17 L44.37,75.62 L43.80,74.92 L43.30,74.12 L42.87,73.27 L42.50,72.41 L42.13,71.59 L41.75,70.86 L41.33,70.22 L40.82,69.70 L40.23,69.30 L39.53,68.99 L38.73,68.74 L37.87,68.53 L36.96,68.30 L36.04,68.03 L35.17,67.68 L34.38,67.23 L33.72,66.67 L33.22,66.00 L32.88,65.23 L32.73,64.37 L32.73,63.47 L32.87,62.54 L33.09,61.61 L33.35,60.71 L33.60,59.85 L33.78,59.04 L33.86,58.28 L33.81,57.56 L33.61,56.86 L33.28,56.18 L32.83,55.48 L32.30,54.76 L31.75,54.00 L31.22,53.20 L30.78,52.38 L30.46,51.53 L30.32,50.67 L30.36,49.83 L30.61,49.03 L31.04,48.27 L31.62,47.58 L32.32,46.96 L33.09,46.39 L33.87,45.87 L34.61,45.37 L35.27,44.87 L35.82,44.34 L36.25,43.75 L36.54,43.09 L36.73,42.35 L36.83,41.53 L36.89,40.63 L36.96,39.70 L37.06,38.75 L37.25,37.83 L37.56,36.98 L38.00,36.23 L38.57,35.61 L39.28,35.16 L40.09,34.85 L40.98,34.70 L41.92,34.67 L42.87,34.73 L43.81,34.83 L44.70,34.93 L45.53,34.97 L46.29,34.91 L46.99,34.74 L47.64,34.42 L48.26,33.97 L48.87,33.41 L49.49,32.77 L50.14,32.09 L50.83,31.43 L51.57,30.85 L52.35,30.39 L53.17,30.10Z" />
-    <path android:fillColor="@color/ic_bg"
-        android:pathData="M44,46 h20 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-20 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2z" />
+
+    <!-- Yesterday and tomorrow: white day pills, cropped by the mask. -->
+    <path android:fillColor="@color/ic_on"
+        android:pathData="M12,46 a11,11 0 0 1 11,-11 a11,11 0 0 1 11,11 v16 a11,11 0 0 1 -11,11 a11,11 0 0 1 -11,-11 z" />
+    <path android:fillColor="@color/ic_on"
+        android:pathData="M74,46 a11,11 0 0 1 11,-11 a11,11 0 0 1 11,11 v16 a11,11 0 0 1 -11,11 a11,11 0 0 1 -11,-11 z" />
+
+    <!-- The dot a day with something on it wears in the week strip. -->
+    <path android:fillColor="@color/ic_dot"
+        android:pathData="M22,54 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z" />
+    <path android:fillColor="@color/ic_dot"
+        android:pathData="M80,54 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z" />
+
+    <!-- Today, selected: the violet pill, taller than its neighbours as it is on the strip. -->
     <path android:fillColor="@color/ic_fg"
-        android:pathData="M42,50 h24 v2.5 h-24z M47,42.5 h2.5 v6 h-2.5z M58.5,42.5 h2.5 v6 h-2.5z M51.5,55 h5 v5 h-5z" />
+        android:pathData="M38,45 a16,16 0 0 1 16,-16 a16,16 0 0 1 16,16 v18 a16,16 0 0 1 -16,16 a16,16 0 0 1 -16,-16 z" />
+
+    <!-- The weekday letter above the number, too small to read and not meant to be. -->
+    <path android:fillColor="@color/ic_on" android:fillAlpha="0.75"
+        android:pathData="M49.75,37 h8.5 a1.75,1.75 0 0 1 0,3.5 h-8.5 a1.75,1.75 0 0 1 0,-3.5 z" />
+
+    <!-- The "d" of Do-day: a bowl and a stem, drawn as strokes so the pill shows through. -->
+    <path android:strokeColor="@color/ic_on" android:strokeWidth="4.8" android:fillColor="@android:color/transparent"
+        android:pathData="M45,60 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0" />
+    <path android:strokeColor="@color/ic_on" android:strokeWidth="4.8" android:strokeLineCap="round"
+        android:pathData="M59,46.5 V67" />
 </vector>

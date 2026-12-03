@@ -581,7 +581,7 @@ Three things were found on the way, none of them on the list:
 ## Open questions
 
 - [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat) are designed in `superpowers/specs/2026-12-03-widgets-design.md`, waiting for Olda's approval before a plan is written.
-- [ ] App icon: four directions in `proposals/2026-12-03-app-icon.md`, Claude recommends 2 ("Den s čárou teď"). Waiting for Olda's pick.
+- [x] App icon: **direction 4 "Vybraný den"**, chosen by Olda on 3 December and built the same day. See `proposals/2026-12-03-app-icon.md` for the three that were not chosen and for the one way the built icon differs from the proposal (the monochrome layer).
 - [ ] Sound profile: proposed in `proposals/2026-12-03-sound-profile.md`, with two questions for Olda (a switch in Nastavení, and whether the drag tick makes a sound).
 
 - [ ] Which calendar planned Inbox items go into: a new "Plán" calendar in Google, or an existing one.

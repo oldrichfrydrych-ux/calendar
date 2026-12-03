@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The monochrome layer for Android 13's themed icons: alpha only, tinted by the launcher.
+
+  **Not the same drawing as the colour foreground, and deliberately so.** The proposal's
+  `pill-mono.svg` is the pill with the "d" knocked out of it, which SVG does with a mask.
+  VectorDrawable has no masks and cannot subtract one path from another: `fillType="evenOdd"`
+  and nonZero winding both fail here, because the "d"'s stem overlaps its bowl, and an
+  overlapping second hole flips back to filled under either rule. Cutting it out exactly would
+  mean computing the union outline of a ring and a rounded bar by hand.
+
+  So this layer is the pill alone — the key shape, which is what a tint at 36 dp can carry. The
+  "d" is detail that a single flat colour loses anyway. If the "d" is wanted here too, it needs a
+  properly built union path, which is worth doing deliberately rather than approximating.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,45 a16,16 0 0 1 16,-16 a16,16 0 0 1 16,16 v18 a16,16 0 0 1 -16,16 a16,16 0 0 1 -16,-16 z" />
+</vector>

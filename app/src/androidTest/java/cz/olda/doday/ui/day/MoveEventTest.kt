@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.day
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,14 +27,12 @@ import cz.olda.doday.data.Goal
 import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.data.Repeat
 import cz.olda.doday.ui.calendar.CalendarStore
-import cz.olda.doday.ui.inbox.noRoomLeftInThePeriod
 import cz.olda.doday.ui.permission.CalendarPermissionState
 import cz.olda.doday.ui.shell.DoDayApp
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,6 +95,16 @@ class MoveEventTest {
     /** The one goal the ghost in `onlyOneUndoBarIsEverOnScreen` comes from. */
     private val theGoal = Goal("g1", "Gym", 90, 2, GoalPeriod.MONTH)
 
+    /**
+     * The hour the shell is told it is, so the suggestion lands on the day Den opens on.
+     *
+     * The free window ends at 22:00 and the goal above is ninety minutes, so from 20:30 the
+     * suggester has no room left in today and moves to tomorrow — and then there is no ghost on
+     * this screen to accept. Reading the real clock, this test passed all afternoon and failed
+     * all evening.
+     */
+    private val morning: LocalDateTime = LocalDate.now().atTime(9, 0)
+
     private fun shell(events: List<EventInstance>, withAGoal: Boolean = false) {
         writer = FakeEventWriter(drafts = events.associate { it.eventId to draftOf(it) })
         rule.setContent {
@@ -113,6 +122,7 @@ class MoveEventTest {
                         },
                     ),
                     settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
+                    clock = mutableStateOf(morning),
                 )
             }
         }
@@ -280,9 +290,10 @@ class MoveEventTest {
      * covered the earlier, took the tap, and the hidden one's five seconds ran out in silence.
      */
     @Test fun onlyOneUndoBarIsEverOnScreen() {
-        // It needs a ghost on today to accept, and on the last evening of the goal's period
-        // the suggester has nowhere left to put one.
-        assumeFalse("no ghost to accept today", noRoomLeftInThePeriod(theGoal))
+        // It needs a ghost on today to accept, which [morning] guarantees: the shell is told it
+        // is nine in the morning, so the suggester still has room in today whatever the hour
+        // the run happens at. This used to skip itself instead, which meant it ran in the
+        // afternoon and quietly stood down every evening.
         shell(listOf(instance(1, LocalTime.of(9, 0))), withAGoal = true)
 
         // Two different kinds of undoable thing, one after the other.

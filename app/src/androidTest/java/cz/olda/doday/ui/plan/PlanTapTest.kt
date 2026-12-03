@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.plan
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,7 +25,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -157,10 +157,15 @@ class PlanTapTest {
      *
      * Every other test here walks to tomorrow, where a stretch starts at six o'clock on the
      * quarter. Today's starts at the clock, so this is the one that says what a tap does with
-     * 14:07 — and the answer is the next quarter, never a minute that has already gone. Skipped
-     * once the day is over, since then there is nothing to tap into.
+     * 14:07 — and the answer is the next quarter, never a minute that has already gone.
+     *
+     * The shell is told it is 14:07, rather than being asked to stand down whenever the run
+     * happens late in the day. That is the minute the paragraph above describes, and it used
+     * to be whichever minute the run started at: all evening this test skipped itself, and the
+     * rest of the time it tested a minute nobody chose.
      */
     @Test fun aTapOnTodayLandsOnAQuarterOfAnHour() {
+        val sevenPastTwo = LocalDate.now().atTime(14, 7)
         writer = FakeEventWriter()
         inbox = FakeInbox(listOf(zubar))
         rule.setContent {
@@ -172,25 +177,22 @@ class PlanTapTest {
                     choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
                     inbox = inbox,
                     settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
+                    clock = mutableStateOf(sevenPastTwo),
                 )
             }
         }
         rule.onNodeWithTag("tab-PLAN").performClick()
         rule.waitForIdle()
 
-        val over = rule.onAllNodesWithTag("plan-chip-full-a", useUnmergedTree = true)
-            .fetchSemanticsNodes().isNotEmpty()
-        assumeTrue("today is over", !over)
-
         rule.onNodeWithTag("plan-chip-a").performClick()
         rule.waitForIdle()
 
         val saved = writer.saved.single().draft
-        assertEquals(LocalDate.now(), saved.start.toLocalDate())
+        assertEquals(sevenPastTwo.toLocalDate(), saved.start.toLocalDate())
         assertEquals("not on a quarter: " + saved.start, 0, saved.start.minute % 15)
         assertTrue(
             "it planned a minute that has gone: " + saved.start,
-            !saved.start.isBefore(LocalDateTime.now().withSecond(0).withNano(0)),
+            !saved.start.isBefore(sevenPastTwo),
         )
     }
 

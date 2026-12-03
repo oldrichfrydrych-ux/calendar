@@ -1,9 +1,11 @@
 package cz.olda.doday.ui.day
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -63,6 +65,18 @@ class GhostTest {
     // A month goal, so its period still has days left in it whatever day of the week the
     // tests happen to run on — a weekly goal on a Sunday has nowhere left to look.
     private val gym = Goal("g1", "Gym", 90, 2, GoalPeriod.MONTH)
+
+    /**
+     * The hour the shell is told it is, rather than the hour the run happens at.
+     *
+     * Nine in the evening, deliberately: the free window ends at 22:00 and the gym is ninety
+     * minutes, so by now today is full and the suggestion has already moved to tomorrow. That
+     * is the case these tests kept getting wrong — reading the real clock, they walked nowhere
+     * all afternoon and one day to the right all evening, so the pager composed a neighbour in
+     * the evening and not in the afternoon, and tests that forbade a ghost *anywhere* passed
+     * or failed by the time of day.
+     */
+    private val now: LocalDateTime = today.atTime(21, 0)
 
     private lateinit var writer: FakeEventWriter
 
@@ -128,7 +142,6 @@ class GhostTest {
      */
     private fun suggestedDay(events: List<EventInstance>, goals: List<Goal>): LocalDate {
         val choices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK)))
-        val now = LocalDateTime.now()
         val at = slots(goals, { 0 }, events, choices, now, FreeWindow.Default)
         at["g1"]?.let { return it.toLocalDate() }
         assumeFalse("the gym has no day left in its period to be suggested in", noRoomLeftInThePeriod(gym, now))
@@ -157,6 +170,7 @@ class GhostTest {
                     settings = FakeSettings(
                         CalendarSettings(defaultReminderMinutes = reminder, planCalendarId = 2L),
                     ),
+                    clock = mutableStateOf(now),
                 )
             }
         }
@@ -234,6 +248,12 @@ class GhostTest {
      *
      * Found by asking the suggester where it would have gone, marking that day off, and going
      * to look: an all-day event takes no hours, so the grid there is as empty as it ever was.
+     *
+     * It asks about the day in view, not about the whole tree. Marking a day off does not
+     * delete the suggestion, it moves it to the next day with room — and the pager keeps the
+     * pages either side of the one being read composed, so a correctly moved ghost is still a
+     * node. `assertDoesNotExist` called that a failure, which made this test's verdict depend
+     * on whether the walk above had swiped at all, and so on the hour of the run.
      */
     @Test fun aDayHeIsAwayHasNoGhost() {
         val wanted = suggestedDay(emptyList(), listOf(gym))
@@ -243,7 +263,9 @@ class GhostTest {
             rule.waitForIdle()
         }
 
-        rule.onNodeWithTag("ghost-g1").assertDoesNotExist()
+        val shown = rule.onAllNodesWithTag("ghost-g1").fetchSemanticsNodes()
+            .filter { !it.boundsInRoot.isEmpty }
+        assertEquals("a day he is away was offered a suggestion", emptyList<Any>(), shown)
     }
 
     /**

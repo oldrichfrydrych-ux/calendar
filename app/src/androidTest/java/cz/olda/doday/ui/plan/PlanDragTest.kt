@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.plan
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -116,6 +117,9 @@ class PlanDragTest {
                         // Its own settings: without them these read the phone's real store,
                         // so the free window was whatever another test last left there.
                         settings = FakeSettings(CalendarSettings(planCalendarId = 2L)),
+                        // Nine in the morning, so the whole window is still ahead and this measures the
+                        // drag rather than the hour the run happens at.
+                        clock = mutableStateOf(LocalDate.now().atTime(9, 0)),
                     )
                 }
             }

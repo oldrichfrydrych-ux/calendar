@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -179,12 +180,21 @@ fun DoDayApp(
     /** A widget asked for one of the tabs. Cleared by [onTabOpened] for the same reason. */
     openTab: Destination? = null,
     onTabOpened: () -> Unit = {},
+    /**
+     * The shell's clock, handed in like every other source above it.
+     *
+     * The app always passes the real one. A test passes a fixed moment, because where the
+     * suggester puts a goal depends on the hour: the free window ends at 22:00, so a 90-minute
+     * goal stops fitting into today at 20:30 and the suggestion moves to tomorrow. Tests that
+     * read the wall clock therefore passed all afternoon and failed all evening.
+     */
+    clock: State<LocalDateTime> = rememberNow(),
 ) {
     val colors = LocalDoDayColors.current
 
     // One clock for the whole shell, so the now line moves and "Dnes" is still today after
     // midnight on a phone that was left running.
-    val now by rememberNow()
+    val now by clock
 
     // The door into the task app. Null when this phone has no task app — every phone but Olda's
     // — and then Agenda draws no button rather than a dead one.

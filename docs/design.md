@@ -90,7 +90,7 @@ Every animation has one job: show where something came from and where it went. M
 - **Spatial sense:** zooming in (Month → Day, row → detail) grows what you tapped; going back shrinks it into the same place. Sideways moves (next day, next week) slide sideways.
 - **One thing at a time:** one main movement per action; secondary changes (a counter, a ring) follow 50–100 ms later.
 - **Fast:** most transitions settle in 150–350 ms.
-- **Feel it too:** drops, snaps and ticks get a light vibration.
+- **Feel it too:** drops, snaps and ticks get a light vibration; the drag also clicks. See **Feel** below.
 
 **Springs (starting values, all motion uses these)**
 
@@ -139,6 +139,22 @@ Fast and slow are the default at twice and half the stiffness — which is the s
 - A baseline profile in the polish phase removes first-run stutter.
 - "Remove animations": Compose's animation clock follows Android's animator duration scale; at 0 every animation ends on the next frame (MotionDurationScale). Never wait for an animation to finish before saving or moving on.
 - Predictive back needs Navigation Compose 2.8+ and `android:enableOnBackInvokedCallback="true"`; shared elements need `SharedTransitionLayout` as the outer layout.
+
+**Feel**
+
+Haptics lead, sound adds: without the sound the vibration alone still tells the story, so a phone on silent loses nothing but the click. Four feelings and no more, named in `ui/motion/Feel.kt` so no screen picks a constant for itself, and every one of them fires on the action rather than at the end of an animation — they all still speak with "Remove animations" on.
+
+| Feeling | When | Compose |
+| --- | --- | --- |
+| Tick | each fifteen-minute step of a drag: the + carried onto the grid, a Plán chip, an event moved, an event stretched | `SegmentTick` |
+| Done | an event saved, moved or stretched; a suggestion taken; a goal slot or an Inbox item given its hour | `Confirm` |
+| Undone | Undo, tapped in the bar | `ToggleOff` |
+| Gone | the delete he tapped: the event is hidden everywhere and the screen pops back, so that is the moment, not the end of the five-second window | `Reject` |
+
+One sound, `res/raw/tik.ogg`, played beside Tick and nowhere else. It goes through a `SoundPool` built with `USAGE_ASSISTANCE_SONIFICATION`, which is the whole of respecting the phone: Android's own touch-sounds setting and its volume govern it, and silent and Do Not Disturb already do. So Do-day has no switch of its own in Nastavení to get out of step with his. `Clicks` is the interface; the `SoundPool` lives behind it in `ui/motion/AndroidClicks.kt`, and the tree is silent unless `ProvideClicks` turned it on, which only the running app does.
+
+The other six sounds in `docs/proposals/2026-12-03-sound-profile.md` are not built, and neither are the two reminder vibrations: both reminder entries need new notification channels, and a new channel silently loses whatever Olda set for the old one. That is his decision, not something to slip in beside a haptic.
+
 
 ## Data
 

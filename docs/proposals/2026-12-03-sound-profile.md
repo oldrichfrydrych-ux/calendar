@@ -1,8 +1,10 @@
 # Sound profile — proposal
 
 **Date:** 3 December 2026
-**Status:** **Olda answered on 3 December, and the haptic half plus the drag click are being
-built now** (`plans/2026-12-03-haptics.md`). His answers:
+**Status:** **Built on 3 December: the haptic half and the drag click** (`plans/2026-12-03-haptics.md`,
+Tasks 1 to 4). Every Haptic in the table below now fires, through `ui/motion/Feel.kt`, and
+`tik.ogg` plays beside the drag tick. The six other sounds and the two reminder vibrations are
+still waiting on Olda, below. His answers on 3 December:
 
 - **The drag tick gets the quiet click as well as the vibration.** "Ano, přidej cvaknutí."
 - **No switch in Nastavení.** *(Claude's call, 3 December, since he answered only the tick.)*
@@ -38,7 +40,7 @@ the day actually changes: an event is coming, something was planned, saved or de
 | `zacina_ted.ogg` | Začíná teď | an event starting now (A5 + E6 twice, brighter) | 1.4 s | −3 dBFS | two pulses, 60 + 60 ms |
 | `naplanovano.ogg` | Naplánováno | an accepted suggestion, an Inbox item dropped in Plán, a goal slot taken | 0.5 s | −14 dBFS | `Confirm` |
 | `ulozeno.ogg` | Uloženo | an event saved from the editor, or moved or stretched on the grid | 0.35 s | −15 dBFS | `Confirm` |
-| `smazano.ogg` | Smazáno | a hold-to-delete completed (falling, muffled) | 0.5 s | −16 dBFS | `Reject` |
+| `smazano.ogg` | Smazáno | the delete he tapped, when the event leaves his day (falling, muffled) | 0.5 s | −16 dBFS | `Reject` |
 | `zpet.ogg` | Zpět | Undo tapped in the snackbar (a short glide up) | 0.4 s | −15 dBFS | `ToggleOff` |
 | `tik.ogg` | Tik | each 15-minute step while dragging. **Proposed: vibration only**, the sound off | 0.05 s | −24 dBFS | `SegmentTick` (today `TextHandleMove`) |
 

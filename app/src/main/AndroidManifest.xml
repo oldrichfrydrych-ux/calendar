@@ -84,5 +84,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/month_widget_info" />
         </receiver>
+<receiver            android:name=".widget.AddWidgetProvider"            android:exported="false"            android:label="@string/widget_add_label">            <intent-filter>                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />            </intent-filter>            <meta-data                android:name="android.appwidget.provider"                android:resource="@xml/add_widget_info" />        </receiver>
+<!-- THROWAWAY: Task 1 of the widgets-foundations plan, one question about Manrope.             This receiver and its three files go as soon as Olda has answered. -->        <receiver            android:name=".widget.GateWidgetProvider"            android:exported="false"            android:label="Gate">            <intent-filter>                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />            </intent-filter>            <meta-data                android:name="android.appwidget.provider"                android:resource="@xml/gate_widget_info" />        </receiver>
     </application>
 </manifest>

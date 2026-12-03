@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Přidat, 4×1. targetCellWidth/Height are API 31 and up; minWidth/minHeight are what API 29 and
+  30 size it by, so both are given.
+
+  previewLayout shows the real thing on 31+. On 29 and 30 previewImage is the app icon, which is
+  what those launchers fall back to anyway — drawing preview art for two API levels Olda does
+  not run would be work nobody sees.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_add_description"
+    android:initialLayout="@layout/widget_add"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:previewImage="@mipmap/ic_launcher"
+    android:previewLayout="@layout/widget_add"
+    android:resizeMode="horizontal"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

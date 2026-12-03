@@ -28,3 +28,22 @@ fun Intent.opensTab(): Destination? {
     val name = getStringExtra(EXTRA_OPEN_TAB) ?: return null
     return Destination.entries.firstOrNull { it.name == name }
 }
+
+/**
+ * The widgets, for request codes that cannot collide.
+ *
+ * Append only: the ordinal is part of the key, so reordering this enum would hand one widget
+ * another's pending intents on phones where both are already placed.
+ */
+internal enum class WidgetKind { ADD, NEXT, TODAY, GOALS, AGENDA }
+
+/**
+ * A request code belonging to one instance of one widget.
+ *
+ * Two Přidat widgets carry the same intent, so a collision between them would be harmless — but
+ * the four widgets of part two carry different ones, and a collision there would have a tap on
+ * one open another's screen. Twenty bits of widget id is far more than a home screen will ever
+ * hand out, and the kind sits above them.
+ */
+internal fun widgetRequestCode(kind: WidgetKind, appWidgetId: Int): Int =
+    ((kind.ordinal + 1) shl 20) or (appWidgetId and 0xF_FFFF)

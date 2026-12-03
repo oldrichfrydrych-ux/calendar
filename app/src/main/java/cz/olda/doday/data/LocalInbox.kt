@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cz.olda.doday.widget.refreshWidgets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -28,7 +29,16 @@ private val GOALS = stringPreferencesKey("goals")
  * JSON rather than a line format because a captured title is whatever Olda typed, separators
  * and all, and `org.json` is already in the app — `HolidayRepository` parses with it.
  */
-class LocalInbox(private val context: Context) : InboxSource {
+class LocalInbox(
+    private val context: Context,
+    /**
+     * What to tell when a goal changes.
+     *
+     * A parameter so a test can watch it happen: `refreshWidgets` broadcasts, and a broadcast
+     * nobody is listening for leaves nothing behind to assert on. Callers leave it alone.
+     */
+    private val pokeWidgets: (Context) -> Unit = ::refreshWidgets,
+) : InboxSource {
 
     override val items: Flow<List<InboxItem>> =
         context.inboxStore.data.map { it[ITEMS].orEmpty().toItems() }
@@ -52,6 +62,7 @@ class LocalInbox(private val context: Context) : InboxSource {
         context.inboxStore.edit { stored ->
             stored[GOALS] = (stored[GOALS].orEmpty().toGoals() + goal).goalsToJson()
         }
+        pokeWidgets(context)
     }
 
     override suspend fun updateGoal(goal: Goal) {
@@ -60,6 +71,7 @@ class LocalInbox(private val context: Context) : InboxSource {
                 .map { if (it.id == goal.id) goal else it }
                 .goalsToJson()
         }
+        pokeWidgets(context)
     }
 
     override suspend fun removeGoal(id: String) {
@@ -68,6 +80,7 @@ class LocalInbox(private val context: Context) : InboxSource {
                 .filterNot { it.id == id }
                 .goalsToJson()
         }
+        pokeWidgets(context)
     }
 }
 

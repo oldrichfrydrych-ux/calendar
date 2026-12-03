@@ -42,6 +42,12 @@ class TodayWidgetProvider : AppWidgetProvider() {
         render(context, manager, ids)
     }
 
+    /** The first of these on the home screen: start watching the calendar for all of them. */
+    override fun onEnabled(context: Context) = startWatching(context)
+
+    /** The last widget anywhere has gone: `stopWatching` checks that before it stops. */
+    override fun onDisabled(context: Context) = stopWatching(context)
+
     /** A resize is a new bar to draw, so the launcher's own size change has to redraw. */
     override fun onAppWidgetOptionsChanged(
         context: Context,
@@ -78,6 +84,11 @@ class TodayWidgetProvider : AppWidgetProvider() {
                         )
                     }
                 }
+                // Rendering is where the events are already in hand, so this is where
+                // the next wake is decided. It also heals the chain after a reboot or a
+                // force-stop: the half-hourly tick renders, and rendering arms the alarm.
+                scheduleWakeAt(context, nextWake(LocalDateTime.now(), data?.events.orEmpty()))
+
             } finally {
                 finished.finish()
             }

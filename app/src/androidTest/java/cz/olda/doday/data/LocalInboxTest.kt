@@ -109,6 +109,34 @@ class LocalInboxTest {
         assertTrue(inbox.goals.first().none { it.id == gym.id })
     }
 
+    /**
+     * Cíle counts goals, so every goal written has to reach the home screen.
+     *
+     * In the store rather than in the screens, because there are three ways to change a goal
+     * and a fourth will arrive with the task app; one of them forgetting to poke would leave
+     * the widget counting a goal Olda had already deleted.
+     */
+    @Test fun writingAGoalPokesTheWidgets() = runBlocking {
+        var pokes = 0
+        val inbox = LocalInbox(context) { pokes++ }
+
+        inbox.addGoal(gym)
+        inbox.updateGoal(gym.copy(timesPerPeriod = 3))
+        inbox.removeGoal(gym.id)
+
+        assertEquals(3, pokes)
+    }
+
+    /** A captured line is not a goal: Cíle does not count it, so nothing has to redraw. */
+    @Test fun capturingALineDoesNot() = runBlocking {
+        var pokes = 0
+        val inbox = LocalInbox(context) { pokes++ }
+
+        inbox.add(captured)
+
+        assertEquals(0, pokes)
+    }
+
     /** One store, two lists: writing either must not wipe the other. */
     @Test fun goalsAndItemsDoNotDisturbEachOther() = runBlocking {
         val inbox = LocalInbox(context)

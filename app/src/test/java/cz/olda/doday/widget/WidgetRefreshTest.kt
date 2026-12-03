@@ -5,6 +5,7 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarSettings
 import cz.olda.doday.data.DarkMode
 import cz.olda.doday.data.ThemeSettings
+import cz.olda.doday.ui.free.freeWindowOf
 import cz.olda.doday.ui.theme.CalendarColor
 import org.junit.Test
 import kotlin.test.assertFalse
@@ -41,6 +42,11 @@ class WidgetRefreshTest {
 
     @Test fun soDoesChangingWhichCountrysHolidaysAreRed() {
         assertTrue(widgetNeedsRefresh(plain, plain.copy(holidayCountries = setOf("SK"))))
+    }
+
+    /** Dnes draws its whole bar across the free window, so moving it moves everything. */
+    @Test fun soDoesMovingTheFreeWindow() {
+        assertTrue(widgetNeedsRefresh(plain, plain.copy(freeWindow = freeWindowOf(5, 23))))
     }
 
     @Test fun aChangeTheWidgetCannotSeeDoesNot() {

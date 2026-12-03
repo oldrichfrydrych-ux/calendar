@@ -42,7 +42,11 @@ class SettingsStoreTest {
     /** The key an older Do-day wrote its unasked-for ten minutes into. */
     private val oldReminderKey = intPreferencesKey("default_reminder")
 
-    private val borrowed = listOf(startKey, endKey, oldReminderKey)
+    /** The live reminder key. Borrowed too: a test that left a number here would put a
+     * reminder on every event Olda creates from then on. */
+    private val reminderKey = intPreferencesKey("default_reminder_v2")
+
+    private val borrowed = listOf(startKey, endKey, oldReminderKey, reminderKey)
 
     /**
      * The face he is comparing, borrowed and put back like the rest.
@@ -205,11 +209,26 @@ class SettingsStoreTest {
         var pokes = 0
         val store = SettingsStore(context) { pokes++ }
         // Somewhere other than the default, so the write is a real change.
+        store.update { it.copy(defaultReminderMinutes = 15) }
+        pokes = 0
+
+        store.update { it.copy(defaultReminderMinutes = 30) }
+
+        assertEquals("the widget was redrawn for something it cannot draw", 0, pokes)
+    }
+
+    /**
+     * The free window was invisible to the home screen until Dnes, which draws its whole bar
+     * across it. This test said the opposite before part two.
+     */
+    @Test fun movingTheFreeWindowPokesIt() = runBlocking {
+        var pokes = 0
+        val store = SettingsStore(context) { pokes++ }
         store.update { it.copy(freeWindow = freeWindowOf(6, 22)) }
         pokes = 0
 
         store.update { it.copy(freeWindow = freeWindowOf(7, 21)) }
 
-        assertEquals("the widget was redrawn for something it cannot draw", 0, pokes)
+        assertEquals("Dnes was left drawing yesterday's window", 1, pokes)
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Další at 2×1 and 4×1: the whole card in the calendar's capsule colour.
+
+  One layout for both one-row sizes. The trailing "za 25 min" pill is the only difference the
+  spec draws between them, and it is hidden at 2×1 where there is no room for it.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/next_card" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:src="@drawable/widget_card" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="10dp">
+
+        <FrameLayout android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginEnd="10dp">
+            <ImageView android:id="@+id/next_icon_circle" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:src="@drawable/widget_circle"
+                android:importantForAccessibility="no" />
+            <ImageView android:id="@+id/next_icon" android:layout_width="18dp"
+                android:layout_height="18dp" android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/next_title" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                android:textFontWeight="700" android:textSize="14sp" android:maxLines="2"
+                android:ellipsize="end" />
+            <TextView android:id="@+id/next_detail" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                android:textFontWeight="500" android:textSize="12sp" android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <FrameLayout android:id="@+id/next_soon_box" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginStart="8dp">
+            <ImageView android:id="@+id/next_soon_pill" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:scaleType="fitXY"
+                android:src="@drawable/widget_pill" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/next_soon" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:paddingStart="10dp"
+                android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

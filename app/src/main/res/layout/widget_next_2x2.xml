@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Další at 2×2: the time large, the event in a capsule under it, and what comes after. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/next_card" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:src="@drawable/widget_card" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="14dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="bottom">
+            <TextView android:id="@+id/next_time" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                android:textFontWeight="700" android:textSize="28sp" android:maxLines="1"
+                android:ellipsize="end" android:fontFeatureSettings="tnum" />
+            <TextView android:id="@+id/next_soon" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginStart="8dp" android:layout_marginBottom="3dp"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+
+        <FrameLayout android:id="@+id/next_capsule_box" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp">
+            <ImageView android:id="@+id/next_capsule" android:layout_width="match_parent"
+                android:layout_height="match_parent" android:scaleType="fitXY"
+                android:src="@drawable/widget_pill" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:padding="10dp">
+                <FrameLayout android:layout_width="28dp" android:layout_height="28dp"
+                    android:layout_marginEnd="8dp">
+                    <ImageView android:id="@+id/next_icon_circle" android:layout_width="match_parent"
+                        android:layout_height="match_parent" android:src="@drawable/widget_circle"
+                        android:importantForAccessibility="no" />
+                    <ImageView android:id="@+id/next_icon" android:layout_width="16dp"
+                        android:layout_height="16dp" android:layout_gravity="center"
+                        android:importantForAccessibility="no" />
+                </FrameLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/next_title" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                        android:textFontWeight="700" android:textSize="13sp" android:maxLines="2"
+                        android:ellipsize="end" />
+                    <TextView android:id="@+id/next_detail" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                        android:textFontWeight="500" android:textSize="12sp" android:maxLines="1"
+                        android:ellipsize="end" />
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
+
+        <TextView android:id="@+id/next_after" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp"
+            android:fontFamily="@font/manrope_family" android:textFontWeight="500"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+</FrameLayout>

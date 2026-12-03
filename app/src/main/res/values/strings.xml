@@ -221,6 +221,19 @@
     <!-- What TalkBack says on the two halves of the widget; both open the same thing. -->
     <string name="widget_add_pill_label">Napsat novou událost</string>
     <string name="widget_add_plus_label">Nová událost</string>
+    <!-- Every widget that reads the calendar says this when it may not. -->
+    <string name="widget_no_access">Povol Do-day přístup ke kalendáři</string>
+    <!-- Další: the next event. -->
+    <string name="widget_next_label">Další událost</string>
+    <string name="widget_next_description">Co má Olda nejbližšího a za jak dlouho</string>
+    <string name="widget_next_empty">Nic naplánováno</string>
+    <string name="widget_next_now">teď</string>
+    <string name="widget_next_soon_one">za %1$d minutu</string>
+    <string name="widget_next_soon_few">za %1$d minuty</string>
+    <string name="widget_next_soon_many">za %1$d minut</string>
+    <string name="widget_next_until">do %1$s</string>
+    <string name="widget_next_after">Potom %1$s · %2$s</string>
+    <string name="widget_next_dot">%1$s · %2$s</string>
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

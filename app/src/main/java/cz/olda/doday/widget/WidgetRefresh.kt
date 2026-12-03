@@ -29,6 +29,7 @@ fun widgetNeedsRefresh(before: CalendarSettings, after: CalendarSettings): Boole
 internal val WIDGET_PROVIDERS: List<Class<out android.appwidget.AppWidgetProvider>> = listOf(
     MonthWidgetProvider::class.java,
     AddWidgetProvider::class.java,
+    NextWidgetProvider::class.java,
 )
 
 /**

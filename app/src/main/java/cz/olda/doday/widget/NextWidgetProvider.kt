@@ -1,0 +1,242 @@
+package cz.olda.doday.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.RemoteViews
+import cz.olda.doday.MainActivity
+import cz.olda.doday.R
+import cz.olda.doday.notify.ReminderNotifications
+import cz.olda.doday.ui.format.CzechCount
+import cz.olda.doday.ui.format.czechCount
+import cz.olda.doday.ui.shell.Destination
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * Další: the one next event, and how soon it is.
+ *
+ * Three sizes out of two layouts — the two one-row sizes differ only by a trailing pill, which
+ * is hidden where there is no room for it. Which layout is used comes from the launcher's own
+ * reported size, not from an API 31 size map, because the minimum here is 29 and a fallback
+ * nobody exercises is a fallback nobody can trust.
+ */
+class NextWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+    }
+
+    /** A resize is a new layout, so the launcher's own size change has to redraw. */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        render(context, manager, intArrayOf(appWidgetId))
+    }
+
+    private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        val finished = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                val today = LocalDate.now()
+                val data = withTimeoutOrNull(8_000) {
+                    loadWidgetData(context, today, today.plusDays(8))
+                }
+                val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
+                    ?: systemDarkOf(context)
+                val content = data?.let { nextContent(it, LocalDateTime.now()) }
+                withContext(Dispatchers.Main) {
+                    for (id in ids) {
+                        val options = runCatching { manager.getAppWidgetOptions(id) }.getOrNull()
+                        val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+                        val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                        manager.updateAppWidget(
+                            id,
+                            nextViews(
+                                context, id, content, dark,
+                                tall = h >= TWO_ROW_HEIGHT_DP,
+                                wide = w >= WIDE_WIDTH_DP,
+                            ),
+                        )
+                    }
+                }
+            } finally {
+                finished.finish()
+            }
+        }
+    }
+}
+
+/** Below this many dp tall, Další is a single row. */
+private const val TWO_ROW_HEIGHT_DP = 110
+
+/** Below this many dp across, the one-row size has no room for the trailing "za 25 min" pill. */
+private const val WIDE_WIDTH_DP = 250
+
+private val hhmm: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
+
+/**
+ * What the launcher is handed.
+ *
+ * [content] is null when there is no calendar access: the card then carries the one line asking
+ * for it, and a tap still opens the app, where the permission screen lives.
+ */
+internal fun nextViews(
+    context: Context,
+    appWidgetId: Int,
+    content: NextContent?,
+    dark: Boolean,
+    tall: Boolean,
+    wide: Boolean,
+): RemoteViews {
+    val layout = if (tall) R.layout.widget_next_2x2 else R.layout.widget_next_1row
+    val palette = WidgetPalette.of(dark)
+    val views = RemoteViews(context.packageName, layout)
+
+    // The one-row sizes are the whole card in the calendar's colour; the 2×2 is a white card
+    // with a coloured capsule inside it.
+    val calendar = content?.calendar?.let { palette.calendar(it) }
+    val cardColour = if (!tall && calendar != null) calendar.capsule else palette.card
+    val onCard = if (!tall && calendar != null) calendar.onCapsule else palette.ink
+    views.setInt(R.id.next_card, "setColorFilter", cardColour)
+
+    if (content == null || content.empty) {
+        return views.alsoEmpty(context, palette, tall, onCard, content == null, appWidgetId)
+    }
+
+    views.setTextViewText(R.id.next_title, content.title)
+    views.setTextColor(R.id.next_title, onCard)
+    views.setTextViewText(R.id.next_detail, detailLine(context, content))
+    views.setTextColor(R.id.next_detail, if (tall) palette.quietInk else onCard)
+    views.setViewVisibility(R.id.next_title, View.VISIBLE)
+    views.setViewVisibility(R.id.next_detail, View.VISIBLE)
+
+    views.setInt(R.id.next_icon_circle, "setColorFilter", palette.card)
+    val icon = content.icon
+    views.setImageViewResource(
+        R.id.next_icon,
+        if (icon != null) widgetIcon(icon) else R.drawable.widget_icon_dot,
+    )
+    views.setInt(R.id.next_icon, "setColorFilter", calendar?.strong ?: palette.accent)
+
+    val soon = soonLine(context, content)
+    if (tall) {
+        views.setTextViewText(R.id.next_time, content.start?.format(hhmm).orEmpty())
+        views.setTextColor(R.id.next_time, palette.ink)
+        views.setTextViewText(R.id.next_soon, soon.orEmpty())
+        views.setTextColor(R.id.next_soon, palette.accentText)
+        views.setInt(R.id.next_capsule, "setColorFilter", calendar?.capsule ?: palette.accentSoft)
+        val after = content.after
+        views.setTextViewText(
+            R.id.next_after,
+            if (after == null) {
+                ""
+            } else {
+                context.getString(R.string.widget_next_after, after.first.format(hhmm), after.second)
+            },
+        )
+        views.setTextColor(R.id.next_after, palette.quietInk)
+    } else {
+        views.setViewVisibility(R.id.next_soon_box, if (soon != null && wide) View.VISIBLE else View.GONE)
+        views.setTextViewText(R.id.next_soon, soon.orEmpty())
+        views.setTextColor(R.id.next_soon, calendar?.onCapsule ?: palette.ink)
+        views.setInt(R.id.next_soon_pill, "setColorFilter", palette.card)
+    }
+
+    views.setOnClickPendingIntent(
+        R.id.next_card,
+        PendingIntent.getActivity(
+            context,
+            widgetRequestCode(WidgetKind.NEXT, appWidgetId),
+            eventIntent(context, content),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ),
+    )
+    return views
+}
+
+/** Nothing ahead, or no access to look: one line and a tap that opens Agenda. */
+private fun RemoteViews.alsoEmpty(
+    context: Context,
+    palette: WidgetPalette,
+    tall: Boolean,
+    onCard: Int,
+    noAccess: Boolean,
+    appWidgetId: Int,
+): RemoteViews {
+    setTextViewText(
+        R.id.next_title,
+        context.getString(if (noAccess) R.string.widget_no_access else R.string.widget_next_empty),
+    )
+    setTextColor(R.id.next_title, palette.quietInk)
+    setViewVisibility(R.id.next_detail, View.GONE)
+    setImageViewResource(R.id.next_icon, R.drawable.widget_icon_dot)
+    setInt(R.id.next_icon_circle, "setColorFilter", palette.accentSoft)
+    setInt(R.id.next_icon, "setColorFilter", palette.quietInk)
+    if (tall) {
+        setTextViewText(R.id.next_time, "")
+        setTextViewText(R.id.next_soon, "")
+        setTextViewText(R.id.next_after, "")
+        setInt(R.id.next_capsule, "setColorFilter", palette.accentSoft)
+    } else {
+        setViewVisibility(R.id.next_soon_box, View.GONE)
+    }
+    setOnClickPendingIntent(
+        R.id.next_card,
+        PendingIntent.getActivity(
+            context,
+            widgetRequestCode(WidgetKind.NEXT, appWidgetId),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_OPEN_TAB, Destination.start.name),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        ),
+    )
+    return this
+}
+
+/** "do 11:30 · Zasedačka 3", or whichever half of it there is. */
+internal fun detailLine(context: Context, content: NextContent): String {
+    val until = content.end?.let { context.getString(R.string.widget_next_until, it.format(hhmm)) }
+    val place = content.place
+    return when {
+        until != null && place != null -> context.getString(R.string.widget_next_dot, until, place)
+        until != null -> until
+        else -> place.orEmpty()
+    }
+}
+
+/** "teď", "za 25 minut", or nothing once the start is more than an hour off. */
+internal fun soonLine(context: Context, content: NextContent): String? {
+    if (content.started) return context.getString(R.string.widget_next_now)
+    val minutes = content.soonMinutes ?: return null
+    return context.getString(
+        when (czechCount(minutes)) {
+            CzechCount.ONE -> R.string.widget_next_soon_one
+            CzechCount.FEW -> R.string.widget_next_soon_few
+            CzechCount.MANY -> R.string.widget_next_soon_many
+        },
+        minutes,
+    )
+}
+
+/** The event's own detail screen, through the extras a tapped reminder already uses. */
+internal fun eventIntent(context: Context, content: NextContent): Intent =
+    Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        .putExtra(ReminderNotifications.EXTRA_EVENT_ID, content.eventId ?: -1L)
+        .putExtra(ReminderNotifications.EXTRA_BEGIN, content.beginMillis ?: 0L)
+        .putExtra(ReminderNotifications.EXTRA_ALL_DAY, false)

@@ -8,6 +8,7 @@ import cz.olda.doday.ui.day.snappedMinute
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.isAway
 import cz.olda.doday.ui.free.span
+import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.free.usableStart
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -238,3 +239,38 @@ private fun roomyGaps(
 private fun minutesOf(time: LocalTime): Int = time.hour * 60 + time.minute
 
 private fun at(minutes: Int): LocalTime = LocalTime.of(minutes / 60, minutes % 60)
+
+/**
+ * The same suggestions as drawable things: one per goal that [slots] found a time for, in the
+ * order [goals] itself is in — which is what the shell did before this was lifted out of it,
+ * and what the Inbox, Plán and the ghosts all read.
+ *
+ * This exists so that the app and the home screen cannot offer Olda two different Tuesdays. It
+ * was built inside `DoDayApp`'s composition, where a widget could never reach it; now the shell
+ * and the widgets call the same function over the same `slots`.
+ *
+ * It knows nothing about the goals Olda has waved away. That set lives in the shell's memory and
+ * is written nowhere, so a widget could not honour it even if this tried — the shell filters its
+ * own ghosts, and the Inbox still reads a dismissed goal's time from the unfiltered list.
+ */
+fun ghostsFor(
+    goals: List<Goal>,
+    counted: (Goal) -> Int,
+    instances: List<EventInstance>,
+    choices: CalendarChoices,
+    now: LocalDateTime,
+    window: FreeWindow = FreeWindow.Default,
+): List<Ghost> {
+    val at = slots(
+        goals = goals,
+        counted = counted,
+        instances = instances,
+        choices = choices,
+        from = now,
+        window = window,
+    )
+    return goals.mapNotNull { goal ->
+        val time = at[goal.id] ?: return@mapNotNull null
+        Ghost(goalId = goal.id, title = goal.title, at = time, lengthMinutes = goal.lengthMinutes)
+    }
+}

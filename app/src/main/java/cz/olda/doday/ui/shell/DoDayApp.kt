@@ -82,7 +82,7 @@ import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
-import cz.olda.doday.ui.inbox.slots
+import cz.olda.doday.ui.inbox.ghostsFor
 import cz.olda.doday.ui.plan.PlanScreen
 import cz.olda.doday.ui.plan.PlanCalendarSheet
 import cz.olda.doday.ui.plan.Plannable
@@ -538,30 +538,28 @@ fun DoDayApp(
     }
     // One pass for every goal at once, because the order between them — and not sending two
     // goals to the same minute — is a decision about the whole set.
-    val goalSlots = remember(goals, goalCounts, goalEvents, choices, inboxNow, window) {
+    // Every suggestion Do-day would offer, from the one function the widgets call too, so the
+    // app and the home screen can never offer him two different Tuesdays.
+    val allGhosts = remember(goals, goalCounts, goalEvents, choices, inboxNow, window) {
         if (choices == null) {
-            emptyMap()
+            emptyList()
         } else {
-            slots(
+            ghostsFor(
                 goals = goals,
                 counted = { goal -> goalCounts[goal.id]?.size ?: 0 },
                 instances = goalEvents,
                 choices = choices,
-                from = inboxNow,
+                now = inboxNow,
                 window = window,
             )
         }
     }
 
-    // The same suggestions as a drawable thing, minus the ones he has waved away. One source
-    // for the Inbox's chip, Plán's strip and the ghosts, so the three can never offer him
-    // three different Tuesdays.
-    val ghosts = remember(goalSlots, goals, dismissed) {
-        goals.mapNotNull { goal ->
-            val at = goalSlots[goal.id] ?: return@mapNotNull null
-            if (goal.id in dismissed) return@mapNotNull null
-            Ghost(goal.id, goal.title, at, goal.lengthMinutes)
-        }
+    // The ones he has not waved away. Dismissals are the shell's own memory, written nowhere —
+    // which is why they are filtered here and not inside `ghostsFor`, and why the Inbox below
+    // still reads a dismissed goal's time from the unfiltered list, exactly as it did before.
+    val ghosts = remember(allGhosts, dismissed) {
+        allGhosts.filterNot { it.goalId in dismissed }
     }
 
     Box(modifier = modifier.fillMaxSize().background(colors.paper)) {
@@ -777,7 +775,7 @@ fun DoDayApp(
                             freeMinutesOn(day, goalEvents, choices ?: CalendarChoices.none, inboxNow, window)
                         },
                         countedFor = { goal -> goalCounts[goal.id].orEmpty() },
-                        slotFor = { goal -> goalSlots[goal.id] },
+                        slotFor = { goal -> allGhosts.firstOrNull { it.goalId == goal.id }?.at },
                         onOpen = { item ->
                             capturedItem = item
                             editorOpen = true

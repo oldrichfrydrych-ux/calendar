@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dnes at 4×2: the date and the day's shape on top, the free window as a drawn bar across the
+  middle, and the next two things under it.
+
+  The cookie and the bar are bitmaps because neither is a shape a RemoteViews can describe; the
+  words around them are real TextViews, so his font-size setting still moves them.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <ImageView android:id="@+id/today_card" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY"
+        android:src="@drawable/widget_card" android:importantForAccessibility="no" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:padding="14dp">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+
+            <FrameLayout android:layout_width="46dp" android:layout_height="46dp"
+                android:layout_marginEnd="10dp">
+                <ImageView android:id="@+id/today_cookie" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitXY" />
+                <TextView android:id="@+id/today_day" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_gravity="center_vertical"
+                    android:gravity="center" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="19sp" android:maxLines="1"
+                    android:fontFeatureSettings="tnum" android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/today_weekday" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                    android:textFontWeight="700" android:textSize="17sp" android:maxLines="1"
+                    android:ellipsize="end" />
+                <TextView android:id="@+id/today_subtitle" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="1dp"
+                    android:fontFamily="@font/manrope_family" android:textFontWeight="500"
+                    android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+
+            <FrameLayout android:id="@+id/today_free_box" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp">
+                <ImageView android:id="@+id/today_free_pill" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/today_free" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:paddingStart="10dp"
+                    android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+                    android:fontFamily="@font/manrope_family" android:textFontWeight="700"
+                    android:textSize="13sp" android:maxLines="1" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <ImageView android:id="@+id/today_bar" android:layout_width="match_parent"
+            android:layout_height="30dp" android:layout_marginTop="10dp"
+            android:scaleType="fitXY" />
+
+        <LinearLayout android:id="@+id/today_hours" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="horizontal"
+            android:importantForAccessibility="no">
+            <TextView android:id="@+id/today_hour_0" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="start"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+            <TextView android:id="@+id/today_hour_1" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+            <TextView android:id="@+id/today_hour_2" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+            <TextView android:id="@+id/today_hour_3" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
+                android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                android:textSize="11sp" android:maxLines="1" android:fontFeatureSettings="tnum" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <FrameLayout android:id="@+id/today_first_box" android:layout_width="0dp"
+                android:layout_height="match_parent" android:layout_weight="1">
+                <ImageView android:id="@+id/today_first_pill" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill" android:importantForAccessibility="no" />
+                <LinearLayout android:id="@+id/today_first_content" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:orientation="horizontal"
+                    android:gravity="center_vertical" android:padding="9dp">
+                    <FrameLayout android:layout_width="26dp" android:layout_height="26dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:id="@+id/today_first_circle" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:src="@drawable/widget_circle"
+                            android:importantForAccessibility="no" />
+                        <ImageView android:id="@+id/today_first_icon" android:layout_width="15dp"
+                            android:layout_height="15dp" android:layout_gravity="center"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/today_first_title" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                            android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                            android:ellipsize="end" />
+                        <TextView android:id="@+id/today_first_time" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                            android:textFontWeight="500" android:textSize="11sp" android:maxLines="1"
+                            android:ellipsize="end" android:fontFeatureSettings="tnum" />
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView android:id="@+id/today_first_empty" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:gravity="center"
+                    android:paddingStart="8dp" android:paddingEnd="8dp" android:visibility="gone"
+                    android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                    android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+            </FrameLayout>
+            <FrameLayout android:id="@+id/today_second_box" android:layout_width="0dp"
+                android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp">
+                <ImageView android:id="@+id/today_second_pill" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:scaleType="fitXY"
+                    android:src="@drawable/widget_pill" android:importantForAccessibility="no" />
+                <LinearLayout android:id="@+id/today_second_content" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:orientation="horizontal"
+                    android:gravity="center_vertical" android:padding="9dp">
+                    <FrameLayout android:layout_width="26dp" android:layout_height="26dp"
+                        android:layout_marginEnd="8dp">
+                        <ImageView android:id="@+id/today_second_circle" android:layout_width="match_parent"
+                            android:layout_height="match_parent" android:src="@drawable/widget_circle"
+                            android:importantForAccessibility="no" />
+                        <ImageView android:id="@+id/today_second_icon" android:layout_width="15dp"
+                            android:layout_height="15dp" android:layout_gravity="center"
+                            android:importantForAccessibility="no" />
+                    </FrameLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/today_second_title" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                            android:textFontWeight="700" android:textSize="13sp" android:maxLines="1"
+                            android:ellipsize="end" />
+                        <TextView android:id="@+id/today_second_time" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+                            android:textFontWeight="500" android:textSize="11sp" android:maxLines="1"
+                            android:ellipsize="end" android:fontFeatureSettings="tnum" />
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView android:id="@+id/today_second_empty" android:layout_width="match_parent"
+                    android:layout_height="match_parent" android:gravity="center"
+                    android:paddingStart="8dp" android:paddingEnd="8dp" android:visibility="gone"
+                    android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+                    android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

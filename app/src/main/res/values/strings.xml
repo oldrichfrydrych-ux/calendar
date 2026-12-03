@@ -234,6 +234,16 @@
     <string name="widget_next_until">do %1$s</string>
     <string name="widget_next_after">Potom %1$s · %2$s</string>
     <string name="widget_next_dot">%1$s · %2$s</string>
+    <string name="widget_today_label">Dnes</string>
+    <string name="widget_today_description">Dnešek v jednom pohledu: kolik toho je a kolik zbývá</string>
+    <string name="widget_today_events_one">%1$d událost</string>
+    <string name="widget_today_events_few">%1$d události</string>
+    <string name="widget_today_events_many">%1$d událostí</string>
+    <string name="widget_today_free">%1$d h volna</string>
+    <string name="widget_today_free_none">nic volného</string>
+    <string name="widget_today_empty">Zbytek dne je volný</string>
+    <string name="widget_today_tomorrow">zítra %1$s</string>
+    <string name="widget_today_bar">Den od %1$d do %2$d hodin, %3$s</string>
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  sport: the Material Rounded glyph `EventIcon.vector` gives the app — see ui/icon/EventIcons.kt.
+  Exported from the library's own path data rather than redrawn, so the widget and the screens
+  cannot disagree. White on purpose: a widget tints it in code.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M20.57,14.86 l0.72,-0.72 c0.39,-0.39 0.39,-1.02 0,-1.41 l-0.02,-0.02 c-0.39,-0.39 -1.02,-0.39 -1.41,0 L17,15.57 L8.43,7 l2.86,-2.86 c0.39,-0.39 0.39,-1.02 0,-1.41 l-0.02,-0.02 c-0.39,-0.39 -1.02,-0.39 -1.41,0 l-0.72,0.72 l-0.72,-0.72 c-0.39,-0.39 -1.03,-0.39 -1.42,0 L5.57,4.14 l-0.72,-0.72 c-0.39,-0.39 -1.04,-0.39 -1.43,0 c-0.39,0.39 -0.39,1.04 0,1.43 l0.72,0.72 L2.71,7 c-0.39,0.39 -0.39,1.02 0,1.41 l0.72,0.72 l-0.72,0.73 c-0.39,0.39 -0.39,1.02 0,1.41 l0.02,0.02 c0.39,0.39 1.02,0.39 1.41,0 L7,8.43 L15.57,17 l-2.86,2.86 c-0.39,0.39 -0.39,1.02 0,1.41 l0.02,0.02 c0.39,0.39 1.02,0.39 1.41,0 l0.72,-0.72 l0.72,0.72 c0.39,0.39 1.02,0.39 1.41,0 l1.43,-1.43 l0.72,0.72 c0.39,0.39 1.04,0.39 1.43,0 c0.39,-0.39 0.39,-1.04 0,-1.43 l-0.72,-0.72 L21.29,17 c0.39,-0.39 0.39,-1.02 0,-1.41 l-0.72,-0.73 z" />
+</vector>

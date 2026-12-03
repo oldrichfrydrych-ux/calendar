@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  health: the Material Rounded glyph `EventIcon.vector` gives the app — see ui/icon/EventIcons.kt.
+  Exported from the library's own path data rather than redrawn, so the widget and the screens
+  cannot disagree. White on purpose: a widget tints it in code.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M19,3 L5,3 c-1.1,0 -1.99,0.9 -1.99,2 L3,19 c0,1.1 0.9,2 2,2 h14 c1.1,0 2,-0.9 2,-2 L21,5 c0,-1.1 -0.9,-2 -2,-2 z M17,14 h-3 v3 c0,0.55 -0.45,1 -1,1 h-2 c-0.55,0 -1,-0.45 -1,-1 v-3 L7,14 c-0.55,0 -1,-0.45 -1,-1 v-2 c0,-0.55 0.45,-1 1,-1 h3 L10,7 c0,-0.55 0.45,-1 1,-1 h2 c0.55,0 1,0.45 1,1 v3 h3 c0.55,0 1,0.45 1,1 v2 c0,0.55 -0.45,1 -1,1 z" />
+</vector>

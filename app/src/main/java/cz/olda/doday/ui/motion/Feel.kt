@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.motion
 
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 
 /**
@@ -23,7 +24,7 @@ enum class Feel {
     /** It was taken back: Undo, tapped in the snackbar. */
     Undone,
 
-    /** It is gone: a hold-to-delete that was held long enough. */
+    /** It left his day: the delete he tapped, hidden everywhere and the screen popped back. */
     Gone,
     ;
 
@@ -39,4 +40,17 @@ enum class Feel {
         Undone -> HapticFeedbackType.ToggleOff
         Gone -> HapticFeedbackType.Reject
     }
+}
+
+/**
+ * One snapped step of a drag: the tick in the fingers, then the quiet click.
+ *
+ * In that order, and in one place, because the proposal's first rule is that haptics lead and
+ * sound adds — and because it is the order a finger notices. Every dragging gesture in the app
+ * calls this rather than deciding for itself; [Clicks] is silent unless something provided a
+ * real one, so a phone with its touch sounds off simply ticks.
+ */
+internal fun step(haptics: HapticFeedback, clicks: Clicks) {
+    haptics.performHapticFeedback(Feel.Tick.type())
+    clicks.tick()
 }

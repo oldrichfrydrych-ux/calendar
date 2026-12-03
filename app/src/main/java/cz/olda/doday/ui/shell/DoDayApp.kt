@@ -118,7 +118,9 @@ import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.ui.calendar.rememberCalendarChoices
 import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.calendar.rememberCalendarStore
+import cz.olda.doday.ui.motion.LocalClicks
 import cz.olda.doday.ui.motion.Motion
+import cz.olda.doday.ui.motion.step
 import androidx.activity.compose.BackHandler
 import cz.olda.doday.ui.permission.CalendarPermissionScreen
 import cz.olda.doday.ui.settings.SettingsSheet
@@ -134,9 +136,6 @@ import cz.olda.doday.ui.month.MonthScreen
 import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
-
-/** The tick a snapped step makes: the one Compose has everywhere, not a vibration of our own. */
-private val Tick = Feel.Tick.type()
 
 /** The day changed: an event saved, moved, stretched, or a suggestion taken. */
 private val Done = Feel.Done.type()
@@ -236,6 +235,7 @@ fun DoDayApp(
     // Every feeling the app has goes through one hand, declared before the first thing that
     // asks for one: a delete happens well above the drag that ticks.
     val haptics = LocalHapticFeedback.current
+    val clicks = LocalClicks.current
 
     // Deleting: held for five seconds so Undo has something to undo, with the event hidden
     // from every screen in the meantime. `deleting` is a series waiting to be asked about.
@@ -898,7 +898,7 @@ fun DoDayApp(
                             carriedTick = dropTarget.drop(centre)?.at
                             // The lift is felt as well as seen, which the Motion table has
                             // asked for since it was written.
-                            haptics.performHapticFeedback(Tick)
+                            step(haptics, clicks)
                         },
                         onCarryMove = { moved ->
                             if (carriedAt == null) return@PlanScreen
@@ -906,7 +906,7 @@ fun DoDayApp(
                             carriedMoved = true
                             // One tick per snapped step: the ghost has arrived somewhere new.
                             val at = dropTarget.drop(moved)?.at
-                            if (at != null && at != carriedTick) haptics.performHapticFeedback(Tick)
+                            if (at != null && at != carriedTick) step(haptics, clicks)
                             carriedTick = at
                         },
                         // A tap is the drag's twin and ends in the same one writer: the Někdy
@@ -976,7 +976,7 @@ fun DoDayApp(
                 // nothing has ever done: the ghost has arrived somewhere new, so the thumb is
                 // told. Silent while the finger moves inside the same quarter of an hour.
                 val at = dropTarget.drop(moved)?.at
-                if (at != null && at != ticked) haptics.performHapticFeedback(Tick)
+                if (at != null && at != ticked) step(haptics, clicks)
                 ticked = at
             },
             onDragEnd = {

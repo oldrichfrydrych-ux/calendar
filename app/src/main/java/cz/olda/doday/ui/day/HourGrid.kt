@@ -35,7 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cz.olda.doday.ui.motion.Feel
+import cz.olda.doday.ui.motion.LocalClicks
+import cz.olda.doday.ui.motion.step
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.layout.ThumbWide
@@ -102,6 +103,7 @@ fun HourGrid(
     // The last snapped end the thumb was told about, so a tick is one per step, not per frame.
     var ticked by remember { mutableStateOf<Int?>(null) }
     val haptics = LocalHapticFeedback.current
+    val clicks = LocalClicks.current
     val colors = LocalDoDayColors.current
     val dark = LocalDoDayDarkTheme.current
     val density = LocalDensity.current
@@ -256,7 +258,7 @@ fun HourGrid(
                                             movedTo += delta.y / hourPx * 60f
                                             val step = snappedMove(placed, movedTo)
                                             if (step != movedTick) {
-                                                haptics.performHapticFeedback(Feel.Tick.type())
+                                                step(haptics, clicks)
                                             }
                                             movedTick = step
                                         },
@@ -331,7 +333,7 @@ fun HourGrid(
                                                 // this drag has never actually done.
                                                 val step = resizedEnd(placed.startMinute, minutes.roundToInt())
                                                 if (step != ticked) {
-                                                    haptics.performHapticFeedback(Feel.Tick.type())
+                                                    step(haptics, clicks)
                                                     ticked = step
                                                 }
                                             },

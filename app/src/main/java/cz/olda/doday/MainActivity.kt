@@ -23,6 +23,7 @@ import cz.olda.doday.notify.reminderEvent
 import cz.olda.doday.ui.calendar.rememberSettings
 import cz.olda.doday.ui.shell.Destination
 import cz.olda.doday.ui.shell.DoDayApp
+import cz.olda.doday.ui.motion.ProvideClicks
 import cz.olda.doday.ui.theme.DoDayTheme
 import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.theme.darkTheme
@@ -78,21 +79,25 @@ class MainActivity : ComponentActivity() {
                 }
             }
             DoDayTheme(darkTheme = dark, face = stored?.theme?.face ?: chosenFace) {
-                DoDayApp(
-                    // Test tags reach UiAutomator as resource ids, which is what lets the
-                    // baseline profile's journey find a tab by the same name every device test
-                    // calls it. Nothing in the app reads them; it is a window for tools.
-                    modifier = Modifier.semantics { testTagsAsResourceId = true },
-                    settings = settings,
-                    openEvent = openEvent,
-                    // Cleared once the shell has navigated, so coming back from the detail
-                    // does not reopen it, and a rotation does not either.
-                    onEventOpened = { openEvent = null },
-                    openEditor = openEditor,
-                    onEditorOpened = { openEditor = false },
-                    openTab = openTab,
-                    onTabOpened = { openTab = null },
-                )
+                // The one place the quiet click is turned on: below this the tree is silent, so
+                // every test that composes a screen stays silent too.
+                ProvideClicks {
+                    DoDayApp(
+                        // Test tags reach UiAutomator as resource ids, which is what lets the
+                        // baseline profile's journey find a tab by the same name every device
+                        // test calls it. Nothing in the app reads them; it is a window for tools.
+                        modifier = Modifier.semantics { testTagsAsResourceId = true },
+                        settings = settings,
+                        openEvent = openEvent,
+                        // Cleared once the shell has navigated, so coming back from the detail
+                        // does not reopen it, and a rotation does not either.
+                        onEventOpened = { openEvent = null },
+                        openEditor = openEditor,
+                        onEditorOpened = { openEditor = false },
+                        openTab = openTab,
+                        onTabOpened = { openTab = null },
+                    )
+                }
             }
         }
     }

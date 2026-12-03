@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -210,6 +211,12 @@ fun DoDayApp(
     var settingsOpen by remember { mutableStateOf(false) }
     // So does the editor, for the same reason and because + lives in the bar.
     var editorOpen by remember { mutableStateOf(false) }
+    // Set only by the widget door: its pill looks like a text field, so the keyboard belongs on
+    // the line already. The app's own + leaves it alone, because he is already in the app and
+    // may be reaching for a picker rather than the words.
+    var editorFocusLine by remember { mutableStateOf(false) }
+    // Bumped by every widget ask, so the sheet rebuilds even when it was already open.
+    var editorFreshFor by remember { mutableIntStateOf(0) }
     // The phone's calendars for the editor's picker, read when it opens rather than held all
     // the time, as the Settings sheet does it: calendars come and go.
     var calendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
@@ -373,6 +380,7 @@ fun DoDayApp(
         droppedAt = null
         grownFrom = null
         acceptedSlot = null
+        editorFocusLine = false
     }
     LaunchedEffect(editing?.eventId, editing?.beginMillis) {
         val wanted = editing ?: return@LaunchedEffect
@@ -422,6 +430,15 @@ fun DoDayApp(
     LaunchedEffect(openEditor, permission.granted) {
         if (!openEditor || !permission.granted) return@LaunchedEffect
         settingsOpen = false
+        // Through closeEditor, not straight at the flag. A sheet that is already open is holding
+        // something — an event being edited, a captured Inbox line, the place it grew from —
+        // and setting a flag that is already true would hand him that sheet instead of the
+        // blank one the widget promised. With a captured line in it, saving over it deletes the
+        // line; closeEditor's own comment records that happening once already. Every other door
+        // into the editor is safe only because the editor was shut when it was used.
+        closeEditor()
+        editorFreshFor++
+        editorFocusLine = true
         editorOpen = true
         onEditorOpened()
     }
@@ -431,10 +448,10 @@ fun DoDayApp(
         val wanted = openTab ?: return@LaunchedEffect
         if (!permission.granted) return@LaunchedEffect
         settingsOpen = false
-        navController.navigate(wanted.route) {
-            // One of each, as the reminder does: a second tap replaces rather than stacks.
-            popUpTo(Destination.start.route)
-        }
+        // The same switch the bar itself uses. Hand-rolling it stacked a second Agenda on top
+        // of the first whenever a widget asked for the start destination, because popUpTo is
+        // exclusive — three taps, three presses of back before the app would close.
+        navController.switchTab(wanted)
         onTabOpened()
     }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -1096,6 +1113,8 @@ fun DoDayApp(
         // button on Den means "something on this day", not "something today".
         EditorSheet(
             visible = editorOpen,
+            focusLine = editorFocusLine,
+            freshFor = editorFreshFor,
             writer = writer,
             calendars = calendars,
             // The day Olda was looking at, or today when he was in Agenda.

@@ -218,6 +218,9 @@
     <string name="widget_add_label">Přidat událost</string>
     <string name="widget_add_description">Rovnou napsat novou událost</string>
     <string name="widget_add_placeholder">zítra v 15 porada #práce</string>
+    <!-- What TalkBack says on the two halves of the widget; both open the same thing. -->
+    <string name="widget_add_pill_label">Napsat novou událost</string>
+    <string name="widget_add_plus_label">Nová událost</string>
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

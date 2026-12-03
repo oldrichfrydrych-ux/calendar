@@ -11,8 +11,12 @@ import cz.olda.doday.MainActivity
 import cz.olda.doday.R
 import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.ui.theme.darkTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Přidat: one tap into the editor with the quick-add line waiting.
@@ -28,27 +32,43 @@ import kotlinx.coroutines.runBlocking
 class AddWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        val dark = oldasDarkSetting(context)
-        for (id in ids) {
-            manager.updateAppWidget(id, addWidgetViews(context, id, dark))
+        // Off the main thread and on a clock, as MonthWidgetProvider does. onUpdate runs on a
+        // broadcast receiver's main thread under the ANR deadline, and reading the settings
+        // file is disk I/O — at boot, when the launcher re-adds every widget at once and the
+        // process is cold starting, that is exactly where a widget hangs the app.
+        val finished = goAsync()
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                val dark = withTimeoutOrNull(8_000) { oldasDarkSetting(context) }
+                    ?: systemDarkOf(context)
+                withContext(Dispatchers.Main) {
+                    for (id in ids) manager.updateAppWidget(id, addWidgetViews(context, id, dark))
+                }
+            } finally {
+                finished.finish()
+            }
         }
     }
 }
 
+/** Whether the phone itself is in night mode. */
+internal fun systemDarkOf(context: Context): Boolean =
+    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+
 /**
  * Light or dark as Olda set it, not as the phone has it.
  *
- * The same `darkTheme` the app and the month widget resolve it with. Read blocking, because an
- * `onUpdate` has no scope to wait in; if the file cannot be read the light half is the safer
- * guess, since that is what the app shows before anything is stored.
+ * Suspending, because its caller is off the main thread: reading the settings file is disk I/O
+ * and a broadcast receiver's main thread is not where that belongs. The same `darkTheme` the app
+ * and the month widget resolve this with, and the same fallback as the app when there is nothing
+ * to read — the phone's own night mode, not light.
  */
-internal fun oldasDarkSetting(context: Context): Boolean {
+internal suspend fun oldasDarkSetting(context: Context): Boolean {
     val mode = runCatching {
-        runBlocking { SettingsStore(context.applicationContext).settings.first().theme.darkMode }
+        SettingsStore(context.applicationContext).settings.first().theme.darkMode
     }.getOrNull()
-    val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-        Configuration.UI_MODE_NIGHT_YES
-    return mode?.let { darkTheme(it, systemDark) } ?: false
+    return fallbackDark(mode, systemDarkOf(context))
 }
 
 /**

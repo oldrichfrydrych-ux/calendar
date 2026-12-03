@@ -91,6 +91,21 @@ Manrope in a widget's `TextView` (see Task order, the gate).
 font at all. Manrope would never reach the home screen, which breaks the sibling look.
 Rejected.
 
+**The gate is answered: yes, 3 December 2026.** A throwaway widget put the word "Čtvrtek" on
+Olda's home screen four times — Manrope at 500, 600 and 700, and the platform's own sans in a
+contrasting colour under them — and he confirmed the Manrope lines differ from the system one.
+So approach B stands as written: the five widgets carry their text in ordinary `TextView`s with
+`android:fontFamily="@font/manrope_family"` and `android:textFontWeight`, and nothing has to be
+drawn into a bitmap for the sake of the typeface. Neither fallback is needed.
+
+It took two attempts. The first gate wrote "500 · Čtvrtek 3. prosince" on four lines at 15 sp and
+the launcher clipped everything after the label, leaving Olda with nothing to judge. A test that
+inflated the same `RemoteViews` in the app's own process showed the layout was sound — all four
+lines whole, the three weights measuring three different widths — which placed the fault in the
+launcher's sizing rather than in the font. The second gate used one short word at 26 sp.
+**For part two:** a widget's text is clipped by the launcher's own cell, not by what the layout
+measures in-process, so no widget may depend on a long string fitting.
+
 ---
 
 ## The widgets

@@ -44,6 +44,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -104,6 +106,20 @@ fun EditorSheet(
     defaultReminderMinutes: Int = NO_REMINDER,
     /** Where to grow out of, in root coordinates: the + button, or where the ghost was dropped. */
     anchor: Offset? = null,
+    /**
+     * Put the keyboard straight on the quick-add line.
+     *
+     * True only when the Přidat widget opened this: its pill looks like a text field, so one
+     * tap has to be one tap. Inside the app the sheet opens unfocused, because he may be
+     * reaching for a picker rather than the words.
+     */
+    focusLine: Boolean = false,
+    /**
+     * Bumped by the shell every time a widget asks for the editor, so a sheet that is already
+     * open comes up blank. `editorOpen` going false and true again inside one composition is a
+     * change the sheet never observes.
+     */
+    freshFor: Int = 0,
 ) {
     val colors = LocalDoDayColors.current
     val scope = rememberCoroutineScope()
@@ -114,9 +130,17 @@ fun EditorSheet(
     // of a minute built a fresh one and the sheet quietly forgot what Olda had typed into it.
     // The parser still reads "zítra" against the clock the sheet opened at, which is the clock
     // he was looking at when he typed.
-    val opened = remember(visible, editing) { prefill to now }
-    val state = rememberEditorState(opened.first, opened.second, editing, defaultReminderMinutes)
+    val opened = remember(visible, editing, freshFor) { prefill to now }
+    val state = rememberEditorState(opened.first, opened.second, editing, defaultReminderMinutes, freshFor)
     val focus = LocalFocusManager.current
+    val lineFocus = remember { FocusRequester() }
+
+    // One request per opening: the sheet animates in, so the field has to exist before it can
+    // take focus, and asking again while it is already open would snatch the cursor back from
+    // whatever field he moved to.
+    LaunchedEffect(visible, focusLine) {
+        if (visible && focusLine) runCatching { lineFocus.requestFocus() }
+    }
     var picking by remember { mutableStateOf<Picking?>(null) }
     // The sheet's own bounds, remembered across openings so the growth has a fraction to turn
     // about rather than a guess. See `growthOrigin`.
@@ -280,7 +304,7 @@ fun EditorSheet(
                     // including the pickers.
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    modifier = Modifier.fillMaxWidth().testTag("editor-line"),
+                    modifier = Modifier.fillMaxWidth().focusRequester(lineFocus).testTag("editor-line"),
                 )
 
                 if (state.spans.isNotEmpty()) {

@@ -147,7 +147,13 @@ fun rememberEditorState(
     //
     // Not keyed on defaultReminder at all: it arrives from storage a moment after launch, and a
     // state rebuilt at that moment would take a typed line with it.
-): EditorState = remember(prefill, now, editing) {
+    /**
+     * Bumped when the sheet must come up blank even though it is already open — the Přidat
+     * widget asking for a fresh line. Without it, closing and reopening inside one composition
+     * is a change the sheet never sees, and it hands back the state it had.
+     */
+    freshFor: Int = 0,
+): EditorState = remember(prefill, now, editing, freshFor) {
     EditorState(prefill, now, editing, defaultReminder)
 }
 

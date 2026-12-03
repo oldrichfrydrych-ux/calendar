@@ -14,7 +14,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.theme.FontChoice
 import cz.olda.doday.ui.free.freeWindowOf
-import cz.olda.doday.widget.MonthWidgetProvider
+import cz.olda.doday.widget.refreshWidgets
 import cz.olda.doday.widget.widgetNeedsRefresh
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -82,7 +82,7 @@ class SettingsStore(
      * missing before Phase 7 was not the predicate but *the call*, and a call nothing can see is
      * a call nobody notices has stopped happening.
      */
-    private val refreshWidget: (Context) -> Unit = MonthWidgetProvider::refresh,
+    private val refreshWidget: (Context) -> Unit = ::refreshWidgets,
 ) : SettingsSource {
     private object K {
         val dark = stringPreferencesKey("dark_mode")

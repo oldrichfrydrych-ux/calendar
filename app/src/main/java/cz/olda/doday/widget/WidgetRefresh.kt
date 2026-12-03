@@ -18,3 +18,34 @@ fun widgetNeedsRefresh(before: CalendarSettings, after: CalendarSettings): Boole
         before.calendarChoices != after.calendarChoices ||
         before.calendarsConfigured != after.calendarsConfigured ||
         before.holidayCountries != after.holidayCountries
+
+/**
+ * Every widget the app draws.
+ *
+ * A list rather than call sites, because this is where part two's four have to be added and a
+ * forgotten one is invisible: a widget that is never poked simply keeps yesterday's colours
+ * until the phone reboots. `WidgetRefreshTargetsTest` holds it.
+ */
+internal val WIDGET_PROVIDERS: List<Class<out android.appwidget.AppWidgetProvider>> = listOf(
+    MonthWidgetProvider::class.java,
+    AddWidgetProvider::class.java,
+)
+
+/**
+ * Tell every placed widget to draw itself again.
+ *
+ * Each provider is sent only the ids actually on the home screen, so a widget nobody has placed
+ * costs nothing.
+ */
+fun refreshWidgets(context: android.content.Context) {
+    val manager = android.appwidget.AppWidgetManager.getInstance(context)
+    for (provider in WIDGET_PROVIDERS) {
+        val ids = manager.getAppWidgetIds(android.content.ComponentName(context, provider))
+        if (ids.isEmpty()) continue
+        context.sendBroadcast(
+            android.content.Intent(context, provider)
+                .setAction(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+        )
+    }
+}

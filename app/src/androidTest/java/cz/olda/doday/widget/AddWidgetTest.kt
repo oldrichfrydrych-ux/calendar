@@ -123,6 +123,25 @@ class AddWidgetTest {
         assertEquals("two kinds answer the same code", kinds.size, kinds.distinct().size)
     }
 
+    /**
+     * TalkBack lands on the + and must be told what it is.
+     *
+     * Both its children are marked unimportant for accessibility so the circle reads as one
+     * thing; without a description on the box itself that one thing is announced as "button".
+     */
+    @Test fun bothTapTargetsAreLabelledForTalkBack() {
+        val view = inflate(dark = false)
+
+        assertEquals(
+            context.getString(R.string.widget_add_pill_label),
+            view.findViewById<View>(R.id.add_pill_box).contentDescription?.toString(),
+        )
+        assertEquals(
+            context.getString(R.string.widget_add_plus_label),
+            view.findViewById<View>(R.id.add_circle_box).contentDescription?.toString(),
+        )
+    }
+
     /** Review Focus 4: at twice the font size the + must still be on the widget. */
     @Test fun nothingClipsAtDoubleTheFontSize() {
         val view = laidOut(dark = false, fontScale = 2f)
@@ -131,6 +150,13 @@ class AddWidgetTest {
 
         assertTrue("the + ran off the widget", plus.right <= view.width)
         assertTrue("the + was squeezed to nothing", plus.width > 0)
-        assertTrue("the placeholder was squeezed to nothing", text.width > 0)
+        // The one of these that can actually give. The + is a fixed 56 dp and the pill takes
+        // what is left, so the first two hold by construction — but the placeholder is one
+        // ellipsized line, and at a big enough font size every character of it can disappear.
+        val layout = requireNotNull(text.layout) { "the placeholder was never laid out" }
+        assertTrue(
+            "every character of the placeholder was ellipsized away",
+            layout.getEllipsisCount(0) < text.text.length,
+        )
     }
 }

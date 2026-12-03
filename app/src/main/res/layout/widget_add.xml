@@ -28,6 +28,7 @@
 
         <FrameLayout
             android:id="@+id/add_pill_box"
+            android:contentDescription="@string/widget_add_pill_label"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1">
@@ -72,6 +73,7 @@
 
         <FrameLayout
             android:id="@+id/add_circle_box"
+            android:contentDescription="@string/widget_add_plus_label"
             android:layout_width="56dp"
             android:layout_height="56dp"
             android:layout_marginStart="10dp">

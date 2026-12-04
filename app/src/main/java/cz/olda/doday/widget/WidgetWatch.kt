@@ -9,8 +9,10 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.CalendarContract
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.data.InboxContract
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -74,13 +76,16 @@ internal fun nextWake(now: LocalDateTime, events: List<EventInstance>): LocalDat
  * scheduled again, which [CalendarWatchJob] does as its last act.
  */
 internal fun scheduleCalendarWatch(context: Context) {
-    val job = JobInfo.Builder(WATCH_JOB_ID, ComponentName(context, CalendarWatchJob::class.java))
-        .addTriggerContentUri(
-            JobInfo.TriggerContentUri(
-                CalendarContract.CONTENT_URI,
-                JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS,
-            ),
+    val builder =
+        JobInfo.Builder(WATCH_JOB_ID, ComponentName(context, CalendarWatchJob::class.java))
+    // The calendar, and the shared Inbox beside it: a goal typed or ticked off in the task app
+    // changes what Cíle counts, and a Někdy line captured there changes what is waiting.
+    for (uri in WATCHED_URIS) {
+        builder.addTriggerContentUri(
+            JobInfo.TriggerContentUri(uri, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS),
         )
+    }
+    val job = builder
         // A sync writes a hundred rows one after another; waiting for it to settle turns a
         // hundred wake-ups into one.
         .setTriggerContentUpdateDelay(SETTLE.toMillis())
@@ -88,6 +93,22 @@ internal fun scheduleCalendarWatch(context: Context) {
         .build()
     runCatching { context.getSystemService(JobScheduler::class.java)?.schedule(job) }
 }
+
+/** Everything a change in which gives the cards something new to say. */
+private val WATCHED_URIS: List<Uri> = listOf(
+    CalendarContract.CONTENT_URI,
+    InboxContract.items(InboxContract.DEFAULT_AUTHORITY),
+    InboxContract.goals(InboxContract.DEFAULT_AUTHORITY),
+    InboxContract.tasks(InboxContract.DEFAULT_AUTHORITY),
+)
+
+/** What the pending watch is listening to — for the test, which has nothing else to look at. */
+internal fun scheduledTriggerUris(context: Context): List<Uri> =
+    context.getSystemService(JobScheduler::class.java)
+        ?.getPendingJob(WATCH_JOB_ID)
+        ?.triggerContentUris
+        ?.mapNotNull { it?.uri }
+        .orEmpty()
 
 /** The last widget has gone: stop watching. */
 internal fun cancelCalendarWatch(context: Context) {

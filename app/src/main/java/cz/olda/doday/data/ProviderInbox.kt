@@ -77,9 +77,21 @@ class ProviderInbox(
             }
         }
         // Descendants too: the task app notifies the row it touched, not the list.
-        context.contentResolver.registerContentObserver(uri, true, observer)
+        //
+        // Guarded, because with no task app on the phone this is not a quiet no-op: asking to
+        // watch an authority nothing answers is refused outright — "Failed to find provider …
+        // expected to find a valid ContentProvider for this authority" — and that would have
+        // taken down every screen and every widget that reads the Inbox. The read below still
+        // happens; there is simply nothing that could tell us it has changed.
+        val watching = runCatching {
+            context.contentResolver.registerContentObserver(uri, true, observer)
+        }.isSuccess
         trySend(Unit)
-        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
+        awaitClose {
+            if (watching) {
+                runCatching { context.contentResolver.unregisterContentObserver(observer) }
+            }
+        }
     }.buffer(Channel.CONFLATED)
 
     override suspend fun add(item: InboxItem) = write {

@@ -8,7 +8,8 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.CalendarRepository
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
-import cz.olda.doday.data.LocalInbox
+import cz.olda.doday.data.InboxContract
+import cz.olda.doday.data.ProviderInbox
 import cz.olda.doday.data.SettingsStore
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.free.FreeWindow
@@ -61,6 +62,7 @@ internal suspend fun loadWidgetData(
     from: LocalDate,
     to: LocalDate,
     granted: Boolean = hasCalendarAccess(context),
+    goalsAuthority: String = InboxContract.DEFAULT_AUTHORITY,
 ): WidgetData? {
     if (!granted) return null
     return runCatching {
@@ -75,7 +77,11 @@ internal suspend fun loadWidgetData(
             // `load` takes an exclusive end, and the widgets think in inclusive days.
             store.load(from, to.plusDays(1), choices).filter { choices.shows(it.calendarId) }
         }
-        val goals = LocalInbox(context.applicationContext).goals.first()
+        // The task app's, like every other screen since the Inbox was shared. `first()` on a
+        // flow that now watches for changes takes the first read and unregisters again, which is
+        // what a render wants: the watch job is what brings the cards back, not an observer
+        // living in a process that is about to end.
+        val goals = ProviderInbox(context.applicationContext, goalsAuthority).goals.first()
         WidgetData(
             events = events,
             choices = choices,

@@ -83,7 +83,11 @@ class InboxTest {
         assertEquals("it wrote an event instead", 0, writer.saved.size)
         val item = runBlocking { inbox.items.first() }.single()
         assertEquals("zubař", item.title)
-        assertEquals(60, item.lengthMinutes)
+        // No length: the line said a day and a time and nothing about how long. This asserted 60
+        // until 4 December, which was the quick-add parser's assumed hour arriving as if Olda had
+        // typed it — and then showing on the row as "1 h 0 min", a number he would have to
+        // correct. Plán assumes the hour back where a row needs a height.
+        assertEquals(0, item.lengthMinutes)
         assertEquals(3, item.wishedFor?.dayOfMonth)
     }
 

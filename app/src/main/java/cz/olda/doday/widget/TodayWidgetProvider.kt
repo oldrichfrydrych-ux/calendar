@@ -66,7 +66,8 @@ class TodayWidgetProvider : AppWidgetProvider() {
                 // Tomorrow's first capsule stands in for a half today cannot fill, so the
                 // loader has to reach past midnight.
                 val data = withTimeoutOrNull(8_000) {
-                    loadWidgetData(context, today, today.plusDays(2))
+                    // No goals: this widget draws none, and asking would start the task app.
+                    loadWidgetData(context, today, today.plusDays(2), withGoals = false)
                 }
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)

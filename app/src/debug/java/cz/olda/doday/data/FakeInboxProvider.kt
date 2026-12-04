@@ -37,14 +37,17 @@ class FakeInboxProvider : ContentProvider() {
             TASKS, ITEMS -> cursorOf(ITEM_COLUMNS, itemRows)
             // A task app that answers goals without a title column at all: Do-day must not read
             // a column that is not there. The rows a test sets are then one value short too.
-            GOALS -> cursorOf(
-                if (omitGoalTitleColumn) {
-                    GOAL_COLUMNS.filterNot { it == InboxContract.COL_TITLE }.toTypedArray()
-                } else {
-                    GOAL_COLUMNS
-                },
-                goalRows,
-            )
+            GOALS -> {
+                goalReads++
+                cursorOf(
+                    if (omitGoalTitleColumn) {
+                        GOAL_COLUMNS.filterNot { it == InboxContract.COL_TITLE }.toTypedArray()
+                    } else {
+                        GOAL_COLUMNS
+                    },
+                    goalRows,
+                )
+            }
             // A task app older than this contract, whose own UriMatcher has never heard of
             // `version` and says so the way providers do: with a throw, not a null.
             VERSION -> if (versionUriUnknown) {
@@ -132,6 +135,9 @@ class FakeInboxProvider : ContentProvider() {
         var omitGoalTitleColumn: Boolean = false
         val writes: MutableList<Write> = mutableListOf()
 
+        /** How many times a goals read reached this provider, so a test can prove one did not. */
+        var goalReads: Int = 0
+
         /** How many rows an update or a delete says it touched; 1 unless a test says otherwise. */
         var deletedRows: Int? = null
 
@@ -155,6 +161,7 @@ class FakeInboxProvider : ContentProvider() {
             versionUriUnknown = false
             insertsThatLand = null
             landed = 0
+            goalReads = 0
             nextId = 100
             writes.clear()
         }

@@ -2,6 +2,7 @@ package cz.olda.doday.ui.plan
 
 import cz.olda.doday.data.Goal
 import cz.olda.doday.data.InboxItem
+import cz.olda.doday.ui.quickadd.ASSUMED_MINUTES
 
 /**
  * One row of Plán's strip: something waiting for a time.
@@ -39,5 +40,10 @@ fun plannables(
         .sortedWith(compareBy({ it.timesPerPeriod - countOf(it) }, { -it.lengthMinutes }))
         .map { Plannable(it.id, it.title, it.lengthMinutes, countOf(it), it.timesPerPeriod) }
 
-    return behind + items.map { Plannable(it.id, it.title, it.lengthMinutes, null, null) }
+    // An item whose length nobody stated carries none, which the capture leaves at zero on
+    // purpose; Plán is where the assumed hour comes back, because a row needs a height and a
+    // gap to fit into.
+    return behind + items.map {
+        Plannable(it.id, it.title, it.lengthMinutes.takeIf { m -> m > 0 } ?: ASSUMED_MINUTES.toInt(), null, null)
+    }
 }

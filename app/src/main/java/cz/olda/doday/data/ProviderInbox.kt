@@ -157,7 +157,10 @@ class ProviderInbox(
 
     private fun InboxItem.values(): ContentValues = ContentValues().apply {
         put(InboxContract.COL_TITLE, title)
-        put(InboxContract.COL_DURATION_MINUTES, lengthMinutes)
+        // Left out where nobody said how long, so it comes back the same way it went: the task
+        // app stores no duration and `itemOf` reads that absence as zero again. Sending a zero
+        // would be a stored claim that the thing takes no time.
+        if (lengthMinutes > 0) put(InboxContract.COL_DURATION_MINUTES, lengthMinutes)
         // Left out entirely rather than sent as null, so a task app that stores a wish and one
         // that does not both see the same thing: a line with no day attached.
         wishedFor?.let {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.Repeat
+import cz.olda.doday.ui.quickadd.ASSUMED_MINUTES
 import cz.olda.doday.ui.quickadd.QuickAddSpan
 import cz.olda.doday.ui.quickadd.SpanKind
 import cz.olda.doday.ui.quickadd.parseQuickAdd
@@ -97,14 +98,31 @@ class EditorState(
      */
     val savable: Boolean get() = title.isNotBlank()
 
-    /** What to capture when no calendar was chosen: the words, how long, and the day wished for. */
-    fun captured(): InboxItem = InboxItem(
-        id = UUID.randomUUID().toString(),
-        title = title.trim(),
-        lengthMinutes = Duration.between(start, end).toMinutes().toInt().coerceAtLeast(1),
-        // Only when the line actually said a day; the prefill is the + button's guess, not his.
-        wishedFor = start.takeIf { spans.any { span -> span.kind != SpanKind.LENGTH } },
-    )
+    /**
+     * What to capture when no calendar was chosen: the words, how long, and the day wished for.
+     *
+     * The length is zero where nothing said one. The parser gives every line an end because an
+     * event must have one, and [ASSUMED_MINUTES] is its assumption rather than Olda's word —
+     * carried into the Inbox it came back on the row as "1 h 0 min", which reads like a fact he
+     * would then have to correct. Zero is already what the task app means by no duration, and
+     * `plannables` assumes the hour back for the one place that needs a number.
+     *
+     * Stated means the line said so, or the sheet's own fields hold something other than that
+     * hour. A length set by hand to exactly an hour is read as unstated, which costs nothing:
+     * an hour is what everything downstream assumes anyway.
+     */
+    fun captured(): InboxItem {
+        val minutes = Duration.between(start, end).toMinutes()
+        val stated = minutes != ASSUMED_MINUTES ||
+            spans.any { it.kind == SpanKind.LENGTH || it.kind == SpanKind.RANGE }
+        return InboxItem(
+            id = UUID.randomUUID().toString(),
+            title = title.trim(),
+            lengthMinutes = if (stated) minutes.toInt().coerceAtLeast(1) else 0,
+            // Only when the line actually said a day; the prefill is the + button's guess, not his.
+            wishedFor = start.takeIf { spans.any { span -> span.kind != SpanKind.LENGTH } },
+        )
+    }
 
     /**
      * What to write.

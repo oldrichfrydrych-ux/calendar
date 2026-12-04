@@ -60,7 +60,8 @@ class NextWidgetProvider : AppWidgetProvider() {
             try {
                 val today = LocalDate.now()
                 val data = withTimeoutOrNull(8_000) {
-                    loadWidgetData(context, today, today.plusDays(8))
+                    // No goals: this widget draws none, and asking would start the task app.
+                    loadWidgetData(context, today, today.plusDays(8), withGoals = false)
                 }
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)

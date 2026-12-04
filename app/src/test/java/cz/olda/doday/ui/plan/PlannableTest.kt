@@ -46,6 +46,21 @@ class PlannableTest {
         assertNull(row.done)
     }
 
+    /**
+     * An item whose length nobody stated is placed as an hour.
+     *
+     * Plán has to give a row a height and a gap to fit, so this is where the hour that used to
+     * be baked into the capture lives now — once, in the one place that needs a number, instead
+     * of on the Inbox row where it read as a fact Olda had typed.
+     */
+    @Test fun anItemWithNoLengthStatedIsPlannedAsAnHour() {
+        val kolo = InboxItem(id = "k", title = "Koupit kolo", lengthMinutes = 0)
+
+        val row = plannables(emptyList(), { 0 }, listOf(kolo)).single()
+
+        assertEquals(60, row.lengthMinutes)
+    }
+
     @Test fun goalsComeBeforeItems() {
         val rows = plannables(listOf(gym), { 1 }, listOf(zubar))
 

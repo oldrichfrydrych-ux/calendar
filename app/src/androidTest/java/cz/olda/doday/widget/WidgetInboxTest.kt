@@ -55,6 +55,31 @@ class WidgetInboxTest {
         assertEquals(listOf("Běh"), data.goals.map { it.title })
     }
 
+    /**
+     * A widget that draws no goals does not wake the task app.
+     *
+     * Only the Goals widget shows them, and a provider query starts the app that answers it — so
+     * every refresh of Today, the one that ticks most often, was cold-starting the whole task
+     * app process to fetch rows nobody would draw. Olda's phone pays for that in battery, and
+     * a process started this way also applies a restore he has staged, quietly.
+     */
+    @Test fun aWidgetThatDrawsNoGoalsDoesNotWakeTheTaskApp() = runBlocking {
+        FakeInboxProvider.goalRows = listOf(arrayOf<Any?>(9L, "Běh", 45, 2, "WEEK", 1L))
+
+        val data = requireNotNull(
+            loadWidgetData(
+                context,
+                today,
+                today.plusDays(1),
+                goalsAuthority = FakeInboxProvider.AUTHORITY,
+                withGoals = false,
+            ),
+        )
+
+        assertTrue("goals nobody draws", data.goals.isEmpty())
+        assertEquals("the task app was never asked", 0, FakeInboxProvider.goalReads)
+    }
+
     @Test fun theWatchJobWakesOnTheInboxToo() {
         scheduleCalendarWatch(context)
 

@@ -171,11 +171,15 @@ fun InboxScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = captured.title, style = DoDayType.body, color = colors.ink)
-                        Text(
-                            text = captured.saying(),
-                            style = DoDayType.small,
-                            color = colors.quietInk,
-                        )
+                        // No second line at all for a line that said neither a day nor a length:
+                        // an empty one would leave the row taller than what is in it.
+                        captured.saying()?.let { saying ->
+                            Text(
+                                text = saying,
+                                style = DoDayType.small,
+                                color = colors.quietInk,
+                            )
+                        }
                     }
                     ThumbTarget(
                         tag = "inbox-delete-${captured.id}",
@@ -218,11 +222,21 @@ private fun Heading(text: String) {
     )
 }
 
-/** How long it needs, and the day it asked for if it asked for one. */
+/**
+ * How long it needs, and the day it asked for if it asked for one — and nothing it never said.
+ *
+ * A length of zero is "nobody said": the line did not mention one and the task app has none
+ * stored. It used to arrive here as the parser's assumed hour and read as "1 h 0 min", a fact
+ * Olda never gave and would have had to correct.
+ */
 @Composable
-private fun InboxItem.saying(): String {
-    val length = stringResource(R.string.inbox_length, lengthMinutes / 60, lengthMinutes % 60)
+private fun InboxItem.saying(): String? {
+    val length = if (lengthMinutes > 0) {
+        stringResource(R.string.inbox_length, lengthMinutes / 60, lengthMinutes % 60)
+    } else {
+        null
+    }
     val wish = wishedFor ?: return length
-    return DayFormats.dayHeader(wish.toLocalDate()) + " " + DayFormats.time(wish.toLocalTime()) +
-        " · " + length
+    val day = DayFormats.dayHeader(wish.toLocalDate()) + " " + DayFormats.time(wish.toLocalTime())
+    return if (length == null) day else "$day · $length"
 }

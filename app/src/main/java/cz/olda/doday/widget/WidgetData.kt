@@ -63,6 +63,14 @@ internal suspend fun loadWidgetData(
     to: LocalDate,
     granted: Boolean = hasCalendarAccess(context),
     goalsAuthority: String = InboxContract.DEFAULT_AUTHORITY,
+    /**
+     * Whether to ask the task app for its goals at all.
+     *
+     * Only the Goals widget draws them, and a provider query starts the app that answers it — so
+     * Today and Next were cold-starting the whole task app process on every refresh to fetch
+     * rows nobody would draw.
+     */
+    withGoals: Boolean = true,
 ): WidgetData? {
     if (!granted) return null
     return runCatching {
@@ -81,7 +89,11 @@ internal suspend fun loadWidgetData(
         // flow that now watches for changes takes the first read and unregisters again, which is
         // what a render wants: the watch job is what brings the cards back, not an observer
         // living in a process that is about to end.
-        val goals = ProviderInbox(context.applicationContext, goalsAuthority).goals.first()
+        val goals = if (withGoals) {
+            ProviderInbox(context.applicationContext, goalsAuthority).goals.first()
+        } else {
+            emptyList()
+        }
         WidgetData(
             events = events,
             choices = choices,

@@ -30,8 +30,12 @@ data class QuickAdd(
     val spans: List<QuickAddSpan>,
 )
 
-/** How long an event is when the line says nothing about it. */
-private const val DEFAULT_MINUTES = 60L
+/**
+ * How long something is when nothing said: the parser gives every line an end because an event
+ * must have one, `plannables` needs a height for a row, and both mean the same hour. One constant,
+ * so a captured line can also tell this assumption apart from a length Olda actually gave.
+ */
+const val ASSUMED_MINUTES = 60L
 
 /**
  * Reads one line of Czech into an event.
@@ -92,7 +96,7 @@ fun parseQuickAdd(
         range != null -> LocalDateTime.of(startDate, range.to)
             .let { if (it <= start) it.plusDays(1) else it }
         length != null -> start.plusMinutes(length.minutes)
-        else -> start.plusMinutes(DEFAULT_MINUTES)
+        else -> start.plusMinutes(ASSUMED_MINUTES)
     }
 
     val spans = claimed.map { it.span }.sortedBy { it.range.first }

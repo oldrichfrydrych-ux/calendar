@@ -110,27 +110,83 @@ burn, or either half existing only once.
 
 ---
 
-## 4. The first build with the real key means one uninstall
+## 4. The first build with the real key: two apps, one uninstall each
 
-Do-day is on your phone signed with the debug key. The first APK signed with the new key will
-refuse to install over it — Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. You have to
-uninstall Do-day first, once, and that loses:
+Both apps are on your phone signed with the debug key. The first APK signed with the new key
+refuses to install over either of them — Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE` —
+so each app has to be uninstalled once. **Read this whole section before you install anything:**
+one of the two uninstalls throws away data that has no second copy anywhere, and two of the steps
+have to happen *before* the first real-key build, not after.
+
+### Do them as a pair, in one sitting
+
+Both apps declare the same custom permission, `cz.olda.tasks.permission.SHARE_INBOX`, which is
+what guards the shared Inbox. Android lets only one signing identity own a permission name: once
+the re-keyed app holds it, installing the other app while it is still debug-signed is refused with
+`INSTALL_FAILED_DUPLICATE_PERMISSION`. So it is not "re-key Do-day today, the task app next
+week" — the pair is re-keyed together, or the second one cannot go back on the phone.
+
+### Before the first real-key build: the Google sign-in fingerprint
+
+The task app signs you in to Google to sync with Google Tasks, and an Android OAuth client is
+registered against **a certificate fingerprint**. Today's is the debug key's. A re-keyed APK
+presents a different one, and sign-in fails with `DEVELOPER_ERROR` — no error a user could read,
+and the sync simply stops.
+
+1. Read the new key's SHA-1:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs -v app\build\outputs\apk\release\app-release.apk
+```
+
+   (or `keytool -list -v -keystore <the keystore>`, which asks for the password.)
+
+2. In the Google Cloud console for the task app's project → **APIs & Services → Credentials** →
+   the Android OAuth client → add that SHA-1 beside the debug one. Keep both: the debug key is
+   still what device tests and CI build with.
+
+Adding a fingerprint takes effect within minutes. Doing it after the install instead means a
+stretch where the app is on your phone and cannot reach your Google account.
+
+### Before the first real-key build: back the task app up
+
+Uninstalling the task app deletes its database, and that is **the one irreplaceable thing in
+either app**: every task, list, tag, priority, group, heading, duration, note, the goals Do-day
+keeps there, and the wished-for days on captured lines. Google Tasks holds a thin copy of some
+titles and due dates and nothing else — tags, priorities, groups and headings never reach Google
+at all.
+
+So, in the task app: **Settings → Backup → write a backup**, and check the file is really there
+(it is written where you pick, so put it somewhere that is not only on the phone). After the
+re-keyed APK is installed, open Settings → Backup → restore from it. The restore accepts a backup
+from the same schema version or an older one, so a file written today restores into tomorrow's
+build.
+
+### What Do-day's own uninstall loses
 
 - the free-time window, dark-mode choice, the font being tried, and the chosen Plán calendar
-- **the Inbox: every Někdy item and every goal you have typed.** They live in the app's own
-  storage too (`data/LocalInbox.kt`, a DataStore), which this list did not say until 4 December.
-  Until the task app shares its Inbox, there is nowhere else they exist — so write your goals
-  down on paper before you uninstall, or retype them afterwards. Once the sharing in
-  `superpowers/specs/2026-12-04-inbox-sharing-design.md` lands they will be the task app's and
-  will survive this, which is why the re-key wants doing *before* that switch rather than after.
+- **its local Inbox: every Někdy item and goal still stored in Do-day itself** (`data/LocalInbox.kt`,
+  a DataStore). Since 4 December Do-day reads the task app's Inbox when it is installed, and those
+  items live in the task app's database — covered by the backup above. Anything typed into Do-day
+  while the task app was absent is only there, so write it on paper first.
 
 and does **not** lose:
 
 - any event, because events live in Android's calendar provider, not in Do-day
 - any goal that is kept in the calendar
 
-So it costs you about a minute of re-setting four settings, one time, forever. Worth doing on the
-same day the key is made, so it is never a surprise later.
+### The order, start to finish
+
+1. Make the key (§1) and back it up (§3).
+2. Add the new SHA-1 to the Google Cloud OAuth client.
+3. Task app: Settings → Backup, write a backup off the phone.
+4. `keystore.properties` in both repositories (§2), and check the build says it is using the real
+   key.
+5. Uninstall both apps, install both real-key APKs.
+6. Task app: Settings → Backup → restore.
+7. Re-set Do-day's four settings, and check the Inbox section shows the task app's items again.
+
+About twenty minutes, one time, forever.
 
 ---
 

@@ -3,12 +3,18 @@ package cz.olda.doday.data
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
+import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,9 +43,44 @@ class ProviderInbox(
     override val availability: Flow<InboxAvailability> =
         flow { emit(readAvailability()) }.flowOn(Dispatchers.IO)
 
-    override val items: Flow<List<InboxItem>> = flow { emit(readItems()) }.flowOn(Dispatchers.IO)
+    override val items: Flow<List<InboxItem>> = watching(InboxContract.items(authority)) {
+        readItems()
+    }
 
-    override val goals: Flow<List<Goal>> = flow { emit(readGoals()) }.flowOn(Dispatchers.IO)
+    override val goals: Flow<List<Goal>> = watching(InboxContract.goals(authority)) { readGoals() }
+
+    /**
+     * What is there now, and again whenever the task app says it has changed.
+     *
+     * Olda ticks something off over there and comes back here: the counts have to be right
+     * already, not after a pull or a tab switch. One `ContentObserver` per kind, registered when
+     * a screen starts collecting and let go the moment it stops — an observer outliving its
+     * screen is a leak that keeps reading another app's database for nobody.
+     */
+    private fun <T> watching(uri: Uri, read: () -> List<T>): Flow<List<T>> =
+        changesTo(uri).map { read() }.flowOn(Dispatchers.IO)
+
+    /**
+     * Unit now, and Unit again every time the task app says that address has changed.
+     *
+     * The reading deliberately happens elsewhere, in [watching]'s `map`. A `ContentObserver`
+     * with no handler is called on a binder thread, and a binder thread carries the identity of
+     * whoever made the call into this process — the system, here, not Do-day. A provider query
+     * from inside the callback is therefore checked against that identity and refused: the first
+     * run of this came back `NOT_PERMITTED` on every change, with the right permission held all
+     * along. Conflated, so a sync that rewrites fifty rows costs one re-read.
+     */
+    private fun changesTo(uri: Uri): Flow<Unit> = callbackFlow {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        // Descendants too: the task app notifies the row it touched, not the list.
+        context.contentResolver.registerContentObserver(uri, true, observer)
+        trySend(Unit)
+        awaitClose { context.contentResolver.unregisterContentObserver(observer) }
+    }.buffer(Channel.CONFLATED)
 
     override suspend fun add(item: InboxItem) = write {
         // No `_id`: which row this becomes is the task app's to decide, and the id Do-day is

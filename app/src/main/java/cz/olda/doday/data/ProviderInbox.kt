@@ -1,9 +1,15 @@
 package cz.olda.doday.data
 
+import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -21,19 +27,68 @@ class ProviderInbox(
     private val authority: String = InboxContract.DEFAULT_AUTHORITY,
 ) : InboxSource {
 
-    override val items: Flow<List<InboxItem>> = flow { emit(readItems()) }
+    // Off the main thread: every one of these crosses into another app's process, and a screen
+    // collecting it is being drawn.
+    override val items: Flow<List<InboxItem>> = flow { emit(readItems()) }.flowOn(Dispatchers.IO)
 
-    override val goals: Flow<List<Goal>> = flow { emit(readGoals()) }
+    override val goals: Flow<List<Goal>> = flow { emit(readGoals()) }.flowOn(Dispatchers.IO)
 
-    override suspend fun add(item: InboxItem): Unit = TODO("Task 3")
+    override suspend fun add(item: InboxItem) = write {
+        // No `_id`: which row this becomes is the task app's to decide, and the id Do-day is
+        // holding is either one of its own or a placeholder from the screen that captured it.
+        insert(InboxContract.items(authority), item.values())
+    }
 
-    override suspend fun remove(id: String): Unit = TODO("Task 3")
+    override suspend fun remove(id: String) = write(id) { row ->
+        delete(InboxContract.item(authority, row), null, null)
+    }
 
-    override suspend fun addGoal(goal: Goal): Unit = TODO("Task 3")
+    override suspend fun addGoal(goal: Goal) = write {
+        insert(InboxContract.goals(authority), goal.values())
+    }
 
-    override suspend fun updateGoal(goal: Goal): Unit = TODO("Task 3")
+    override suspend fun updateGoal(goal: Goal) = write(goal.id) { row ->
+        update(InboxContract.goal(authority, row), goal.values(), null, null)
+    }
 
-    override suspend fun removeGoal(id: String): Unit = TODO("Task 3")
+    override suspend fun removeGoal(id: String) = write(id) { row ->
+        delete(InboxContract.goal(authority, row), null, null)
+    }
+
+    private suspend fun write(call: ContentResolver.() -> Unit) =
+        withContext(Dispatchers.IO) { context.contentResolver.call() }
+
+    /**
+     * The same, for a call that addresses one row.
+     *
+     * An id that is not a number belongs to no row the task app has — a stand-in from before the
+     * switch, or one of the local Inbox's — and there is nothing to write. That is Do-day's bug
+     * to fix if it ever happens, not Olda's screen to break, so it passes in silence. A row that
+     * is already gone, because the task app deleted it a moment ago, is no error either: the
+     * count comes back 0 and nobody is told off.
+     */
+    private suspend fun write(id: String, call: ContentResolver.(Long) -> Unit) {
+        val row = id.toLongOrNull() ?: return
+        withContext(Dispatchers.IO) { context.contentResolver.call(row) }
+    }
+
+    private fun InboxItem.values(): ContentValues = ContentValues().apply {
+        put(InboxContract.COL_TITLE, title)
+        put(InboxContract.COL_DURATION_MINUTES, lengthMinutes)
+        // Left out entirely rather than sent as null, so a task app that stores a wish and one
+        // that does not both see the same thing: a line with no day attached.
+        wishedFor?.let {
+            put(InboxContract.COL_WISHED_FOR_DATE, it.toLocalDate().toEpochDay())
+            put(InboxContract.COL_WISHED_FOR_MINUTE, it.toLocalTime().toSecondOfDay() / 60)
+        }
+    }
+
+    private fun Goal.values(): ContentValues = ContentValues().apply {
+        put(InboxContract.COL_TITLE, title)
+        put(InboxContract.COL_LENGTH_MINUTES, lengthMinutes)
+        put(InboxContract.COL_TIMES_PER_PERIOD, timesPerPeriod)
+        put(InboxContract.COL_PERIOD, period.name)
+    }
 
     private fun readItems(): List<InboxItem> = read(
         InboxContract.items(authority),
@@ -60,7 +115,7 @@ class ProviderInbox(
     )
 
     private fun <T> read(
-        uri: android.net.Uri,
+        uri: Uri,
         columns: Array<String>,
         of: (Cursor) -> T?,
     ): List<T> =

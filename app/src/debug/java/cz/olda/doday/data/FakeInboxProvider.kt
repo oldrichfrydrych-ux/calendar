@@ -65,12 +65,12 @@ class FakeInboxProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
     ): Int {
         writes += Write(uri, values, "update")
-        return 1
+        return deletedRows ?: 1
     }
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
         writes += Write(uri, null, "delete")
-        return 1
+        return deletedRows ?: 1
     }
 
     private fun cursorOf(columns: Array<String>, rows: List<Array<Any?>>): Cursor =
@@ -90,12 +90,16 @@ class FakeInboxProvider : ContentProvider() {
         var omitGoalTitleColumn: Boolean = false
         val writes: MutableList<Write> = mutableListOf()
 
+        /** How many rows an update or a delete says it touched; 1 unless a test says otherwise. */
+        var deletedRows: Int? = null
+
         fun reset() {
             itemRows = emptyList()
             goalRows = emptyList()
             version = InboxContract.GOALS_FROM_VERSION
             throwSecurity = false
             omitGoalTitleColumn = false
+            deletedRows = null
             writes.clear()
         }
 

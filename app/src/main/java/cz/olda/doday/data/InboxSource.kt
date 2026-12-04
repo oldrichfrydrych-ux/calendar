@@ -1,6 +1,7 @@
 package cz.olda.doday.data
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDateTime
 
 /**
@@ -37,6 +38,17 @@ data class Goal(
 )
 
 /**
+ * Whether the Inbox can be reached at all, and if not, why not.
+ *
+ * Four states, because they are four different things to tell Olda and only one of them is his
+ * to do anything about. [NOT_INSTALLED] is the task app missing from the phone; [NOT_PERMITTED]
+ * is both apps there but signed with different keys, so Android refuses the one permission they
+ * share; [NO_GOALS_YET] is a task app that keeps tasks but is older than the goals half of the
+ * contract, which Do-day then treats as having no goals rather than learning by exception.
+ */
+enum class InboxAvailability { READY, NOT_INSTALLED, NOT_PERMITTED, NO_GOALS_YET }
+
+/**
  * Where captured lines and standing goals go.
  *
  * An interface because the Inbox belongs to the task app in the long run, as `CLAUDE.md` says:
@@ -44,6 +56,12 @@ data class Goal(
  * Phase 6 can swap the implementation without touching a screen.
  */
 interface InboxSource {
+
+    /**
+     * An Inbox that lives in this app can always be reached, so only the shared one overrides
+     * this.
+     */
+    val availability: Flow<InboxAvailability> get() = flowOf(InboxAvailability.READY)
 
     val items: Flow<List<InboxItem>>
 

@@ -27,8 +27,16 @@ class ProviderInbox(
     private val authority: String = InboxContract.DEFAULT_AUTHORITY,
 ) : InboxSource {
 
+    /** The last lists that were read whole, so one bad refresh does not empty a screen. */
+    @Volatile private var lastItems: List<InboxItem> = emptyList()
+
+    @Volatile private var lastGoals: List<Goal> = emptyList()
+
     // Off the main thread: every one of these crosses into another app's process, and a screen
     // collecting it is being drawn.
+    override val availability: Flow<InboxAvailability> =
+        flow { emit(readAvailability()) }.flowOn(Dispatchers.IO)
+
     override val items: Flow<List<InboxItem>> = flow { emit(readItems()) }.flowOn(Dispatchers.IO)
 
     override val goals: Flow<List<Goal>> = flow { emit(readGoals()) }.flowOn(Dispatchers.IO)
@@ -90,19 +98,77 @@ class ProviderInbox(
         put(InboxContract.COL_PERIOD, period.name)
     }
 
-    private fun readItems(): List<InboxItem> = read(
-        InboxContract.items(authority),
-        arrayOf(
-            InboxContract.COL_ID,
-            InboxContract.COL_TITLE,
-            InboxContract.COL_DURATION_MINUTES,
-            InboxContract.COL_WISHED_FOR_DATE,
-            InboxContract.COL_WISHED_FOR_MINUTE,
-        ),
-        ::itemOf,
-    )
+    /**
+     * Which of the four states the task app is in, asked of its `version` row.
+     *
+     * A null cursor means nothing answers that authority: no task app, or one too old to have a
+     * provider at all. A `SecurityException` means it is there and Android refused us — the one
+     * permission the two apps share is `signature` level, so this is two different signing keys
+     * and nothing Olda can grant. A cursor that comes back without a version to read is a
+     * provider that exists but will not say what it speaks, and is treated as the oldest thing
+     * it could be: tasks, no goals.
+     */
+    private fun readAvailability(): InboxAvailability = try {
+        context.contentResolver.query(
+            InboxContract.version(authority),
+            arrayOf(InboxContract.COL_VERSION),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val version = if (cursor.moveToFirst()) cursor.int(InboxContract.COL_VERSION) else null
+            if (version == null || version < InboxContract.GOALS_FROM_VERSION) {
+                InboxAvailability.NO_GOALS_YET
+            } else {
+                InboxAvailability.READY
+            }
+        } ?: InboxAvailability.NOT_INSTALLED
+    } catch (refused: SecurityException) {
+        InboxAvailability.NOT_PERMITTED
+    }
 
-    private fun readGoals(): List<Goal> = read(
+    private fun readItems(): List<InboxItem> = keeping(lastItems) {
+        read(
+            InboxContract.items(authority),
+            arrayOf(
+                InboxContract.COL_ID,
+                InboxContract.COL_TITLE,
+                InboxContract.COL_DURATION_MINUTES,
+                InboxContract.COL_WISHED_FOR_DATE,
+                InboxContract.COL_WISHED_FOR_MINUTE,
+            ),
+            ::itemOf,
+        ).also { lastItems = it }
+    }
+
+    /**
+     * No goals at all unless the task app says it speaks them.
+     *
+     * Asking anyway would mean learning by exception on every read, and a task app that has not
+     * shipped goals answers that URI with whatever it does with an address it has never heard
+     * of.
+     */
+    private fun readGoals(): List<Goal> {
+        if (readAvailability() != InboxAvailability.READY) return emptyList()
+        return keeping(lastGoals) { readGoalRows().also { lastGoals = it } }
+    }
+
+    /**
+     * A read that went wrong leaves the screen as it was.
+     *
+     * Not `SecurityException`, which [availability] answers with a line of its own, and not a
+     * row Do-day could not make sense of, which [goalOf] and [itemOf] drop one at a time: this
+     * is the provider dying mid-cursor or the task app being updated underneath us. One bad
+     * refresh is not a broken Inbox, and an Inbox that blinks empty and comes back looks like
+     * lost work.
+     */
+    private fun <T> keeping(lastGood: List<T>, read: () -> List<T>): List<T> = try {
+        read()
+    } catch (wentWrong: RuntimeException) {
+        lastGood
+    }
+
+    private fun readGoalRows(): List<Goal> = read(
         InboxContract.goals(authority),
         arrayOf(
             InboxContract.COL_ID,

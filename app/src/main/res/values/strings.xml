@@ -26,6 +26,11 @@
 
     <!-- The Inbox: lines captured without a calendar. -->
     <string name="inbox_empty">Tady přistane, co napíšeš bez kalendáře</string>
+    <!-- The three ways the Inbox is empty because the two apps cannot reach each other, rather
+         than because nothing has been written yet. -->
+    <string name="inbox_no_task_app">Úkoly a cíle jsou v aplikaci Úkoly, která tu není</string>
+    <string name="inbox_no_permission">Obě aplikace musí být ze stejného zdroje — přeinstaluj jednu z nich</string>
+    <string name="inbox_goals_too_old">Tahle verze Úkolů ještě cíle neumí</string>
     <string name="inbox_delete">Smazat</string>
     <string name="inbox_edit">Upravit</string>
     <string name="inbox_length">%1$d h %2$d min</string>

@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import cz.olda.doday.R
 import cz.olda.doday.data.EditScope
+import cz.olda.doday.data.InboxAvailability
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.Goal
@@ -502,6 +503,7 @@ fun DoDayApp(
     // One window of events for the whole screen: the week for the bars, the month for a month
     // goal, four weeks back for a preferred hour. Read once here, counted per goal below.
     val inboxWindow = remember(inboxNow.toLocalDate()) { inboxWeek(inboxNow.toLocalDate()) }
+    val inboxReach by inbox.availability.collectAsState(InboxAvailability.READY)
     val goals by inbox.goals.collectAsState(emptyList())
     // Typing a goal: the sheet belongs to the shell, like the editor and Nastavení, because it
     // covers the floating bar too. Null while editing means a new one.
@@ -840,6 +842,7 @@ fun DoDayApp(
                     InboxScreen(
                         items = captured,
                         goals = goals,
+                        availability = inboxReach,
                         week = inboxWindow.days,
                         freeMinutesOf = { day ->
                             freeMinutesOn(day, goalEvents, choices ?: CalendarChoices.none, inboxNow, window)

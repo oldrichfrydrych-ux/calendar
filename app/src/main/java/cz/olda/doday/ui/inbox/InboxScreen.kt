@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
+import cz.olda.doday.data.InboxAvailability
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.shell.Destination
@@ -65,6 +66,7 @@ fun InboxScreen(
     onEditGoal: (Goal) -> Unit,
     onDeleteGoal: (Goal) -> Unit,
     onAcceptSlot: (Goal, LocalDateTime) -> Unit,
+    availability: InboxAvailability = InboxAvailability.READY,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
@@ -109,17 +111,28 @@ fun InboxScreen(
             }
 
             item {
-                Text(
-                    text = "+  " + stringResource(R.string.inbox_new_goal),
-                    style = DoDayType.body,
-                    color = colors.accentText,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("inbox-new-goal")
-                        .clip(DoDayShape.row)
-                        .clickable(role = Role.Button, onClick = onNewGoal)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                )
+                // A task app that keeps tasks but has not shipped goals: saying so here is
+                // kinder than a "+ Nový cíl" that opens a sheet nothing can be saved from.
+                if (availability == InboxAvailability.NO_GOALS_YET) {
+                    Text(
+                        text = stringResource(R.string.inbox_goals_too_old),
+                        style = DoDayType.bodySoft,
+                        color = colors.quietInk,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                    )
+                } else {
+                    Text(
+                        text = "+  " + stringResource(R.string.inbox_new_goal),
+                        style = DoDayType.body,
+                        color = colors.accentText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("inbox-new-goal")
+                            .clip(DoDayShape.row)
+                            .clickable(role = Role.Button, onClick = onNewGoal)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
             }
 
             item { Heading(stringResource(R.string.inbox_someday)) }
@@ -127,7 +140,16 @@ fun InboxScreen(
             if (items.isEmpty()) {
                 item {
                     Text(
-                        text = stringResource(R.string.inbox_empty),
+                        // Empty because nothing has been written, or empty because the two apps
+                        // cannot reach each other — which is not the same thing and not his
+                        // fault either way, so it says which.
+                        text = stringResource(
+                            when (availability) {
+                                InboxAvailability.NOT_INSTALLED -> R.string.inbox_no_task_app
+                                InboxAvailability.NOT_PERMITTED -> R.string.inbox_no_permission
+                                else -> R.string.inbox_empty
+                            },
+                        ),
                         style = DoDayType.bodySoft,
                         color = colors.quietInk,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),

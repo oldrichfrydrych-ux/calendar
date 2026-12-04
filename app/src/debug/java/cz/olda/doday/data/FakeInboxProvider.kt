@@ -35,17 +35,16 @@ class FakeInboxProvider : ContentProvider() {
         if (throwSecurity) throw SecurityException("the fake provider was told to refuse")
         return when (matcher.match(uri)) {
             TASKS, ITEMS -> cursorOf(ITEM_COLUMNS, itemRows)
-            GOALS -> if (omitGoalTitleColumn) {
-                // A task app that answers goals without a title at all: Do-day must not read a
-                // column that is not there. The value goes with the column, so a test can keep
-                // writing ordinary six-value rows.
-                cursorOf(
-                    GOAL_COLUMNS.filterNot { it == InboxContract.COL_TITLE }.toTypedArray(),
-                    goalRows.map { row -> row.filterIndexed { i, _ -> i != 1 }.toTypedArray() },
-                )
-            } else {
-                cursorOf(GOAL_COLUMNS, goalRows)
-            }
+            // A task app that answers goals without a title column at all: Do-day must not read
+            // a column that is not there. The rows a test sets are then one value short too.
+            GOALS -> cursorOf(
+                if (omitGoalTitleColumn) {
+                    GOAL_COLUMNS.filterNot { it == InboxContract.COL_TITLE }.toTypedArray()
+                } else {
+                    GOAL_COLUMNS
+                },
+                goalRows,
+            )
             VERSION -> version?.let {
                 MatrixCursor(arrayOf(InboxContract.COL_VERSION), 1).apply { addRow(listOf(it)) }
             }

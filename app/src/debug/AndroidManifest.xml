@@ -8,4 +8,24 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!--
+      The task app's side of the Inbox contract, standing in until that app has it, so the read
+      and write tests cross a real ContentResolver instead of calling a mapping function.
+
+      Here for the same reason as the wake lock above, in a sharper form: the test APK is its own
+      package with its own UID, so a provider declared there is hosted in a second process. The
+      app's process could not even open it ("not exported from UID …"), and once exported it
+      answered from that other process, where the static rows a test had just set did not exist.
+      Declared in the debug build it is published in the very process the tests run in.
+
+      It never reaches the release build, so nothing of it is in the app on Olda's phone, and
+      `exported="false"` keeps it unreachable from anything but this build's own process.
+    -->
+    <application>
+        <provider
+            android:name="cz.olda.doday.data.FakeInboxProvider"
+            android:authorities="cz.olda.doday.test.inbox"
+            android:exported="false" />
+    </application>
 </manifest>

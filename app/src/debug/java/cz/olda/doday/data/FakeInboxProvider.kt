@@ -1,0 +1,134 @@
+package cz.olda.doday.data
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.UriMatcher
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+
+/**
+ * The task app's side of the Inbox contract, standing in until that app has it.
+ *
+ * It lives in the debug build and never in the release one, because instrumentation runs inside
+ * the app's own process: a provider declared in the test APK is hosted in a second process, where
+ * the rows a test has just set do not exist. Here, every test in this plan exercises the whole
+ * crossing — projection, cursor, null columns, `SecurityException` — rather than a mapping
+ * function called by hand. What it answers is whatever a test put in [itemRows], [goalRows] and
+ * [version]; what Do-day writes lands in [writes].
+ *
+ * The rows are plain arrays in the contract's column order, because that is what a cursor is.
+ */
+class FakeInboxProvider : ContentProvider() {
+
+    override fun onCreate(): Boolean = true
+
+    override fun getType(uri: Uri): String? = null
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor? {
+        if (throwSecurity) throw SecurityException("the fake provider was told to refuse")
+        return when (matcher.match(uri)) {
+            TASKS, ITEMS -> cursorOf(ITEM_COLUMNS, itemRows)
+            GOALS -> if (omitGoalTitleColumn) {
+                // A task app that answers goals without a title at all: Do-day must not read a
+                // column that is not there. The value goes with the column, so a test can keep
+                // writing ordinary six-value rows.
+                cursorOf(
+                    GOAL_COLUMNS.filterNot { it == InboxContract.COL_TITLE }.toTypedArray(),
+                    goalRows.map { row -> row.filterIndexed { i, _ -> i != 1 }.toTypedArray() },
+                )
+            } else {
+                cursorOf(GOAL_COLUMNS, goalRows)
+            }
+            VERSION -> version?.let {
+                MatrixCursor(arrayOf(InboxContract.COL_VERSION), 1).apply { addRow(listOf(it)) }
+            }
+            else -> null
+        }
+    }
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+        writes += Write(uri, values, "insert")
+        return Uri.withAppendedPath(uri, "1")
+    }
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
+        writes += Write(uri, values, "update")
+        return 1
+    }
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        writes += Write(uri, null, "delete")
+        return 1
+    }
+
+    private fun cursorOf(columns: Array<String>, rows: List<Array<Any?>>): Cursor =
+        MatrixCursor(columns, rows.size).apply { rows.forEach { addRow(it.asList()) } }
+
+    /** One call Do-day made, kept so a test can say what it asked for. */
+    data class Write(val uri: Uri, val values: ContentValues?, val method: String)
+
+    companion object {
+
+        const val AUTHORITY: String = "cz.olda.doday.test.inbox"
+
+        var itemRows: List<Array<Any?>> = emptyList()
+        var goalRows: List<Array<Any?>> = emptyList()
+        var version: Int? = InboxContract.GOALS_FROM_VERSION
+        var throwSecurity: Boolean = false
+        var omitGoalTitleColumn: Boolean = false
+        val writes: MutableList<Write> = mutableListOf()
+
+        fun reset() {
+            itemRows = emptyList()
+            goalRows = emptyList()
+            version = InboxContract.GOALS_FROM_VERSION
+            throwSecurity = false
+            omitGoalTitleColumn = false
+            writes.clear()
+        }
+
+        private val ITEM_COLUMNS = arrayOf(
+            InboxContract.COL_ID,
+            InboxContract.COL_TITLE,
+            InboxContract.COL_DURATION_MINUTES,
+            InboxContract.COL_WISHED_FOR_DATE,
+            InboxContract.COL_WISHED_FOR_MINUTE,
+            InboxContract.COL_UPDATED_AT,
+        )
+
+        private val GOAL_COLUMNS = arrayOf(
+            InboxContract.COL_ID,
+            InboxContract.COL_TITLE,
+            InboxContract.COL_LENGTH_MINUTES,
+            InboxContract.COL_TIMES_PER_PERIOD,
+            InboxContract.COL_PERIOD,
+            InboxContract.COL_UPDATED_AT,
+        )
+
+        private const val TASKS = 1
+        private const val ITEMS = 2
+        private const val GOALS = 3
+        private const val VERSION = 4
+
+        private val matcher = UriMatcher(UriMatcher.NO_MATCH).apply {
+            addURI(AUTHORITY, "tasks", TASKS)
+            addURI(AUTHORITY, "items", ITEMS)
+            addURI(AUTHORITY, "items/#", ITEMS)
+            addURI(AUTHORITY, "goals", GOALS)
+            addURI(AUTHORITY, "goals/#", GOALS)
+            addURI(AUTHORITY, "version", VERSION)
+        }
+    }
+}

@@ -73,10 +73,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            // Whose Inbox this build reads. `InboxContract.DEFAULT_AUTHORITY` appends ".provider".
+            buildConfigField("String", "TASK_APP_ID", "\"cz.olda.tasks\"")
         }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            // The debug task app, because a debug Do-day must talk to a debug task app: both
+            // carry `.debug`, so its provider's authority does too.
+            buildConfigField("String", "TASK_APP_ID", "\"cz.olda.tasks.debug\"")
         }
     }
 

@@ -1,13 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- The one app Do-day asks the phone about, for the door from Agenda into the tasks.
-         Without this, package visibility on API 30 and up makes getLaunchIntentForPackage
-         return null even when the task app is installed. Not a permission: a declaration that
-         names one package and lets us see nothing else. -->
+    <!-- The one app Do-day asks the phone about, for the door from Agenda into the tasks and for
+         the shared Inbox behind it. Without this, package visibility on API 30 and up makes
+         getLaunchIntentForPackage return null even when the task app is installed, and a
+         ContentResolver query answers null however right the authority is. Not a permission: a
+         declaration that names two packages and lets us see nothing else.
+
+         Both ids, because a debug Do-day talks to a debug task app and the suffix is part of the
+         package name as much as of the provider's authority. -->
     <queries>
         <package android:name="cz.olda.tasks" />
+        <package android:name="cz.olda.tasks.debug" />
     </queries>
+
+    <!-- The shared Inbox: Někdy items and standing goals live in the task app and Do-day reads
+         and writes them through its content provider.
+         `signature` level, so Android grants it only to an app carrying the same signing
+         certificate — which is why docs/signing.md now asks for one key for both apps rather
+         than one each.
+         Declared here as well as in the task app, byte for byte identical, so that install order
+         stops mattering: a signature permission that does not exist when Do-day is installed is
+         not granted to it. Two declarations that disagree fail the install, so this element and
+         the task app's are copy-paste, never retyped. -->
+    <permission
+        android:name="cz.olda.tasks.permission.SHARE_INBOX"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="cz.olda.tasks.permission.SHARE_INBOX" />
 
     <!-- Events live in the phone's own calendars (Google, Samsung, local), read and written via
          CalendarContract, so everything syncs through whatever accounts the phone already has. -->

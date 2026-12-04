@@ -80,7 +80,7 @@ internal fun scheduleCalendarWatch(context: Context) {
         JobInfo.Builder(WATCH_JOB_ID, ComponentName(context, CalendarWatchJob::class.java))
     // The calendar, and the shared Inbox beside it: a goal typed or ticked off in the task app
     // changes what Cíle counts, and a Někdy line captured there changes what is waiting.
-    for (uri in WATCHED_URIS) {
+    for (uri in watchedUris()) {
         builder.addTriggerContentUri(
             JobInfo.TriggerContentUri(uri, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS),
         )
@@ -94,8 +94,14 @@ internal fun scheduleCalendarWatch(context: Context) {
     runCatching { context.getSystemService(JobScheduler::class.java)?.schedule(job) }
 }
 
-/** Everything a change in which gives the cards something new to say. */
-private val WATCHED_URIS: List<Uri> = listOf(
+/**
+ * Everything a change in which gives the cards something new to say.
+ *
+ * A function and not a top-level `val`: `nextWake` above is a pure rule with unit tests, and on
+ * the JVM `android.net.Uri` is a stub that throws. A list built when this file is first touched
+ * took all five of those tests down with `ExceptionInInitializerError`.
+ */
+private fun watchedUris(): List<Uri> = listOf(
     CalendarContract.CONTENT_URI,
     InboxContract.items(InboxContract.DEFAULT_AUTHORITY),
     InboxContract.goals(InboxContract.DEFAULT_AUTHORITY),

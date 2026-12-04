@@ -13,7 +13,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDateTime
 
-private val Context.inboxStore: DataStore<Preferences> by preferencesDataStore("inbox")
+/**
+ * Internal rather than private since the goals moved out: [moveGoalsOnce] keeps its "already
+ * moved" flag here, beside the goals it is moving, so the two cannot drift apart. Nothing else
+ * reads preferences this way — [LocalInbox] is the only door to the lists themselves.
+ */
+internal val Context.inboxStore: DataStore<Preferences> by preferencesDataStore("inbox")
 
 private val ITEMS = stringPreferencesKey("items")
 

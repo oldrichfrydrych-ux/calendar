@@ -1,6 +1,7 @@
 package cz.olda.doday.ui.calendar
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -12,8 +13,10 @@ import cz.olda.doday.data.CalendarRepository
 import cz.olda.doday.data.EventWriter
 import cz.olda.doday.data.InboxSource
 import cz.olda.doday.data.LocalInbox
+import cz.olda.doday.data.ProviderInbox
 import cz.olda.doday.data.SettingsSource
 import cz.olda.doday.data.SettingsStore
+import cz.olda.doday.data.moveGoalsOnce
 
 /**
  * Wiring the store to the real phone.
@@ -81,13 +84,20 @@ fun rememberCalendarChoices(
 }
 
 /**
- * The Inbox on this phone.
+ * The Inbox, which is the task app's.
  *
- * A stand-in, as `CLAUDE.md` asks: the real one lives in the task app, and Do-day codes against
- * `InboxSource` so Phase 6 can swap it without touching a screen.
+ * This is where Phase 6 landed: the stand-in is gone and every screen now reads and writes the
+ * task app's own rows through its provider, without a single screen changing — which is what
+ * coding against `InboxSource` was for.
+ *
+ * The goals Olda typed before this move across on the first start that finds a task app able to
+ * keep them, and only then, and only once. `LocalInbox` stays behind them as a safety copy; it
+ * is no longer read by anything that draws.
  */
 @Composable
 fun rememberInbox(): InboxSource {
     val context = LocalContext.current.applicationContext
-    return remember(context) { LocalInbox(context) }
+    val inbox = remember(context) { ProviderInbox(context) }
+    LaunchedEffect(context) { moveGoalsOnce(context, LocalInbox(context), inbox) }
+    return inbox
 }

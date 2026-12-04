@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -309,7 +310,10 @@ fun DoDayApp(
     val dropTarget = remember { DropTarget() }
 
     // What has been captured without a calendar, and the one being opened back into the sheet.
-    val captured by inbox.items.collectAsState(emptyList())
+    // With the lifecycle, not without: the Inbox lives in another app now, and the moment that
+    // changes most is while Do-day is in the background — the task app installed, updated, or
+    // given the same signing key. Re-collected on resume, so coming back is the retry.
+    val captured by inbox.items.collectAsStateWithLifecycle(emptyList())
     var capturedItem by remember { mutableStateOf<InboxItem?>(null) }
     // A suggested slot he has tapped, as a draft with no id: saving it writes a new event.
     var acceptedSlot by remember { mutableStateOf<EventDraft?>(null) }
@@ -503,8 +507,8 @@ fun DoDayApp(
     // One window of events for the whole screen: the week for the bars, the month for a month
     // goal, four weeks back for a preferred hour. Read once here, counted per goal below.
     val inboxWindow = remember(inboxNow.toLocalDate()) { inboxWeek(inboxNow.toLocalDate()) }
-    val inboxReach by inbox.availability.collectAsState(InboxAvailability.READY)
-    val goals by inbox.goals.collectAsState(emptyList())
+    val inboxReach by inbox.availability.collectAsStateWithLifecycle(InboxAvailability.READY)
+    val goals by inbox.goals.collectAsStateWithLifecycle(emptyList())
     // Typing a goal: the sheet belongs to the shell, like the editor and Nastavení, because it
     // covers the floating bar too. Null while editing means a new one.
     var goalSheetOpen by remember { mutableStateOf(false) }

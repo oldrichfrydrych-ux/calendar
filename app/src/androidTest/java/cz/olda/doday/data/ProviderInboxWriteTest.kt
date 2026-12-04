@@ -91,4 +91,63 @@ class ProviderInboxWriteTest {
 
         assertEquals(emptyList<FakeInboxProvider.Write>(), FakeInboxProvider.writes)
     }
+
+    /**
+     * No task app on the phone — which is this phone, until the other half ships.
+     *
+     * `insert` and `delete` do not answer null the way `query` does: with nothing behind the
+     * authority they throw, and a throw out of here reaches the coroutine a screen launched and
+     * takes the whole app down. Typing a goal must not be able to do that.
+     */
+    @Test fun withNoTaskAppEveryWriteIsAQuietNoOp() = runBlocking {
+        val absent = ProviderInbox(context, "cz.olda.nothing.provider")
+
+        absent.add(InboxItem("x", "Lékárna", 30))
+        absent.remove("4")
+        absent.addGoal(Goal("x", "Běh", 45, 2, GoalPeriod.WEEK))
+        absent.updateGoal(Goal("9", "Běh", 60, 3, GoalPeriod.MONTH))
+        absent.removeGoal("9")
+
+        assertEquals(emptyList<FakeInboxProvider.Write>(), FakeInboxProvider.writes)
+    }
+
+    /** Both apps there, signed with different keys: refused, and still not a crash. */
+    @Test fun aRefusedWriteIsAQuietNoOpToo() = runBlocking {
+        FakeInboxProvider.throwSecurity = true
+
+        inbox.add(InboxItem("x", "Lékárna", 30))
+        inbox.addGoal(Goal("x", "Běh", 45, 2, GoalPeriod.WEEK))
+        inbox.updateGoal(Goal("9", "Běh", 60, 3, GoalPeriod.MONTH))
+        inbox.removeGoal("9")
+
+        assertEquals(emptyList<FakeInboxProvider.Write>(), FakeInboxProvider.writes)
+    }
+
+    /**
+     * Cíle counts goals, so every goal written has to reach the home screen.
+     *
+     * `LocalInbox` poked the widgets after each of these three and the switch to the provider
+     * dropped it, which left the card counting a goal he had already deleted until the next
+     * half-hourly tick.
+     */
+    @Test fun writingAGoalPokesTheWidgets() = runBlocking {
+        var pokes = 0
+        val poking = ProviderInbox(context, FakeInboxProvider.AUTHORITY) { pokes++ }
+
+        poking.addGoal(Goal("x", "Běh", 45, 2, GoalPeriod.WEEK))
+        poking.updateGoal(Goal("9", "Běh", 60, 3, GoalPeriod.MONTH))
+        poking.removeGoal("9")
+
+        assertEquals(3, pokes)
+    }
+
+    /** A captured line is not a goal: Cíle does not count it, so nothing has to redraw. */
+    @Test fun capturingALineDoesNot() = runBlocking {
+        var pokes = 0
+        val poking = ProviderInbox(context, FakeInboxProvider.AUTHORITY) { pokes++ }
+
+        poking.add(InboxItem("x", "Lékárna", 30))
+
+        assertEquals(0, pokes)
+    }
 }

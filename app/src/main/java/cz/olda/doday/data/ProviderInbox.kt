@@ -6,6 +6,7 @@ import android.content.Context
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import cz.olda.doday.widget.refreshWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -31,6 +32,12 @@ import java.time.LocalDateTime
 class ProviderInbox(
     private val context: Context,
     private val authority: String = InboxContract.DEFAULT_AUTHORITY,
+    /**
+     * What to poke when a goal is written, as `LocalInbox` has always done: Cíle counts goals,
+     * and a card still counting a goal he has deleted is worse than a card that is a minute
+     * late. A parameter so a test can watch it fire.
+     */
+    private val pokeWidgets: (Context) -> Unit = ::refreshWidgets,
 ) : InboxSource {
 
     /** The last lists that were read whole, so one bad refresh does not empty a screen. */
@@ -104,20 +111,35 @@ class ProviderInbox(
         delete(InboxContract.item(authority, row), null, null)
     }
 
-    override suspend fun addGoal(goal: Goal) = write {
-        insert(InboxContract.goals(authority), goal.values())
+    override suspend fun addGoal(goal: Goal) {
+        write { insert(InboxContract.goals(authority), goal.values()) }
+        pokeWidgets(context)
     }
 
-    override suspend fun updateGoal(goal: Goal) = write(goal.id) { row ->
-        update(InboxContract.goal(authority, row), goal.values(), null, null)
+    override suspend fun updateGoal(goal: Goal) {
+        write(goal.id) { row -> update(InboxContract.goal(authority, row), goal.values(), null, null) }
+        pokeWidgets(context)
     }
 
-    override suspend fun removeGoal(id: String) = write(id) { row ->
-        delete(InboxContract.goal(authority, row), null, null)
+    override suspend fun removeGoal(id: String) {
+        write(id) { row -> delete(InboxContract.goal(authority, row), null, null) }
+        pokeWidgets(context)
     }
 
-    private suspend fun write(call: ContentResolver.() -> Unit) =
-        withContext(Dispatchers.IO) { context.contentResolver.call() }
+    /**
+     * One call into the task app, which is allowed to fail and not allowed to crash.
+     *
+     * `query` answers null when nothing is behind the authority; `insert`, `update` and `delete`
+     * do not — they throw `IllegalArgumentException("Unknown URL …")`, and a provider that is
+     * there but signed with another key throws `SecurityException`. Both of those arrive inside
+     * a coroutine a screen launched, where an escape takes the whole app down: typing a goal on
+     * a phone with no task app would have crashed Do-day, which is the one thing the spec says
+     * must never happen. A refused write is a write that did not happen, and the screen Olda is
+     * looking at already says why.
+     */
+    private suspend fun write(call: ContentResolver.() -> Unit) {
+        withContext(Dispatchers.IO) { runCatching { context.contentResolver.call() } }
+    }
 
     /**
      * The same, for a call that addresses one row.
@@ -130,7 +152,7 @@ class ProviderInbox(
      */
     private suspend fun write(id: String, call: ContentResolver.(Long) -> Unit) {
         val row = id.toLongOrNull() ?: return
-        withContext(Dispatchers.IO) { context.contentResolver.call(row) }
+        withContext(Dispatchers.IO) { runCatching { context.contentResolver.call(row) } }
     }
 
     private fun InboxItem.values(): ContentValues = ContentValues().apply {
@@ -178,6 +200,13 @@ class ProviderInbox(
         } ?: InboxAvailability.NOT_INSTALLED
     } catch (refused: SecurityException) {
         InboxAvailability.NOT_PERMITTED
+    } catch (wentWrong: RuntimeException) {
+        // Anything else the other app throws at us — a `UriMatcher` that has never heard of
+        // `version` answers with `IllegalArgumentException`, which is exactly what a task app
+        // older than this contract would do. Treated as the oldest thing it could be rather
+        // than allowed out of the flow the Inbox screen is collecting, where it would take the
+        // screen down instead of explaining itself.
+        InboxAvailability.NO_GOALS_YET
     }
 
     private fun readItems(): List<InboxItem> = keeping(lastItems) {
@@ -201,9 +230,12 @@ class ProviderInbox(
      * shipped goals answers that URI with whatever it does with an address it has never heard
      * of.
      */
-    private fun readGoals(): List<Goal> {
-        if (readAvailability() != InboxAvailability.READY) return emptyList()
-        return keeping(lastGoals) { readGoalRows().also { lastGoals = it } }
+    private fun readGoals(): List<Goal> = keeping(lastGoals) {
+        if (readAvailability() != InboxAvailability.READY) {
+            emptyList()
+        } else {
+            readGoalRows().also { lastGoals = it }
+        }
     }
 
     /**

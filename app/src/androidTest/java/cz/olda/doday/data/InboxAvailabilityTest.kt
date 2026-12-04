@@ -48,6 +48,25 @@ class InboxAvailabilityTest {
         assertEquals(emptyList<Goal>(), inbox.goals.first())
     }
 
+    /**
+     * A provider that throws at the version URI instead of answering it.
+     *
+     * The honest cause is a task app older than this contract: its `UriMatcher` has never heard
+     * of `version` and says so the way providers do, with a throw. Only `SecurityException` was
+     * caught, so that throw travelled out of the flow the Inbox screen collects and took the
+     * screen with it. It is the oldest thing it could be: tasks, no goals.
+     */
+    @Test fun aVersionQueryThatThrowsIsTreatedAsAnOlderTaskApp() = runBlocking {
+        FakeInboxProvider.versionUriUnknown = true
+        FakeInboxProvider.itemRows = listOf(arrayOf<Any?>(4L, "Lékárna", 30, null, null, 1L))
+        val inbox = ProviderInbox(context, FakeInboxProvider.AUTHORITY)
+
+        assertEquals(InboxAvailability.NO_GOALS_YET, inbox.availability.first())
+        assertEquals(emptyList<Goal>(), inbox.goals.first())
+        // The tasks half still works, which is the whole point of telling the two apart.
+        assertEquals(listOf("Lékárna"), inbox.items.first().map { it.title })
+    }
+
     /** Review Focus 3: a cursor short of a column must not take the screen down. */
     @Test fun aCursorMissingAColumnReadsNoGoalsRatherThanThrowing() = runBlocking {
         FakeInboxProvider.omitGoalTitleColumn = true

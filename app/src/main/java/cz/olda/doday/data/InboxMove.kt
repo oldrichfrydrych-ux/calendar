@@ -35,7 +35,26 @@ suspend fun moveGoalsOnce(
     if (flag.data.first()[MOVED] == true) return 0
     if (to.availability.first() != InboxAvailability.READY) return 0
     val typedHere = from.goals.first()
-    typedHere.forEach { to.addGoal(it) }
-    flag.edit { it[MOVED] = true }
-    return typedHere.size
+    val before = to.goals.first().marks()
+    // Only the ones that are not over there already. A half-finished move left the flag off, so
+    // this may be the second attempt, and the one thing worse than a goal that did not travel is
+    // the same goal counted twice.
+    typedHere.filterNot { it.mark() in before }.forEach { to.addGoal(it) }
+    val after = to.goals.first().marks()
+    val arrived = typedHere.count { it.mark() in after }
+    // Flagged only once every goal is accounted for — on what came back, never on what was
+    // asked for. A provider that takes an insert and keeps nothing answers null, and a move
+    // recorded as done would leave his goals on no screen at all.
+    if (arrived == typedHere.size) flag.edit { it[MOVED] = true }
+    return typedHere.count { it.mark() in after && it.mark() !in before }
 }
+
+/**
+ * What makes a goal the same goal across the two apps.
+ *
+ * Not the id: the task app gives its rows ids of its own, so the copy over there never carries
+ * the one Do-day stored. Title and period are what Olda typed and what he would recognise.
+ */
+private fun Goal.mark(): Pair<String, GoalPeriod> = title.trim() to period
+
+private fun List<Goal>.marks(): Set<Pair<String, GoalPeriod>> = map { it.mark() }.toSet()

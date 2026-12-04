@@ -242,7 +242,8 @@ What keeps them current (`widget/WidgetWatch.kt`):
   placed, so without this the watch would have been gone for good after every restart and an
   event added on the laptop would have taken half an hour instead of seconds.
 - A **poke from the app** when a setting the home screen can see changes (`widgetNeedsRefresh`),
-  and from `LocalInbox` whenever a goal is written.
+  and from the Inbox whenever a goal is written — `LocalInbox` before Phase 6, `ProviderInbox`
+  since, which also wakes on the task app's own changes through the watch job above.
 - `updatePeriodMillis` of **30 minutes**, the system floor, in case everything above is dropped.
   Přidat keeps 0: it has nothing that goes stale.
 
@@ -326,9 +327,11 @@ let him do.
   coloured where they were typed, and the ones that have just arrived pop to 106 % on Playful
   and back on Quick. The chips keep the tap that gives a word back: inside an editable line a
   tap belongs to the cursor.
-- **The Inbox is a stand-in**: `InboxSource` with a local JSON store and a plain list. Phase 4
-  builds the real one — goals, free time as bars, suggestions in the gaps — on a store that will
-  already hold Olda's captures, and Phase 6 hands it to the task app.
+- **The Inbox was a stand-in**: `InboxSource` with a local JSON store and a plain list. Phase 4
+  built the real one — goals, free time as bars, suggestions in the gaps — and Phase 6 handed it
+  to the task app: `rememberInbox()` returns `ProviderInbox`, which reads and writes the task
+  app's rows through its provider, and `LocalInbox` stays behind as a safety copy that no screen
+  reads.
 - **Left out on purpose**, all named in the Phase 3 design: dragging an event to another time or
   day (Phase 5's gesture), recurrences more complicated than the five frequencies, guests, and
   more than one reminder per event.

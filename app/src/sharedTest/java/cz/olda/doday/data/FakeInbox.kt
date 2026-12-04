@@ -8,11 +8,15 @@ import kotlinx.coroutines.flow.asStateFlow
 class FakeInbox(
     initial: List<InboxItem> = emptyList(),
     initialGoals: List<Goal> = emptyList(),
+    /** Which of the four states the screen should be drawn in. */
+    private val reach: InboxAvailability = InboxAvailability.READY,
 ) : InboxSource {
 
     private val state = MutableStateFlow(initial)
 
     private val goalState = MutableStateFlow(initialGoals)
+
+    override val availability: Flow<InboxAvailability> = MutableStateFlow(reach).asStateFlow()
 
     override val items: Flow<List<InboxItem>> = state.asStateFlow()
 

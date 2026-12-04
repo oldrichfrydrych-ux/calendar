@@ -148,10 +148,18 @@ class WidgetEntryTest {
         rule.onNodeWithTag("editor-line").assertIsDisplayed()
     }
 
+    /**
+     * The screen itself, not something on it.
+     *
+     * This asked for "+ Nový cíl" until Phase 6, which was a fair proxy while the Inbox was
+     * Do-day's own. Now that it is the task app's, that row is gone whenever the two apps cannot
+     * reach each other — including on this phone, where no task app is installed — and the test
+     * would have been reporting on the Inbox's reach rather than on the extra that opened it.
+     */
     @Test fun theTabExtraOpensThatTab() {
         shell(openTab = Destination.INBOX)
 
-        rule.onNodeWithTag("inbox-new-goal").assertIsDisplayed()
+        rule.onNodeWithTag("screen-${Destination.INBOX.name}").assertIsDisplayed()
     }
 
     @Test fun theShellSaysWhenItHasOpenedTheEditor() {

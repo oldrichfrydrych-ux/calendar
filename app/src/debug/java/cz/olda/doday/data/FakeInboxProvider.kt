@@ -45,16 +45,57 @@ class FakeInboxProvider : ContentProvider() {
                 },
                 goalRows,
             )
-            VERSION -> version?.let {
-                MatrixCursor(arrayOf(InboxContract.COL_VERSION), 1).apply { addRow(listOf(it)) }
+            // A task app older than this contract, whose own UriMatcher has never heard of
+            // `version` and says so the way providers do: with a throw, not a null.
+            VERSION -> if (versionUriUnknown) {
+                throw IllegalArgumentException("Unknown URI $uri")
+            } else {
+                version?.let {
+                    MatrixCursor(arrayOf(InboxContract.COL_VERSION), 1).apply { addRow(listOf(it)) }
+                }
             }
             else -> null
         }
     }
 
+    /**
+     * Keep what it is given, so a test can read back what Do-day wrote.
+     *
+     * [insertsThatLand] is how a test plays a provider that takes a row and keeps nothing —
+     * which a real one does by answering null, and which must not let the goal move be
+     * recorded as done.
+     */
     override fun insert(uri: Uri, values: ContentValues?): Uri? {
+        if (throwSecurity) throw SecurityException("the fake provider was told to refuse")
         writes += Write(uri, values, "insert")
-        return Uri.withAppendedPath(uri, "1")
+        val allowed = insertsThatLand
+        if (allowed != null && landed >= allowed) return null
+        landed++
+        val id = nextId++
+        val row: Array<Any?> = when (matcher.match(uri)) {
+            GOALS -> arrayOf(
+                id,
+                values?.getAsString(InboxContract.COL_TITLE),
+                values?.getAsInteger(InboxContract.COL_LENGTH_MINUTES),
+                values?.getAsInteger(InboxContract.COL_TIMES_PER_PERIOD),
+                values?.getAsString(InboxContract.COL_PERIOD),
+                1L,
+            )
+            else -> arrayOf(
+                id,
+                values?.getAsString(InboxContract.COL_TITLE),
+                values?.getAsInteger(InboxContract.COL_DURATION_MINUTES),
+                values?.getAsLong(InboxContract.COL_WISHED_FOR_DATE),
+                values?.getAsInteger(InboxContract.COL_WISHED_FOR_MINUTE),
+                1L,
+            )
+        }
+        if (matcher.match(uri) == GOALS) {
+            goalRows = goalRows + listOf(row)
+        } else {
+            itemRows = itemRows + listOf(row)
+        }
+        return Uri.withAppendedPath(uri, id.toString())
     }
 
     override fun update(
@@ -63,11 +104,13 @@ class FakeInboxProvider : ContentProvider() {
         selection: String?,
         selectionArgs: Array<out String>?,
     ): Int {
+        if (throwSecurity) throw SecurityException("the fake provider was told to refuse")
         writes += Write(uri, values, "update")
         return deletedRows ?: 1
     }
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+        if (throwSecurity) throw SecurityException("the fake provider was told to refuse")
         writes += Write(uri, null, "delete")
         return deletedRows ?: 1
     }
@@ -92,6 +135,16 @@ class FakeInboxProvider : ContentProvider() {
         /** How many rows an update or a delete says it touched; 1 unless a test says otherwise. */
         var deletedRows: Int? = null
 
+        /** A provider too old to know the `version` address, which it reports with a throw. */
+        var versionUriUnknown: Boolean = false
+
+        /** How many inserts actually keep their row; null means all of them do. */
+        var insertsThatLand: Int? = null
+
+        private var landed: Int = 0
+
+        private var nextId: Long = 100
+
         fun reset() {
             itemRows = emptyList()
             goalRows = emptyList()
@@ -99,6 +152,10 @@ class FakeInboxProvider : ContentProvider() {
             throwSecurity = false
             omitGoalTitleColumn = false
             deletedRows = null
+            versionUriUnknown = false
+            insertsThatLand = null
+            landed = 0
+            nextId = 100
             writes.clear()
         }
 

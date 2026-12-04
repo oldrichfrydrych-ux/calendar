@@ -1,5 +1,6 @@
 package cz.olda.doday.ui.inbox
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,11 +112,14 @@ fun InboxScreen(
             }
 
             item {
-                // A task app that keeps tasks but has not shipped goals: saying so here is
-                // kinder than a "+ Nový cíl" that opens a sheet nothing can be saved from.
-                if (availability == InboxAvailability.NO_GOALS_YET) {
+                // Why there is nothing here, where the button used to be. A "+ Nový cíl" that
+                // cannot save is worse than none: the sheet would open, he would type, and the
+                // goal would go nowhere. One sentence per screen, and this is the place for it,
+                // because it is the thing it takes away.
+                val why = whyNotReachable(availability)
+                if (why != null) {
                     Text(
-                        text = stringResource(R.string.inbox_goals_too_old),
+                        text = stringResource(why),
                         style = DoDayType.bodySoft,
                         color = colors.quietInk,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -137,19 +141,15 @@ fun InboxScreen(
 
             item { Heading(stringResource(R.string.inbox_someday)) }
 
-            if (items.isEmpty()) {
+            // "Tady přistane, co napíšeš" only where something can land. With no task app, or
+            // one that refuses us, the sentence above has already said why this is empty, and
+            // saying it twice on one screen reads like two separate faults.
+            if (items.isEmpty() && availability != InboxAvailability.NOT_INSTALLED &&
+                availability != InboxAvailability.NOT_PERMITTED
+            ) {
                 item {
                     Text(
-                        // Empty because nothing has been written, or empty because the two apps
-                        // cannot reach each other — which is not the same thing and not his
-                        // fault either way, so it says which.
-                        text = stringResource(
-                            when (availability) {
-                                InboxAvailability.NOT_INSTALLED -> R.string.inbox_no_task_app
-                                InboxAvailability.NOT_PERMITTED -> R.string.inbox_no_permission
-                                else -> R.string.inbox_empty
-                            },
-                        ),
+                        text = stringResource(R.string.inbox_empty),
                         style = DoDayType.bodySoft,
                         color = colors.quietInk,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -192,6 +192,20 @@ fun InboxScreen(
             }
         }
     }
+}
+
+/**
+ * The line that explains an Inbox nothing can be written to, or null when it can.
+ *
+ * Three states, three sentences, and none of them Olda's fault: the task app missing, the two
+ * apps signed with different keys, or a task app that keeps tasks but not goals yet.
+ */
+@StringRes
+private fun whyNotReachable(availability: InboxAvailability): Int? = when (availability) {
+    InboxAvailability.READY -> null
+    InboxAvailability.NOT_INSTALLED -> R.string.inbox_no_task_app
+    InboxAvailability.NOT_PERMITTED -> R.string.inbox_no_permission
+    InboxAvailability.NO_GOALS_YET -> R.string.inbox_goals_too_old
 }
 
 @Composable

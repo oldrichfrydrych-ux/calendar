@@ -79,9 +79,13 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // The debug task app, because a debug Do-day must talk to a debug task app: both
-            // carry `.debug`, so its provider's authority does too.
-            buildConfigField("String", "TASK_APP_ID", "\"cz.olda.tasks.debug\"")
+            // The same one the release build reads, and **not** `cz.olda.tasks.debug`: the task
+            // app has no `applicationIdSuffix`, so it has one package name for both its build
+            // types, and that one app is where Olda's real tasks are. A debug Do-day dialling
+            // `.debug` reached an authority nothing was behind, and the resolver answered null
+            // however right every address was. Giving the task app a suffix instead would rename
+            // the package those tasks live in. `<queries>` names both ids and can stay as it is.
+            buildConfigField("String", "TASK_APP_ID", "\"cz.olda.tasks\"")
         }
     }
 

@@ -26,6 +26,23 @@ class InboxContractTest {
         assertEquals("content://a.b.provider/version", InboxContract.version("a.b.provider").toString())
     }
 
+    /**
+     * **Which task app this build actually dials.**
+     *
+     * The design doc said the task app's debug build carries `.debug`, and this build constant was
+     * written to match. It does not: that repository has no `applicationIdSuffix`, so its debug
+     * build *is* `cz.olda.tasks` — and that is the app holding Olda's real tasks on his phone.
+     * Pointing at `cz.olda.tasks.debug.provider` meant the resolver answered null for an authority
+     * nothing was behind, however right every address above was.
+     *
+     * Giving the task app a suffix instead would rename the package those tasks live in, which
+     * loses them to a second, empty app. So the line moves here, the doc is corrected, and both
+     * builds of Do-day dial the one task app that exists.
+     */
+    @Test fun theDebugBuildDialsTheOnlyTaskAppOnThePhone() {
+        assertEquals("cz.olda.tasks.provider", InboxContract.DEFAULT_AUTHORITY)
+    }
+
     /** The window a screen is drawing, never every dated task ever written. */
     @Test fun aTaskQueryCarriesTheDayRangeItWants() {
         assertEquals(

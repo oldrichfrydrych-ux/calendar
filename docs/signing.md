@@ -15,9 +15,20 @@ build log.
 
 ## 1. Make the key
 
-One keystore, kept outside any repository, holding one key per app. Two keys rather than one
-shared key: the apps are independent, and if one ever has to be replaced the other is not dragged
-along.
+One keystore, kept outside any repository, holding **one key for both apps**.
+
+This reverses what this document asked for until 4 December, which was one key per app —
+`doday` and `taskapp` — so that replacing one would not drag the other along. It cannot be done
+that way. Do-day reads the task app's Inbox through a content provider guarded by a
+`signature`-level permission, and Android grants such a permission only to an app carrying the
+*same* signing certificate. With a key each, the two apps would never be permitted to talk in any
+release build: the shared Inbox would work on the debug pair on this PC and nowhere else. See
+`superpowers/specs/2026-12-04-inbox-sharing-design.md` → Constraints for the alternative that was
+weighed and turned down.
+
+The independence the two keys bought was in any case thin: the apps are always installed as a
+pair on one phone, and losing this keystore means re-keying both of them whatever the aliases
+were.
 
 `keytool` ships with the JDK and is already on this machine's PATH (Microsoft JDK 21). Run this in
 PowerShell:
@@ -27,7 +38,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\keys" | Out-Null
 ```
 
 ```powershell
-keytool -genkeypair -v -keystore "$env:USERPROFILE\keys\olda-release.p12" -storetype PKCS12 -alias doday -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Oldrich Frydrych, O=Olda, C=CZ"
+keytool -genkeypair -v -keystore "$env:USERPROFILE\keys\olda-release.p12" -storetype PKCS12 -alias olda -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Oldrich Frydrych, O=Olda, C=CZ"
 ```
 
 It will ask for a password twice. **Generate it in your password manager, paste it in there, and
@@ -35,11 +46,8 @@ save it under a name you will recognise in ten years** — "Android release keys
 task app)". Do not type it into a chat, including this one, and do not put it anywhere in a
 repository other than `keystore.properties`, which is git-ignored.
 
-Then the task app's key, in the same keystore. It asks for the same keystore password:
-
-```powershell
-keytool -genkeypair -v -keystore "$env:USERPROFILE\keys\olda-release.p12" -storetype PKCS12 -alias taskapp -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Oldrich Frydrych, O=Olda, C=CZ"
-```
+That is the only key. The alias is `olda` rather than `doday`, because it is no longer one app's
+key: both repositories point `keyAlias` at it.
 
 What those flags mean, so none of them is cargo:
 
@@ -56,7 +64,7 @@ Check what you made:
 keytool -list -v -keystore "$env:USERPROFILE\keys\olda-release.p12"
 ```
 
-Two entries, `doday` and `taskapp`, each `PrivateKeyEntry`, each valid until 2054.
+One entry, `olda`, a `PrivateKeyEntry`, valid until 2054.
 
 ---
 
@@ -70,14 +78,15 @@ value.
 ```properties
 storeFile=C:/Users/Oldas/keys/olda-release.p12
 storePassword=<from your password manager>
-keyAlias=doday
+keyAlias=olda
 keyPassword=<the same>
 ```
 
 Forward slashes even on Windows: this is a Java properties file, where a backslash escapes the
 next character.
 
-The task app's repository gets the same file with `keyAlias=taskapp`.
+The task app's repository gets the same file, the same alias and the same password: it is one
+key, and that is what lets the two apps read each other's data at all.
 
 `keystore.properties`, `*.p12`, `*.jks` and `*.keystore` are all in [`.gitignore`](../.gitignore).
 The build reads the file if it is there and falls back to the debug key if it is not, so CI — which
@@ -108,7 +117,12 @@ refuse to install over it — Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBL
 uninstall Do-day first, once, and that loses:
 
 - the free-time window, dark-mode choice, the font being tried, and the chosen Plán calendar
-  (everything in the app's own storage)
+- **the Inbox: every Někdy item and every goal you have typed.** They live in the app's own
+  storage too (`data/LocalInbox.kt`, a DataStore), which this list did not say until 4 December.
+  Until the task app shares its Inbox, there is nowhere else they exist — so write your goals
+  down on paper before you uninstall, or retype them afterwards. Once the sharing in
+  `superpowers/specs/2026-12-04-inbox-sharing-design.md` lands they will be the task app's and
+  will survive this, which is why the re-key wants doing *before* that switch rather than after.
 
 and does **not** lose:
 

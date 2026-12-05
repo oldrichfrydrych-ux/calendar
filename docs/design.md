@@ -190,7 +190,7 @@ Do-day keeps Expressive Calendar's engine (about 1,700 lines) and replaces its s
 | .ics import and backup | `data/Ics.kt`, `data/CalendarBackup.kt` | keep |
 | Settings | `data/Settings.kt` | done, 28 November: his calendars, the free-time window, a default reminder, holiday countries and dark mode; four stored options that described nothing are gone. The planning calendar is still Phase 5's |
 | Reminders | `notify/ReminderNotifications.kt` | keep |
-| Home-screen widgets | `widget/` — one provider and one content builder per widget, one loader (`WidgetData.kt`), one palette, one refresh file | Měsíc is as it was. **Přidat (4×1) built on 3 December**, and with it the shared pieces: the loader, `WidgetPalette`, the icons as VectorDrawables, the two new ways into the app. **Další (2×2, down to 2×1 and across to 4×1), Dnes (4×2, wider only) and Cíle (2×2, to 2×3 and 4×2) built on 3 December**, with the refresh plumbing in `WidgetWatch.kt`. **Agenda is part three.** See the table below |
+| Home-screen widgets | `widget/` — one provider and one content builder per widget, one loader (`WidgetData.kt`), one palette, one refresh file | Měsíc is as it was. **Přidat (4×1) built on 3 December**, and with it the shared pieces: the loader, `WidgetPalette`, the icons as VectorDrawables, the two new ways into the app. **Další (2×2, down to 2×1 and across to 4×1), Dnes (4×2, wider only) and Cíle (2×2, to 2×3 and 4×2) built on 3 December**, with the refresh plumbing in `WidgetWatch.kt`. **Agenda (4×4, from 4×3 up) built on 5 December**, the only one of them that scrolls: its rows come from `AgendaContent.kt` and are handed to the launcher one at a time by `AgendaRowsService.kt`. See the table below |
 | Screens, dock, glass, ten colour themes | everything in `ui/` | replace with the Option 2 screens |
 
 **Changes in Phase 0**
@@ -266,7 +266,7 @@ Eight phases, about 12–14 weekends plus the task app link (rough estimates). U
 | 4 · Inbox | someday items and every-week/month goals, suggestions in gaps | 2 weekends | **Built on 29 November.** Two weeks of goals counted correctly, and suggestions only where they fit, is Olda's own acceptance and is still running |
 | 5 · Plan | drag Inbox items into free time, haptics | 2 weekends | **Built on 29 November.** A week planned in under five minutes by dragging is Olda's own acceptance and is still running |
 | 6 · Task app link | tasks in the calendar, one shared Inbox | after the task app's sharing phase | A task ticked in one app shows as done in the other within a second |
-| 7 · Polish | widget restyle, baseline profile, legibility and reach, the five home-screen widgets | 1–2 weekends | **Built on 29–30 November.** No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone. Olda's own checks on the phone are still to come. **Four of the five new widgets — Přidat, Další, Dnes and Cíle — were built on 3 December, with the plumbing that keeps them current; Agenda is part three.** See The home screen above |
+| 7 · Polish | widget restyle, baseline profile, legibility and reach, the five home-screen widgets | 1–2 weekends | **Built on 29–30 November.** No stutter on first start; the widget matches the app; every word legible at the biggest font and every control hittable with a thumb, with nothing reachable by dragging alone. Olda's own checks on the phone are still to come. **All five new widgets are built: Přidat, Další, Dnes and Cíle on 3 December with the plumbing that keeps them current, and Agenda — the scrolling one — on 5 December.** See The home screen above |
 
 A Windows version follows the task app's Phase 8.
 
@@ -653,9 +653,48 @@ Three things were found on the way, none of them on the list:
 - **One test passed only because every run uninstalled the app.** `aDarkModeChangePokesTheWidget`
   asserted a change from whatever happened to be stored, and the wipe between runs hid it.
 
+## Carried out of the widgets, 5 December
+
+Agenda, the fifth and last of them, built to `specs/2026-12-03-widgets-design.md` and the plan in
+`plans/2026-12-05-widgets-part-three.md`. Four decisions the spec did not make, and one thing it
+got wrong.
+
+- **The spec's own constraint was wrong about where the collection API lives.** It said
+  `androidx.core.widget.RemoteViewsCompat` and `RemoteCollectionItems` were "already on the
+  classpath through `androidx.core`". They are not: `androidx.core:core:1.19.0` holds no
+  `androidx/core/widget/RemoteViews*` class at all, and `RemoteViewsCompat` is in a separate
+  artifact, `androidx.core:core-remoteviews`, which this build does not depend on. Adding it
+  would have been a new library, and `CLAUDE.md` says to ask Olda first. So the list is fed by
+  the platform's own `RemoteViewsService` and `RemoteViewsFactory`, in Android since API 11:
+  no dependency, and one code path from API 29 up. The platform's `RemoteCollectionItems` is
+  API 31 and would have needed a fallback for 29 and 30 anyway, so it would have bought nothing.
+- **A mutable `PendingIntent`, deliberately.** A row's tap works by the launcher merging that
+  row's extras into the list's one template, and an immutable template reaches the activity with
+  none of them — every row would have opened the Agenda tab instead of the event it sat on. The
+  template's component stays pinned to `MainActivity`, so what a row can change is the extras and
+  nothing else. The card's own two taps, the header and its +, are immutable as everywhere else.
+- **No task rows.** The spec said the mockup's task row "waits for Phase 6", and Phase 6 shipped
+  on 4 December — but the app's own Agenda screen still draws no task rows, only the button into
+  the task app. The widget matches the app. When that screen grows task rows, this list grows
+  with them.
+- **A day with nothing on it gets no header.** The spec asks for a header for every day after
+  today and, separately, for a "Do neděle nic" line when there is nothing ahead; a column of
+  seven bare headers is not what that line describes. A day earns a header when it has a row.
+- **Sixty rows, and that is the cap.** Not a layout choice: every row of a collection crosses one
+  Binder transaction, which has about a megabyte for all of them together, and seven days of a
+  busy calendar can pass that. A cut never leaves a day header with nothing under it, and the
+  card's empty line is read off the cut list rather than the whole one — found while building the
+  card, where a tight cap could otherwise have left a card with no rows and nothing in their place.
+- **"Do středy nic" needs a word list.** Czech puts the weekday in the genitive after "do" and
+  the platform only knows the nominative, so the seven forms are a `string-array` in
+  `strings.xml` indexed by `DayOfWeek`.
+- **Olda's own checks on the phone are still to come**: placing it, scrolling it, resizing it from
+  4×4 down to 4×3, a tap on a row, on a suggestion's + and on the header, and watching it catch up
+  after an event is added in Google Calendar on the laptop.
+
 ## Open questions
 
-- [ ] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **Four of the five are built:** Přidat and the shared pieces in part one, then Další, Dnes and Cíle with the refresh plumbing in part two, both on 3 December. The Manrope question part two waited on is answered: a launcher does render a bundled family, so every word on these cards is a real `TextView` and only the shapes are bitmaps. **Agenda (4×4, scrolling) is part three** — it needs `RemoteCollectionItems`, a `PendingIntent` template per row and the suggestion rows from `ghostsFor`, which is a plan of its own.
+- [x] Home-screen widgets: five new ones (Dnes, Další, Cíle, Agenda, Přidat), approved on 3 December, designed in `superpowers/specs/2026-12-03-widgets-design.md`. **All five are built:** Přidat and the shared pieces in part one, then Další, Dnes and Cíle with the refresh plumbing in part two, both on 3 December, and Agenda on 5 December (`plans/2026-12-05-widgets-part-three.md`). The Manrope question part two waited on is answered: a launcher does render a bundled family, so every word on these cards is a real `TextView` and only the shapes are bitmaps. Agenda's list is **not** `RemoteCollectionItems`, which the spec's Constraints said was already on the classpath and is not — see Carried out of the widgets below.
 - [x] App icon: **direction 4 "Vybraný den"**, chosen by Olda on 3 December and built the same day. See `proposals/2026-12-03-app-icon.md` for the three that were not chosen and for the one way the built icon differs from the proposal (the monochrome layer).
 - [x] Sound profile: the haptic half and the drag click are built (`proposals/2026-12-03-sound-profile.md`, and Motion -> Feel above). The other six sounds and the two reminder vibrations wait on Olda, because both reminder entries need new notification channels and a new channel loses his per-channel settings.
 

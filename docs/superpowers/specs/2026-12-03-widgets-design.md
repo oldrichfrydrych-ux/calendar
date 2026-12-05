@@ -1,7 +1,7 @@
 # Home-screen widgets — design
 
 **Date:** 3 December 2026
-**Status:** **approved by Olda on 3 December 2026; four of the five built the same day.** `plans/2026-12-03-widgets-foundations.md` built the gate, the shared pieces, the app's new entry points and Přidat; `plans/2026-12-03-widgets-part-two.md` built Další, Dnes, Cíle and the refresh plumbing. Agenda turned out not to belong with them — a scrolling list shares none of their painting — so it is a third plan, still to be written. See Task order below.
+**Status:** **approved by Olda on 3 December 2026; four of the five built the same day, the fifth on 5 December.** `plans/2026-12-03-widgets-foundations.md` built the gate, the shared pieces, the app's new entry points and Přidat; `plans/2026-12-03-widgets-part-two.md` built Další, Dnes, Cíle and the refresh plumbing. Agenda turned out not to belong with them — a scrolling list shares none of their painting — so it was a third plan, `plans/2026-12-05-widgets-part-three.md`, built on 5 December. One of this document's own Constraints was wrong and that plan says so: `RemoteViewsCompat` is not on the classpath, so the list is fed by the platform's `RemoteViewsService` instead. See Task order below.
 **Mockups:** https://claude.ai/artifact/2uYHbvgNviwxeAUpsC9Yat — the canvas "Do-day – widgety".
 Widgets 1, 2, 4, 6 and 7 are in scope. Widgets 3 (Týden) and 5 (the Měsíc variants) are not.
 **Touches:** five new widgets in `widget/`, their layouts and drawables, one shared loader, the
@@ -278,10 +278,11 @@ One widget whose layout follows its size. The next timed event that has not ende
 **Where it stands, 3 December.** 1–8 and 10–11 are done: 1–5 in
 `plans/2026-12-03-widgets-foundations.md`, then 6–8 and 10–11 in
 `plans/2026-12-03-widgets-part-two.md`. The gate answered yes — a launcher does render a bundled
-Manrope — so no text is drawn into a bitmap and the throwaway widget is gone. **9, Agenda, is
-part three's**, written on its own: a scrolling list is `RemoteCollectionItems`, a `PendingIntent`
-template per row and the suggestion rows from `ghostsFor`, and none of that is like the four
-cards above it.
+Manrope — so no text is drawn into a bitmap and the throwaway widget is gone. **9, Agenda, was part three**, built on 5 December in `plans/2026-12-05-widgets-part-three.md`:
+a scrolling list, a `PendingIntent` template per row and the suggestion rows from `ghostsFor`, and
+none of that was like the four cards above it. Not `RemoteCollectionItems`, as Constraints above
+assumed — it is in `androidx.core:core-remoteviews`, which this build has no dependency on, so
+the list is fed by the platform's own `RemoteViewsService`, which needs none.
 
 1. **Gate — Manrope in a widget.** One throwaway widget with three `TextView`s using
    `android:fontFamily="@font/manrope_family"` at 500, 600 and 700, installed on Olda's phone. He

@@ -104,12 +104,21 @@ class WidgetWatchTest {
     }
 
     /**
-     * Only the three that read the calendar hold the watch open.
+     * Only the ones that read the calendar hold the watch open.
      *
      * `stopWatching` used to count every widget in `WIDGET_PROVIDERS`, which includes Měsíc
      * (its own loader) and Přidat (reads nothing). With Přidat on the home screen, removing
      * Dnes left the job re-arming itself on every calendar change for ever, with no widget
      * that needed redrawing.
+     *
+     * Agenda joined them on 5 December: it draws seven days of the calendar, so an unwatched
+     * one would keep this morning's list until the phone was rebooted. Přidat reads nothing
+     * and is still deliberately absent.
+     *
+     * This is the one place the list is pinned. A second test asserting the same thing was
+     * written for part three and taken out again the same day: two copies of one expectation
+     * are how a list gets updated in one of them and not the other, which is exactly what
+     * happened — the full device suite caught it.
      */
     @Test fun onlyTheCalendarReadersKeepTheWatchOpen() {
         assertEquals(
@@ -117,6 +126,7 @@ class WidgetWatchTest {
                 NextWidgetProvider::class.java,
                 TodayWidgetProvider::class.java,
                 GoalsWidgetProvider::class.java,
+                AgendaWidgetProvider::class.java,
             ),
             WATCHING_PROVIDERS,
         )

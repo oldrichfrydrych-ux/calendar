@@ -36,6 +36,7 @@ internal val WIDGET_PROVIDERS: List<Class<out android.appwidget.AppWidgetProvide
     NextWidgetProvider::class.java,
     TodayWidgetProvider::class.java,
     GoalsWidgetProvider::class.java,
+    AgendaWidgetProvider::class.java,
 )
 
 /**

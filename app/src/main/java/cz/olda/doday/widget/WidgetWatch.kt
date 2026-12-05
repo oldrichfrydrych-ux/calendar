@@ -193,6 +193,7 @@ internal val WATCHING_PROVIDERS: List<Class<out AppWidgetProvider>> = listOf(
     NextWidgetProvider::class.java,
     TodayWidgetProvider::class.java,
     GoalsWidgetProvider::class.java,
+    AgendaWidgetProvider::class.java,
 )
 
 /**

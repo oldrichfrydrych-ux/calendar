@@ -211,6 +211,35 @@ class AgendaContentTest {
     }
 
     /**
+     * A row of a multi-day event knows which of that event's days it is.
+     *
+     * Without it every day of a Friday-to-Monday trip drew "18:00 · do 09:00" — a start and an
+     * end that happen on neither the Saturday nor the Sunday. The row cannot work it out for
+     * itself without a clock of its own, and two clocks in one card can disagree, so the two
+     * answers are settled here. `firstDay` and `lastDay` are the app's own, including their
+     * handling of an end at midnight.
+     */
+    @Test fun eachRowOfAMultiDayEventKnowsWhichOfItsDaysItIs() {
+        // Friday 4 December 18:00 until Monday 7 December 09:00.
+        val content = agendaContent(data(listOf(event("výlet", at(4, 18), at(7, 9)))), now)
+        val rows = content.rows.filterIsInstance<AgendaEventRow>()
+
+        assertEquals("four days, four rows", 4, rows.size)
+        assertEquals(listOf(false, true, true, true), rows.map { it.startsBefore })
+        assertEquals(listOf(true, true, true, false), rows.map { it.endsAfter })
+    }
+
+    /** An event ending as the day turns ends that day, and does not run into the next one. */
+    @Test fun anEventEndingAtMidnightDoesNotRunOnIntoTheNextDay() {
+        val content = agendaContent(data(listOf(event("noc", at(4, 22), at(5, 0)))), now)
+        val rows = content.rows.filterIsInstance<AgendaEventRow>()
+
+        assertEquals(1, rows.size)
+        assertFalse(rows.single().endsAfter)
+        assertFalse(rows.single().startsBefore)
+    }
+
+    /**
      * The line for an empty card is ready even when this card is not empty.
      *
      * The card's header and its rows are drawn by two different readers — the provider and the

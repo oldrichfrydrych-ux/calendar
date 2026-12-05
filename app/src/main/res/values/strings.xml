@@ -262,6 +262,8 @@
     <string name="widget_agenda_description">Dnešek a dalších šest dní, s návrhy do volna</string>
     <string name="widget_agenda_all_day">celý den</string>
     <string name="widget_agenda_until">do %1$s</string>
+    <!-- A multi-day event on the day it begins: it does not end here, it goes on. -->
+    <string name="widget_agenda_goes_on">pokračuje</string>
     <string name="widget_agenda_slot">Volno %1$s · cíl</string>
     <string name="widget_agenda_goal">%1$s · %2$d min</string>
     <string name="widget_agenda_plan">Naplánovat %1$s</string>

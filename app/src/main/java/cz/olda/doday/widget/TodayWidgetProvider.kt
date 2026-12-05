@@ -166,7 +166,7 @@ internal fun todayViews(
     views.setContentDescription(R.id.today_cookie, dayDescription(today))
     views.setTextViewText(R.id.today_day, today.dayOfMonth.toString())
     views.setTextColor(R.id.today_day, palette.onAccent)
-    views.setTextViewText(R.id.today_weekday, DayFormats.dayTitle(today).substringBefore(' '))
+    views.setTextViewText(R.id.today_weekday, DayFormats.weekday(today))
     views.setTextColor(R.id.today_weekday, palette.ink)
     views.setTextColor(R.id.today_subtitle, palette.quietInk)
     views.setInt(R.id.today_free_pill, "setColorFilter", palette.accentSoft)

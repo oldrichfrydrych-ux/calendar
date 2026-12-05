@@ -86,7 +86,7 @@ internal fun todayContent(data: WidgetData, now: LocalDateTime): TodayContent {
 
     return TodayContent(
         dayNumber = today.dayOfMonth,
-        weekday = DayFormats.dayTitle(today).substringBefore(' '),
+        weekday = DayFormats.weekday(today),
         monthAndCount = DayFormats.monthName(today) to data.events.count { it.occursOn(today) },
         freeHours = freeMinutesOn(today, data.events, data.choices, now, window) / 60,
         goneFraction = fractionOf(now, window),

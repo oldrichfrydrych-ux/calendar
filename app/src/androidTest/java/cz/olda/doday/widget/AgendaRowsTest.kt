@@ -48,11 +48,15 @@ class AgendaRowsTest {
         to: LocalDateTime = at(4, 11, 30),
         allDay: Boolean = false,
         place: String? = null,
+        startsBefore: Boolean = false,
+        endsAfter: Boolean = false,
     ) = AgendaEventRow(
         title = title,
         start = from,
         end = to,
         allDay = allDay,
+        startsBefore = startsBefore,
+        endsAfter = endsAfter,
         place = place,
         calendar = CalendarColor.WORK.name,
         eventId = ++ids,
@@ -110,6 +114,47 @@ class AgendaRowsTest {
         assertEquals(context.getString(R.string.widget_agenda_all_day), textOf(parent, R.id.agenda_event_time))
     }
 
+    /**
+     * An all-day event ends at midnight, and "do 00:00" is not a thing to say about it.
+     *
+     * It said exactly that until 5 December: the meta line asks when an event ends whatever kind
+     * of event it is, and for an all-day one the answer is the start of the next day.
+     */
+    @Test fun anAllDayRowSaysNothingAboutEndingAtMidnight() {
+        val bare = inflate(eventRow(from = at(4, 0), to = at(5, 0), allDay = true))
+        assertEquals("", textOf(bare, R.id.agenda_event_meta))
+
+        val somewhere = inflate(eventRow(from = at(4, 0), to = at(5, 0), allDay = true, place = "Brno"))
+        assertEquals("Brno", textOf(somewhere, R.id.agenda_event_meta))
+    }
+
+    /**
+     * A multi-day event reads as the day the row is on, not as the day it began.
+     *
+     * Friday 18:00 to Monday 09:00 drew "18:00 · do 09:00" on all four of its days, which on the
+     * Saturday and the Sunday is a start and an end that happen on neither. Three readings now:
+     * the day it begins says when and that it goes on, a day it swallows whole says "celý den"
+     * as the app's own Day screen does, and the day it ends says when it ends.
+     */
+    @Test fun aMultiDayEventReadsAsTheDayTheRowIsOn() {
+        val begins = inflate(eventRow(from = at(4, 18), to = at(7, 9), endsAfter = true, place = "Brno"))
+        assertEquals("18:00", textOf(begins, R.id.agenda_event_time))
+        assertEquals("pokračuje · Brno", textOf(begins, R.id.agenda_event_meta))
+
+        val whole = inflate(
+            eventRow(from = at(4, 18), to = at(7, 9), startsBefore = true, endsAfter = true),
+        )
+        assertEquals(
+            context.getString(R.string.widget_agenda_all_day),
+            textOf(whole, R.id.agenda_event_time),
+        )
+        assertEquals("", textOf(whole, R.id.agenda_event_meta))
+
+        val ends = inflate(eventRow(from = at(4, 18), to = at(7, 9), startsBefore = true))
+        assertEquals("do 09:00", textOf(ends, R.id.agenda_event_time))
+        assertEquals("", textOf(ends, R.id.agenda_event_meta))
+    }
+
     @Test fun aSuggestionRowShowsTheSlotTheGoalAndItsLength() {
         val parent = inflate(AgendaSuggestionRow("g", "Běh", at(4, 18), 90))
 
@@ -127,14 +172,22 @@ class AgendaRowsTest {
         )
     }
 
-    @Test fun tomorrowsHeaderSaysZitraAndALaterDaySaysItsWeekday() {
+    /**
+     * A header says the weekday once.
+     *
+     * "Sobota" on the left and "sobota 5. prosince" on the right is the same word twice, and
+     * TalkBack read it twice too. The spec's example pairs a relative word with a full date —
+     * "Zítra" / "pátek 4. prosince" — which only works while the left-hand word is not itself
+     * the weekday. So the date drops the weekday exactly when the word on the left supplies it.
+     */
+    @Test fun tomorrowsHeaderSaysZitraAndALaterDaySaysItsWeekdayOnce() {
         val soon = inflate(AgendaDayRow(LocalDate.of(2026, 12, 4), tomorrow = true))
         assertEquals(context.getString(R.string.tomorrow), textOf(soon, R.id.agenda_day_word))
         assertEquals("pátek 4. prosince", textOf(soon, R.id.agenda_day_date))
 
         val later = inflate(AgendaDayRow(LocalDate.of(2026, 12, 5), tomorrow = false))
         assertEquals("Sobota", textOf(later, R.id.agenda_day_word))
-        assertEquals("sobota 5. prosince", textOf(later, R.id.agenda_day_date))
+        assertEquals("5. prosince", textOf(later, R.id.agenda_day_date))
     }
 
     @Test fun anEventRowCarriesTheExtrasThatOpenItsDetail() {
@@ -182,11 +235,14 @@ class AgendaRowsTest {
         }
         factory.onDataSetChanged()
 
-        // The cap is a Binder limit, so what matters is that it holds and that it bit. A cut can
-        // cost one trailing day header, and never more than that.
+        // What matters is that it holds and that it bit. A cut can cost one trailing day header,
+        // and never more than that. (This said "the cap is a Binder limit" until the review on
+        // 5 December; with a rows service each row crosses on its own, so the cap is about cost.)
         assertTrue("the cap must hold", factory.getCount() <= AGENDA_MAX_ROWS)
         assertTrue("and it must have bitten", factory.getCount() >= AGENDA_MAX_ROWS - 1)
-        assertEquals(AGENDA_VIEW_TYPES, factory.getViewTypeCount())
+        // The literal, not the constant: comparing the factory to the number it answers with
+        // cannot fail. Three types, because there are three shapes of row.
+        assertEquals(3, factory.getViewTypeCount())
     }
 
     @Test fun theFactoryWithNothingToReadCountsNothing() {

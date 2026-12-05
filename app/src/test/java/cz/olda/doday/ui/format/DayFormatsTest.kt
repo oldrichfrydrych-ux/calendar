@@ -54,6 +54,20 @@ class DayFormatsTest {
         assertEquals("prosinec 2026", DayFormats.monthTitle(LocalDate.of(2026, 12, 1)))
     }
 
+    /**
+     * The weekday on its own, and the date without one.
+     *
+     * Both are what Agenda's day header is built from, and both were being got at by chopping
+     * another formatter's output on its first space — which held only as long as nobody changed
+     * that other format. Dnes' weekday was cut the same way and now asks for this.
+     */
+    @Test fun theWeekdayAndTheDateCanBeHadSeparately() {
+        assertEquals("Sobota", DayFormats.weekday(LocalDate.of(2026, 12, 5)))
+        assertEquals("Neděle", DayFormats.weekday(LocalDate.of(2026, 12, 6)))
+        // The genitive month, as a date inside a sentence takes it in Czech.
+        assertEquals("5. prosince", DayFormats.dayAndMonth(LocalDate.of(2026, 12, 5)))
+    }
+
     @Test fun dayTitleIsTheWeekdayAndTheNumber() {
         assertEquals("Úterý 1.", DayFormats.dayTitle(LocalDate.of(2026, 12, 1)))
         assertEquals("Pondělí 30.", DayFormats.dayTitle(LocalDate.of(2026, 11, 30)))

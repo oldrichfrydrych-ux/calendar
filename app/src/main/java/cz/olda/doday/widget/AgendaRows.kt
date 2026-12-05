@@ -50,15 +50,22 @@ internal fun agendaRowFillIn(row: AgendaRow): Intent? = when (row) {
 
 private fun dayViews(context: Context, row: AgendaDayRow, palette: WidgetPalette): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_agenda_day)
+    // "Zítra" or "Sobota" on the left, and the date on the right says the weekday only when the
+    // left-hand word is not already it — "Sobota · sobota 5. prosince" was one word twice, and
+    // TalkBack read it twice.
     val word = if (row.tomorrow) {
         context.getString(R.string.tomorrow)
     } else {
-        // "Sobota": the weekday alone, capitalised, as Den's own heading writes it.
-        DayFormats.dayTitle(row.date).substringBefore(' ')
+        DayFormats.weekday(row.date)
+    }
+    val date = if (row.tomorrow) {
+        DayFormats.dayHeader(row.date)
+    } else {
+        DayFormats.dayAndMonth(row.date)
     }
     views.setTextViewText(R.id.agenda_day_word, word)
     views.setTextColor(R.id.agenda_day_word, palette.ink)
-    views.setTextViewText(R.id.agenda_day_date, DayFormats.dayHeader(row.date))
+    views.setTextViewText(R.id.agenda_day_date, date)
     views.setTextColor(R.id.agenda_day_date, palette.quietInk)
     views.setInt(R.id.agenda_day_line, "setColorFilter", palette.lines)
     return views
@@ -67,10 +74,17 @@ private fun dayViews(context: Context, row: AgendaDayRow, palette: WidgetPalette
 private fun eventViews(context: Context, row: AgendaEventRow, palette: WidgetPalette): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_agenda_event)
 
-    val time = if (row.allDay) {
-        context.getString(R.string.widget_agenda_all_day)
-    } else {
-        DayFormats.time(row.start.toLocalTime())
+    // Four readings of one event, decided by which of its days this row is.
+    //
+    // A day it swallows whole is "celý den", which is what the app's own Den does with it — and
+    // what a real all-day event says. The day it ends says when, because its start belongs to
+    // another day. Otherwise the start, as always.
+    val wholeDay = row.allDay || (row.startsBefore && row.endsAfter)
+    val until = context.getString(R.string.widget_agenda_until, DayFormats.time(row.end.toLocalTime()))
+    val time = when {
+        wholeDay -> context.getString(R.string.widget_agenda_all_day)
+        row.startsBefore -> until
+        else -> DayFormats.time(row.start.toLocalTime())
     }
     views.setTextViewText(R.id.agenda_event_time, time)
     views.setTextColor(R.id.agenda_event_time, palette.quietInk)
@@ -78,11 +92,22 @@ private fun eventViews(context: Context, row: AgendaEventRow, palette: WidgetPal
     views.setTextViewText(R.id.agenda_event_title, row.title)
     views.setTextColor(R.id.agenda_event_title, palette.ink)
 
-    val until = context.getString(R.string.widget_agenda_until, DayFormats.time(row.end.toLocalTime()))
+    // When it ends, unless that is already said or not worth saying: an all-day event ends at
+    // midnight and said "do 00:00" until the review, and a day the event covers whole ends
+    // nothing at all. On the day it begins, that it goes on.
+    val ending = when {
+        wholeDay || row.startsBefore -> null
+        row.endsAfter -> context.getString(R.string.widget_agenda_goes_on)
+        else -> until
+    }
     val place = row.place?.takeIf { it.isNotBlank() }
     views.setTextViewText(
         R.id.agenda_event_meta,
-        if (place == null) until else context.getString(R.string.widget_next_dot, until, place),
+        when {
+            ending == null -> place.orEmpty()
+            place == null -> ending
+            else -> context.getString(R.string.widget_next_dot, ending, place)
+        },
     )
     views.setTextColor(R.id.agenda_event_meta, palette.quietInk)
 

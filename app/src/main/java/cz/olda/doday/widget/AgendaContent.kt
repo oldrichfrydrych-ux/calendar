@@ -46,6 +46,17 @@ internal class AgendaEventRow(
     val start: LocalDateTime,
     val end: LocalDateTime,
     val allDay: Boolean,
+    /**
+     * Whether the event had already begun before the day this row sits on, and whether it runs
+     * on past the end of it.
+     *
+     * A multi-day event gets a row on each of its days, and [start] and [end] belong to the
+     * first and the last of them. Without these two, a Friday-to-Monday trip read "18:00 · do
+     * 09:00" on the Saturday between — two times that happen on neither of that row's hours.
+     * Worked out where the day is known, because the row is drawn without one.
+     */
+    val startsBefore: Boolean,
+    val endsAfter: Boolean,
     val place: String?,
     /** `CalendarColor.name`: the provider turns it into the strong colour. */
     val calendar: String,
@@ -158,9 +169,9 @@ private fun dayRows(
         .filter { it.occursOn(day) }
         .filter { day != today || it.end.isAfter(now) }
 
-    val allDay = onDay.filter { it.allDay }.map { row(it, data) }
+    val allDay = onDay.filter { it.allDay }.map { row(it, data, day) }
     val timed = onDay.filterNot { it.allDay }
-        .map { Triple(it.start, RANK_EVENT, row(it, data) as AgendaRow) }
+        .map { Triple(it.start, RANK_EVENT, row(it, data, day) as AgendaRow) }
     val suggested = ghosts
         .filter { it.at.toLocalDate() == day }
         .map {
@@ -177,11 +188,15 @@ private fun dayRows(
     return allDay + rest
 }
 
-private fun row(instance: EventInstance, data: WidgetData) = AgendaEventRow(
+private fun row(instance: EventInstance, data: WidgetData, day: LocalDate) = AgendaEventRow(
     title = instance.title,
     start = instance.start,
     end = instance.end,
     allDay = instance.allDay,
+    // `firstDay` and `lastDay` rather than the raw dates: they are where the app decides that an
+    // event ending as the day turns ends that day and does not touch the next one.
+    startsBefore = day.isAfter(instance.firstDay),
+    endsAfter = day.isBefore(instance.lastDay),
     place = instance.location?.takeIf { it.isNotBlank() },
     calendar = data.colorOf(instance).name,
     eventId = instance.eventId,

@@ -135,6 +135,8 @@ class AgendaWidgetTest {
                 start = today.atTime(9, 0),
                 end = today.atTime(10, 0),
                 allDay = false,
+                startsBefore = false,
+                endsAfter = false,
                 place = null,
                 calendar = "WORK",
                 eventId = 7,

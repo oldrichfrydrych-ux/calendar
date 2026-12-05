@@ -32,6 +32,18 @@ object DayFormats {
     /** "pondělí 1. prosince" — a day's own heading in Agenda. */
     fun dayHeader(date: LocalDate): String = date.format(dayHeader)
 
+    /** "1. prosince" — the date without its weekday, where something else already says it. */
+    fun dayAndMonth(date: LocalDate): String = date.format(dayAndMonth)
+
+    /**
+     * "Sobota" — the weekday on its own, capitalised.
+     *
+     * Czech writes weekdays in lower case mid-sentence; this one opens a line of its own.
+     */
+    fun weekday(date: LocalDate): String =
+        date.dayOfWeek.getDisplayName(TextStyle.FULL, czech)
+            .replaceFirstChar { it.titlecase(czech) }
+
     /** "po" — the week strip, where only two letters fit. */
     fun weekdayShort(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, czech).trimEnd('.')
@@ -54,10 +66,7 @@ object DayFormats {
      * Capitalised by hand: Czech writes weekdays in lower case mid-sentence, and this one opens
      * a screen rather than a sentence.
      */
-    fun dayTitle(date: LocalDate): String {
-        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, czech)
-        return weekday.replaceFirstChar { it.titlecase(czech) } + " " + date.dayOfMonth + "."
-    }
+    fun dayTitle(date: LocalDate): String = weekday(date) + " " + date.dayOfMonth + "."
 
     /** "prosinec" — the month on its own, under [dayTitle]. */
     fun monthName(date: LocalDate): String = date.format(monthName)

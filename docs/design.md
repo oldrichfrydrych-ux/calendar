@@ -705,6 +705,16 @@ got wrong.
   `APPWIDGET_*` actions and drops everything else, so the manifest's `DATE_CHANGED`, `TIME_SET`
   and `TIMEZONE_CHANGED` reach the card only because `onReceive` is overridden. Agenda needs it
   most: at midnight every header moves down a day and "Zítra" becomes today.
+- **A multi-day event reads as the day its row is on.** Four readings of one event: the day it
+  begins says when and "pokračuje"; a day it swallows whole says "celý den", which is what Den
+  does with the same event and what a real all-day event says; the day it ends says "do 09:00",
+  because its start belongs to another day. It drew "18:00 · do 09:00" on all four days of a
+  Friday-to-Monday trip until 5 December — on the Saturday between, two times that happen in
+  neither of that row's hours. The same reading fixed an all-day event saying "do 00:00".
+- **A header says the weekday once.** "Sobota" on the left and "sobota 5. prosince" on the right
+  was one word twice, and TalkBack read it twice. The date keeps its weekday only when the word
+  on the left is a relative one — "Zítra" / "pátek 4. prosince", the spec's own pairing — and
+  drops it when the left-hand word is the weekday itself: "Sobota" / "5. prosince".
 - **"Do středy nic" needs a word list.** Czech puts the weekday in the genitive after "do" and
   the platform only knows the nominative, so the seven forms are a `string-array` in
   `strings.xml` indexed by `DayOfWeek`.

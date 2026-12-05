@@ -18,9 +18,14 @@ internal const val AGENDA_DAYS = 7
 /**
  * Where the list stops.
  *
- * Not a layout decision: every row of a collection crosses one Binder transaction, which has
- * about a megabyte for all of them together, and seven days of a busy calendar can pass that.
- * Sixty is far more than a 4×4 card scrolls through and well inside the limit.
+ * The launcher holds every row it has been handed and asks for them one at a time, so a list of
+ * hundreds is memory in the launcher's process and one call across processes each. Sixty is far
+ * more than a 4×4 card scrolls through.
+ *
+ * This said "one Binder transaction, about a megabyte for all of them together" until the
+ * review on 5 December. That limit is real, but it belongs to `RemoteCollectionItems`, where
+ * the rows travel together — and part three deliberately does not use it. With a
+ * `RemoteViewsService` each row crosses on its own, so the cap is about cost, not a crash.
  */
 internal const val AGENDA_MAX_ROWS = 60
 
@@ -66,8 +71,15 @@ internal class AgendaContent(
     val date: LocalDate,
     val freeHours: Int,
     val rows: List<AgendaRow>,
-    /** [NOTHING_AHEAD] and the last day as ISO-8601, when there is nothing at all. Else null. */
-    val emptyLabel: String?,
+    /**
+     * [NOTHING_AHEAD] and the last day as ISO-8601: what the card says in place of a list.
+     *
+     * Always set, whether or not these rows are empty. Whether the list is empty is not this
+     * reader's to know — the launcher asks the rows service separately, and the day it finds
+     * can be a day this read did not have. When those two disagreed the card showed a header
+     * over a blank body with no line in it at all.
+     */
+    val emptyLabel: String,
 )
 
 /** Events sort before suggestions when they begin in the same minute. */
@@ -103,16 +115,31 @@ internal fun agendaContent(
         rows += onDay
     }
 
-    // Read off the capped list, not the whole one: the cut is what the card is handed, and a
-    // cut that drops a trailing header can leave it with no rows at all.
+    // What the card is handed, which is the cut list: a cut that drops a trailing header can
+    // leave it with no rows at all, which is why the line that stands in for a list travels
+    // with every read and not only with an empty one.
     val drawn = capped(rows, maxRows)
     return AgendaContent(
         date = today,
         freeHours = freeMinutesOn(today, data.events, data.choices, now, data.window) / 60,
         rows = drawn,
-        emptyLabel = "$NOTHING_AHEAD:$lastDay".takeIf { drawn.isEmpty() },
+        emptyLabel = "$NOTHING_AHEAD:$lastDay",
     )
 }
+
+/**
+ * The same, and null rather than a throw.
+ *
+ * Every caller is a widget, where a throw is not an exception anybody sees: it escapes a
+ * coroutine with no handler, takes the process down, and leaves a card on the wallpaper that
+ * will not come back until the phone is rebooted. [build] is a parameter so that the guard
+ * itself can be tested — nothing else passes it.
+ */
+internal fun agendaContentOrNull(
+    data: WidgetData,
+    now: LocalDateTime,
+    build: (WidgetData, LocalDateTime) -> AgendaContent = { d, n -> agendaContent(d, n) },
+): AgendaContent? = runCatching { build(data, now) }.getOrNull()
 
 /**
  * One day's rows: all-day things first, then everything else by the clock.

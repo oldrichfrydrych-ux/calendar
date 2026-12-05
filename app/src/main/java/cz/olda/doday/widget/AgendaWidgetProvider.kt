@@ -3,12 +3,14 @@ package cz.olda.doday.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import cz.olda.doday.MainActivity
 import cz.olda.doday.R
 import cz.olda.doday.ui.format.DayFormats
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +58,21 @@ class AgendaWidgetProvider : AppWidgetProvider() {
     /** The last widget anywhere has gone: `stopWatching` checks that before it stops. */
     override fun onDisabled(context: Context) = stopWatching(context)
 
+    /**
+     * Midnight, a corrected clock, a new timezone.
+     *
+     * `AppWidgetProvider` answers the `APPWIDGET_*` actions and drops everything else, so the
+     * three the manifest asks for reach the card only through here. Měsíc does the same for two
+     * of them; Agenda needs all three, because at midnight every header moves down a day.
+     */
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (!agendaRedrawOn(intent.action)) return
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, AgendaWidgetProvider::class.java))
+        if (ids.isNotEmpty()) render(context, manager, ids)
+    }
+
     /** A taller card scrolls less, but the header's free-hours line is the same: redraw anyway. */
     override fun onAppWidgetOptionsChanged(
         context: Context,
@@ -72,12 +89,16 @@ class AgendaWidgetProvider : AppWidgetProvider() {
             try {
                 val today = LocalDate.now()
                 val data = withTimeoutOrNull(8_000) {
-                    loadWidgetData(context, today, today.plusDays((AGENDA_DAYS - 1).toLong()))
+                    loadWidgetData(context, agendaFrom(today), agendaTo(today))
                 }
                 val dark = data?.dark ?: withTimeoutOrNull(2_000) { oldasDarkSetting(context) }
                     ?: systemDarkOf(context)
                 val access = hasCalendarAccess(context)
-                val content = data?.let { agendaContent(it, LocalDateTime.now()) }
+                val content = data?.let { agendaContentOrNull(it, LocalDateTime.now()) }
+                // Held for the rows service, which the launcher asks a moment from now: the same
+                // read draws the header and the list, so they cannot disagree and the task app
+                // is not started twice for one refresh.
+                AgendaSnapshot.put(data, LocalDateTime.now())
                 withContext(Dispatchers.Main) {
                     for (id in ids) {
                         manager.updateAppWidget(
@@ -165,12 +186,26 @@ internal fun agendaViews(
         PendingIntent.getActivity(
             context,
             agendaRequestCode(appWidgetId, AGENDA_SLOT_TEMPLATE),
-            agendaIntent(context),
+            agendaRowTemplateIntent(context),
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         ),
     )
     return views
 }
+
+/**
+ * The intent every row's tap is merged into.
+ *
+ * The app and nothing more. A fill-in only adds to this one — `Intent.fillIn` never takes
+ * anything out — so a template that asked for the Agenda tab asked for it on top of every row's
+ * extras: the shell would open the tapped event's detail and the tab switch arriving behind it
+ * would pop the detail straight off again. An event row opened the Agenda list instead of the
+ * event. A row that wants a tab says so in its own fill-in, as the suggestion row does; a row
+ * that wants an event says that, as Další's capsule does.
+ */
+internal fun agendaRowTemplateIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
 private fun activity(context: Context, appWidgetId: Int, slot: Int, intent: Intent): PendingIntent =
     PendingIntent.getActivity(
@@ -196,8 +231,8 @@ private fun dateLine(context: Context, content: AgendaContent): String {
  * The weekday is taken from an array rather than from `getDisplayName`, because Czech puts the
  * day in the genitive after "do" and the platform only knows the nominative.
  */
-private fun emptyLine(context: Context, label: String?): String {
-    if (label == null || !label.startsWith(NOTHING_AHEAD)) return ""
+private fun emptyLine(context: Context, label: String): String {
+    if (!label.startsWith(NOTHING_AHEAD)) return ""
     val day = runCatching { LocalDate.parse(label.substringAfter(':')) }.getOrNull() ?: return ""
     val names = context.resources.getStringArray(R.array.widget_agenda_weekday_genitive)
     val name = names.getOrNull(day.dayOfWeek.value - 1) ?: return ""

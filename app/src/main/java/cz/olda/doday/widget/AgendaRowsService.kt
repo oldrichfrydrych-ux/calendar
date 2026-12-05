@@ -3,6 +3,7 @@ package cz.olda.doday.widget
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.view.View
 import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import kotlinx.coroutines.runBlocking
@@ -40,12 +41,20 @@ class AgendaRowsService : RemoteViewsService() {
  */
 internal class AgendaRowsFactory(
     private val context: Context,
+    /**
+     * Which card this factory belongs to. Nothing reads it: what keeps two placed cards from
+     * sharing one adapter is the distinct data URI on the service intent, not this. It is kept
+     * because the launcher sends it and a factory that cannot say which card it is for is a
+     * factory nobody can follow in a log.
+     */
     private val appWidgetId: Int,
     private val load: () -> WidgetData? = {
         val today = LocalDate.now()
-        runBlocking {
+        // The provider has almost always just read this for the header; reading it again here
+        // would be a second calendar query and a second start of the task app for one refresh.
+        AgendaSnapshot.take(LocalDateTime.now()) ?: runBlocking {
             withTimeoutOrNull(LOAD_TIMEOUT_MILLIS) {
-                loadWidgetData(context, today, today.plusDays((AGENDA_DAYS - 1).toLong()))
+                loadWidgetData(context, agendaFrom(today), agendaTo(today))
             }
         }
     },
@@ -59,25 +68,35 @@ internal class AgendaRowsFactory(
     override fun onDataSetChanged() {
         val data = runCatching { load() }.getOrNull()
         palette = WidgetPalette.of(data?.dark ?: false)
-        rows = data
-            ?.let { runCatching { agendaContent(it, LocalDateTime.now()).rows }.getOrNull() }
-            .orEmpty()
+        rows = data?.let { agendaContentOrNull(it, LocalDateTime.now())?.rows }.orEmpty()
     }
 
     override fun onDestroy() {
         rows = emptyList()
     }
 
-    override fun getCount(): Int = rows.size
+    /**
+     * Capped here as well as in `agendaContent`, which is where the cut actually happens.
+     * Unreachable as the code stands — the plan asked for the painting code to hold its own
+     * limit, and a second line costs nothing against a caller that one day forgets.
+     */
+    override fun getCount(): Int = rows.size.coerceAtMost(AGENDA_MAX_ROWS)
 
     override fun getViewAt(position: Int): RemoteViews {
         val row = rows.getOrNull(position) ?: return loadingRow()
         return runCatching { agendaRowViews(context, row, palette) }.getOrElse { loadingRow() }
     }
 
-    /** A blank day header: a row the list can draw whatever went wrong. */
+    /**
+     * A blank day header: a row the list can draw whatever went wrong.
+     *
+     * With its hairline hidden. Nothing sets the colours on this one, and the line's drawable is
+     * white: invisible on the light card and a bright rule across the dark one.
+     */
     private fun loadingRow(): RemoteViews =
-        RemoteViews(context.packageName, cz.olda.doday.R.layout.widget_agenda_day)
+        RemoteViews(context.packageName, cz.olda.doday.R.layout.widget_agenda_day).apply {
+            setViewVisibility(cz.olda.doday.R.id.agenda_day_line, View.INVISIBLE)
+        }
 
     override fun getLoadingView(): RemoteViews? = null
 

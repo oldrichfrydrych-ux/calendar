@@ -5,11 +5,16 @@
 
   Two ImageViews behind the words, not one: the fill is tinted accentSoft and the dashed border
   accent, and a single drawable tinted in code would colour both the same.
+
+  Air above and below as padding, not as a margin: a row of a collection is laid out with
+  `AbsListView.LayoutParams`, which has no margins at all, so a margin here is dropped without a
+  word and the ghost sits flush against the rows either side of it. The two backgrounds are
+  match_parent inside that padding, which is what the margin was doing before.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/agenda_suggestion_root"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginTop="6dp" android:layout_marginBottom="6dp">
+    android:paddingTop="6dp" android:paddingBottom="6dp">
 
     <ImageView android:id="@+id/agenda_suggestion_fill" android:layout_width="match_parent"
         android:layout_height="match_parent" android:scaleType="fitXY"

@@ -9,6 +9,8 @@ import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeMinutesOn
 import cz.olda.doday.ui.theme.CalendarColor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -208,9 +210,85 @@ class AgendaContentTest {
         assertEquals("$NOTHING_AHEAD:2026-12-09", content.emptyLabel)
     }
 
-    @Test fun somethingAheadSaysNothingAboutBeingEmpty() {
+    /**
+     * The line for an empty card is ready even when this card is not empty.
+     *
+     * The card's header and its rows are drawn by two different readers — the provider and the
+     * launcher's own call into the rows service — and only the second one decides whether the
+     * list has anything in it. When the provider found rows and the service's read timed out,
+     * the list was empty and the line the card shows in its place had never been set: a header
+     * over a blank body, with nothing saying why. So the words travel always, and the launcher
+     * shows them only when the list is empty.
+     */
+    @Test fun theEmptyLineIsReadyEvenWhenTheCardHasRows() {
         val content = agendaContent(data(listOf(event("zítra", at(4, 10)))), now)
 
-        assertNull(content.emptyLabel)
+        assertTrue(content.rows.isNotEmpty())
+        assertEquals("$NOTHING_AHEAD:2026-12-09", content.emptyLabel)
+    }
+
+    /**
+     * How far back the card's data is read, and why it is not "from today".
+     *
+     * Agenda draws seven days, but it counts goals over their whole period and places a
+     * suggestion at the hour Olda usually keeps for that goal. Both of those look backwards: a
+     * weekly goal run on Monday and Tuesday is done by Thursday, and a window starting on
+     * Thursday counts none of it and offers him a run he has already had. `preferredHour` reads
+     * only occurrences before now, so a forward-only window leaves every goal with no usual
+     * hour at all. The same window the Inbox screen reads, so the app and the home screen cannot
+     * offer two different Tuesdays.
+     */
+    @Test fun theCardsDataReachesBackOverTheWeekTheMonthAndTheGoalsHistory() {
+        // Thursday 3 December 2026: the month starts on the 1st, the week on Monday 30 November,
+        // and four weeks of history reach back to 2 November.
+        assertEquals(LocalDate.of(2026, 11, 2), agendaFrom(today))
+        assertEquals(LocalDate.of(2026, 12, 9), agendaTo(today))
+    }
+
+    /**
+     * A content builder that throws is an empty card, never a dead process.
+     *
+     * The rows service already had this guard; the provider called the same chain without one,
+     * and a throw there escapes a bare coroutine and takes the app's process down on every
+     * refresh. `slots` has crashed once before on a time of day out of range.
+     */
+    @Test fun aContentBuilderThatThrowsIsAnEmptyCardAndNotACrash() {
+        val thrown = agendaContentOrNull(data(), now) { _, _ -> error("no") }
+
+        assertNull(thrown)
+        assertNotNull(agendaContentOrNull(data(), now))
+    }
+
+    /**
+     * The provider's read, handed to the rows service while it is fresh.
+     *
+     * Without it the card is read twice for one refresh — two calendar queries and two trips to
+     * the task app's provider, which starting it up is the cost part two took out of Dnes and
+     * Další. A clock that has gone backwards is not freshness either.
+     */
+    @Test fun theSnapshotIsHandedOnWhileItIsFreshAndNotAfter() {
+        val read = data(listOf(event("porada", at(3, 15))))
+        AgendaSnapshot.put(read, now)
+
+        assertEquals(read, AgendaSnapshot.take(now.plusSeconds(5)))
+        assertNull(AgendaSnapshot.take(now.plusMinutes(5)))
+        assertNull(AgendaSnapshot.take(now.minusMinutes(1)))
+        AgendaSnapshot.clear()
+        assertNull(AgendaSnapshot.take(now))
+    }
+
+    /**
+     * The broadcasts the manifest asks for are the ones that redraw the card.
+     *
+     * `AppWidgetProvider.onReceive` answers only the `APPWIDGET_*` actions on its own, so a
+     * filter for midnight is a promise the provider has to keep itself. Agenda is the widget
+     * this matters most to: at midnight every header shifts and "Zítra" becomes today.
+     */
+    @Test fun midnightANewTimeAndANewZoneAllRedrawTheCard() {
+        assertTrue(agendaRedrawOn("android.intent.action.DATE_CHANGED"))
+        assertTrue(agendaRedrawOn("android.intent.action.TIME_SET"))
+        assertTrue(agendaRedrawOn("android.intent.action.TIMEZONE_CHANGED"))
+        assertFalse(agendaRedrawOn("android.appwidget.action.APPWIDGET_UPDATE"))
+        assertFalse(agendaRedrawOn(null))
     }
 }

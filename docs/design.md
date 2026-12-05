@@ -680,11 +680,31 @@ got wrong.
 - **A day with nothing on it gets no header.** The spec asks for a header for every day after
   today and, separately, for a "Do neděle nic" line when there is nothing ahead; a column of
   seven bare headers is not what that line describes. A day earns a header when it has a row.
-- **Sixty rows, and that is the cap.** Not a layout choice: every row of a collection crosses one
-  Binder transaction, which has about a megabyte for all of them together, and seven days of a
-  busy calendar can pass that. A cut never leaves a day header with nothing under it, and the
-  card's empty line is read off the cut list rather than the whole one — found while building the
-  card, where a tight cap could otherwise have left a card with no rows and nothing in their place.
+- **Sixty rows, and that is the cap.** About cost, not about a crash: the launcher holds every row
+  it has been handed and fetches them one at a time, and sixty is far more than a 4×4 card scrolls
+  through. This said "one Binder transaction, about a megabyte for all of them together" until the
+  review on 5 December — that limit is real, but it belongs to `RemoteCollectionItems`, where the
+  rows travel together, and Agenda deliberately uses the rows *service*, where each row crosses on
+  its own. A cut never leaves a day header with nothing under it, and the line that stands in for
+  a list travels with every read rather than only with an empty one: the header and the rows are
+  drawn from two different asks, and when those disagreed the card was a header over a blank body.
+- **The card shows seven days and is read from five weeks.** A goal is counted over its whole
+  period and offered at the hour Olda usually keeps for it, and both of those look backwards: a
+  weekly goal run on Monday is invisible to a window that starts on Thursday, which counts none
+  of it and offers him a run he has already had. Agenda reads the Inbox screen's own window, so
+  the app and the home screen cannot offer two different Tuesdays. Found in the review.
+- **One read per refresh, held for the rows service.** The header and the list are drawn by two
+  different asks — the provider's, and the launcher's call into the rows service — so the
+  provider's read is kept for half a minute and handed on. Two reads meant two calendar queries
+  and two starts of the task app for one refresh, which is the cost part two took out of Dnes.
+- **A row's tap carries the row's own intent and nothing else.** The launcher merges a row's
+  extras *into* the list's template and never over it, so a template that asked for the Agenda
+  tab asked for it on top of every row: the event's detail opened and the tab switch behind it
+  popped the detail off again. The template is the app alone. Found in the review.
+- **Midnight has to be answered, not just filtered.** `AppWidgetProvider` handles the
+  `APPWIDGET_*` actions and drops everything else, so the manifest's `DATE_CHANGED`, `TIME_SET`
+  and `TIMEZONE_CHANGED` reach the card only because `onReceive` is overridden. Agenda needs it
+  most: at midnight every header moves down a day and "Zítra" becomes today.
 - **"Do středy nic" needs a word list.** Czech puts the weekday in the genitive after "do" and
   the platform only knows the nominative, so the seven forms are a `string-array` in
   `strings.xml` indexed by `DayOfWeek`.

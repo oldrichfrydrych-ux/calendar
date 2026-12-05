@@ -5,9 +5,12 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cz.olda.doday.MainActivity
 import cz.olda.doday.R
+import cz.olda.doday.notify.ReminderNotifications
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +32,7 @@ class AgendaWidgetTest {
     private fun content(
         freeHours: Int = 8,
         rows: List<AgendaRow> = listOf(AgendaDayRow(today.plusDays(1), tomorrow = true)),
-        emptyLabel: String? = null,
+        emptyLabel: String = "$NOTHING_AHEAD:2026-12-09",
     ) = AgendaContent(date = today, freeHours = freeHours, rows = rows, emptyLabel = emptyLabel)
 
     private fun inflate(
@@ -101,6 +104,45 @@ class AgendaWidgetTest {
                 widgetRequestCode(kind, 1) !in codes,
             )
         }
+    }
+
+    /**
+     * A tapped row opens that row's thing, and asks for nothing else.
+     *
+     * The gap this closes: a `PendingIntent`'s contents cannot be read back, so the first cut of
+     * these tests checked no intent at all — and the template was the Agenda tab's intent. The
+     * launcher merges a row's extras *into* the template, never over it, so every event row
+     * arrived at the shell carrying its event and a demand for the Agenda tab; the detail opened
+     * and the tab switch behind it popped the detail off again. The intent is testable even
+     * where the PendingIntent is not.
+     */
+    @Test fun aRowsTapOpensTheAppWithoutAskingForATab() {
+        val template = agendaRowTemplateIntent(context)
+
+        assertEquals(
+            "the template must name the app itself",
+            MainActivity::class.java.name,
+            template.component?.className,
+        )
+        assertNull(
+            "a template that asks for a tab pops the event detail off again",
+            template.getStringExtra(EXTRA_OPEN_TAB),
+        )
+        // The row knows what it wants: an event carries its event, a ghost carries the tab.
+        val event = agendaRowFillIn(
+            AgendaEventRow(
+                title = "porada",
+                start = today.atTime(9, 0),
+                end = today.atTime(10, 0),
+                allDay = false,
+                place = null,
+                calendar = "WORK",
+                eventId = 7,
+                beginMillis = 1,
+            ),
+        )
+        assertNull("a row's fill-in must not ask for a tab either", event?.getStringExtra(EXTRA_OPEN_TAB))
+        assertEquals(7L, event?.getLongExtra(ReminderNotifications.EXTRA_EVENT_ID, -1L))
     }
 
     @Test fun aCardWithNoRowsStillDrawsRatherThanThrowing() {

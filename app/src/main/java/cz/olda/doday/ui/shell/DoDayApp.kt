@@ -141,6 +141,17 @@ import cz.olda.doday.ui.week.WeekScreen
 
 private val BarInset = 16.dp
 
+/**
+ * How much room every screen leaves at its foot for the floating bar.
+ *
+ * The bar is opaque and floats over whichever tab is open, so anything drawn under it is drawn
+ * where Olda cannot see it or touch it. One value for all of them: Plán asked for forty dp less
+ * than the bar takes and spent them on the last hour of his day, which was measured, drawn,
+ * droppable — and behind the bar. A node behind the bar is still "displayed" to a test, so that
+ * one stayed quiet for three phases.
+ */
+private val BarClearance = BarInset * 2 + BarHeight
+
 /** The ghost the dragged + carries: an hour tall, as a new event is an hour long. */
 private val GhostHeight = HourHeight
 
@@ -693,7 +704,7 @@ fun DoDayApp(
                             onAcceptGhost = { ghost -> acceptGhost(ghost) },
                             onDismissGhost = { ghost -> dismissed = dismissed + ghost.goalId },
                             // The bar floats over the list, so the last row has to clear it.
-                            contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            contentPadding = PaddingValues(bottom = BarClearance),
                         )
                     }
                 }
@@ -735,7 +746,7 @@ fun DoDayApp(
                                     slimming.reset()
                                 },
                                 window = window,
-                                contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                                contentPadding = PaddingValues(bottom = BarClearance),
                             )
                             CalendarLevel.MESIC -> MonthScreen(
                                 store = store,
@@ -754,7 +765,7 @@ fun DoDayApp(
                                     navController.openEvent(event, day, EventSurface.MONTH)
                                 },
                                 window = window,
-                                contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                                contentPadding = PaddingValues(bottom = BarClearance),
                             )
                             CalendarLevel.DEN ->
                         DayScreen(
@@ -770,7 +781,7 @@ fun DoDayApp(
                             slim = slimming.slim,
                             holidays = holidays,
                             window = window,
-                            contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                            contentPadding = PaddingValues(bottom = BarClearance),
                             // A long press on the grid: the sheet opens on that time, with
                             // nothing written until he saves.
                             onPickTime = { at ->
@@ -880,7 +891,7 @@ fun DoDayApp(
                             )
                             editorOpen = true
                         },
-                        contentPadding = PaddingValues(bottom = BarInset * 2 + 64.dp),
+                        contentPadding = PaddingValues(bottom = BarClearance),
                     )
                 }
                 composable(Destination.PLAN.route) {
@@ -943,7 +954,7 @@ fun DoDayApp(
                             carriedMoved = false
                             carriedTick = null
                         },
-                        contentPadding = PaddingValues(bottom = BarInset * 2 + 24.dp),
+                        contentPadding = PaddingValues(bottom = BarClearance),
                     )
                 }
                 for (destination in Destination.entries - Destination.AGENDA -
@@ -1261,7 +1272,7 @@ fun DoDayApp(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = BarInset, vertical = BarInset * 2 + 64.dp),
+                    .padding(horizontal = BarInset, vertical = BarClearance),
             )
         }
 

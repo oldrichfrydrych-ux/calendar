@@ -134,6 +134,29 @@ class PlanScreenTest {
         rule.onNodeWithTag("plan-hour-21", useUnmergedTree = true).assertIsDisplayed()
     }
 
+    /**
+     * And "on screen" has to mean where he can see it and drop on it.
+     *
+     * The bar is opaque and floats over the tab, so a timeline measured down to the screen's own
+     * bottom puts its last hour behind the bar: drawn, measured, droppable as far as the code is
+     * concerned, and invisible. Plán asked for forty dp less clearance than the bar takes, which
+     * is exactly the quiet failure `planHourHeight` was written to stop — and which the
+     * assertion above cannot catch, since a node behind the bar is still "displayed".
+     */
+    @Test fun theWindowEndsAboveTheBarAndNotBehindIt() {
+        shell()
+        forward()
+
+        val bar = rule.onNodeWithTag("bottom-bar").getUnclippedBoundsInRoot()
+        val timeline = rule.onNodeWithTag("plan-timeline", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "the timeline ends at ${timeline.bottom}, under a bar that starts at ${bar.top}",
+            timeline.bottom <= bar.top,
+        )
+    }
+
     @Test fun theArrowsWalkTheDay() {
         shell()
 

@@ -60,7 +60,8 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val BarHeight = 64.dp
+/** How tall the bar itself is. Read by the shell, which has to keep the tabs clear of it. */
+internal val BarHeight = 64.dp
 private val PillInset = 8.dp
 private val AddButtonSize = 48.dp
 

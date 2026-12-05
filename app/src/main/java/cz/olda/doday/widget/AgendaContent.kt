@@ -103,11 +103,14 @@ internal fun agendaContent(
         rows += onDay
     }
 
+    // Read off the capped list, not the whole one: the cut is what the card is handed, and a
+    // cut that drops a trailing header can leave it with no rows at all.
+    val drawn = capped(rows, maxRows)
     return AgendaContent(
         date = today,
         freeHours = freeMinutesOn(today, data.events, data.choices, now, data.window) / 60,
-        rows = capped(rows, maxRows),
-        emptyLabel = "$NOTHING_AHEAD:$lastDay".takeIf { rows.isEmpty() },
+        rows = drawn,
+        emptyLabel = "$NOTHING_AHEAD:$lastDay".takeIf { drawn.isEmpty() },
     )
 }
 

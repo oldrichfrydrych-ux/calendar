@@ -186,6 +186,21 @@ class AgendaContentTest {
         assertEquals(AGENDA_MAX_ROWS, content.rows.size)
     }
 
+    /**
+     * A cap so tight that only a day header fits still answers "nothing ahead".
+     *
+     * `emptyLabel` is what the card draws when the list has no rows, so it has to be read off
+     * the list the card actually gets — the capped one. Found while building the card: the cut
+     * can drop a trailing header and leave the rows empty, and a card with no rows and no line
+     * in place of them is a blank card.
+     */
+    @Test fun aCapThatLeavesOnlyAHeaderStillSaysNothingIsAhead() {
+        val content = agendaContent(data(listOf(event("zítra", at(4, 10)))), now, maxRows = 1)
+
+        assertEquals(emptyList<AgendaRow>(), content.rows)
+        assertEquals("$NOTHING_AHEAD:2026-12-09", content.emptyLabel)
+    }
+
     @Test fun nothingAheadAtAllNamesTheLastDay() {
         val content = agendaContent(data(), now)
 

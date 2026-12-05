@@ -35,6 +35,9 @@
     <string name="inbox_edit">Upravit</string>
     <string name="inbox_length">%1$d h %2$d min</string>
     <string name="inbox_free_this_week">Volný čas tento týden</string>
+    <!-- Over each bar of the week: how much of that day is still free. -->
+    <string name="inbox_bar_hours">%1$s h</string>
+    <string name="inbox_bar_minutes">%1$d min</string>
     <string name="inbox_regularly">Pravidelně</string>
     <string name="inbox_someday">Někdy</string>
     <string name="inbox_new_goal">Nový cíl</string>

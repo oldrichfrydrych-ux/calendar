@@ -58,6 +58,7 @@ fun InboxScreen(
     items: List<InboxItem>,
     goals: List<Goal>,
     week: List<LocalDate>,
+    today: LocalDate,
     freeMinutesOf: (LocalDate) -> Int,
     countedFor: (Goal) -> List<EventInstance>,
     slotFor: (Goal) -> LocalDateTime?,
@@ -93,6 +94,7 @@ fun InboxScreen(
                     days = week,
                     minutesOf = freeMinutesOf,
                     heading = stringResource(R.string.inbox_free_this_week),
+                    today = today,
                 )
             }
 

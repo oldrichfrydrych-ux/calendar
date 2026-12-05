@@ -848,6 +848,7 @@ fun DoDayApp(
                         goals = goals,
                         availability = inboxReach,
                         week = inboxWindow.days,
+                        today = inboxNow.toLocalDate(),
                         freeMinutesOf = { day ->
                             freeMinutesOn(day, goalEvents, choices ?: CalendarChoices.none, inboxNow, window)
                         },

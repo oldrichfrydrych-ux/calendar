@@ -22,8 +22,15 @@ private const val PATIENCE = 5_000L
  * Not a cold start on its own: what the measurements on 29 November found was a 93 ms tail on the
  * **first scroll of Agenda with his own events in it**, so the journey has to reach that scroll,
  * and the whole point of profiling the real phone is that the events are real. It then visits
- * every screen a first minute with Do-day touches — Den, Týden, Plán — because the classes they
- * load on first sight are loaded exactly once and that once is what a profile is for.
+ * every screen he can reach — Den, Týden, Měsíc, Plán, Inbox and the editor — because the
+ * classes each loads on first sight are loaded exactly once and that once is what a profile is
+ * for. Until 5 December it stopped at the four screens a first minute touches, on the grounds
+ * that a profile is about cold start; the jank audit that day found the frames being dropped on
+ * screens the profile did not cover, which is the other half of what a profile is good for.
+ *
+ * The one screen still missing is an event's detail, and deliberately: reaching it means
+ * tapping an event that exists, and this file insists on everything it looks for — a journey
+ * that failed whenever Olda's day happened to be empty would be a red build about nothing.
  *
  * It finds things by test tag, which `MainActivity` exposes to UiAutomator as resource ids.
  */
@@ -49,8 +56,29 @@ class StartupProfile {
 
         open("tab-CALENDAR", "screen-CALENDAR")
         open("level-TYDEN", "screen-week")
+
+        // Měsíc, and a page either way once it is up. The audit on 5 December found paging
+        // between months the one place in the app that still drops frames, and the first page
+        // is the worst of them: forty-two cells, a grid and a holiday lookup, all met for the
+        // first time. Whatever is left after the one-pass fix, it is loaded exactly once.
+        open("level-MESIC", "screen-month")
+        find("screen-month").apply {
+            setGestureMargin(device.displayWidth / 5)
+            swipe(Direction.LEFT, 0.8f)
+            swipe(Direction.RIGHT, 0.8f)
+        }
+
         open("level-DEN", "screen-CALENDAR")
         open("tab-PLAN", "screen-PLAN")
+        open("tab-INBOX", "screen-INBOX")
+
+        // The editor, which is the sheet the bar's own + opens and the heaviest thing in the app
+        // that is not a screen: a scrim, a sheet, a date and a time picker's worth of classes.
+        // Back out of it rather than saving — a profile run must not write to his calendar.
+        open("bottom-bar-add", "screen-editor")
+        device.pressBack()
+        waitFor("screen-INBOX")
+
         open("tab-AGENDA", "screen-AGENDA")
     }
 

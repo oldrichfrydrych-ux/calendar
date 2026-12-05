@@ -573,6 +573,14 @@ Being built on 29 November, to the design in
   Agenda's own classes, 104 Týden's, 53 Plán's — and none the widget's or Měsíc's, which is
   correct: a home-screen widget is not on the path of a cold start, and Měsíc is not a screen a
   first minute with Do-day reaches. If Měsíc ever becomes one, the journey is where to add it.
+  **Revised 5 December.** The journey now visits Měsíc, pages it once either way, visits Inbox
+  and opens the editor, because the audit that day found the only frames the app still drops
+  being dropped on a screen the profile did not cover. A profile is not only about cold start:
+  the classes a screen loads on first sight are loaded once whenever that first sight happens,
+  and paying for them during a page change is paying for them at the worst moment. The widget
+  stays out, for the reason above. An event's detail stays out too, and for a different reason:
+  the journey insists on everything it looks for, and reaching a detail screen means tapping an
+  event that exists, so a day with nothing on it would turn a profile run red about nothing.
 
 ## Carried out of the tab change, 30 November
 

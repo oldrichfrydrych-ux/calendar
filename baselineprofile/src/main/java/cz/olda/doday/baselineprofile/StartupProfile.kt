@@ -14,7 +14,7 @@ import java.util.regex.Pattern
 private const val APP = "cz.olda.doday"
 
 /** Long enough for a cold screen on a mid-range phone, short enough that a hang is a failure. */
-private const val PATIENCE = 5_000L
+private const val PATIENCE = 10_000L
 
 /**
  * The journey the baseline profile is collected from.
@@ -62,11 +62,8 @@ class StartupProfile {
         // is the worst of them: forty-two cells, a grid and a holiday lookup, all met for the
         // first time. Whatever is left after the one-pass fix, it is loaded exactly once.
         open("level-MESIC", "screen-month")
-        find("screen-month").apply {
-            setGestureMargin(device.displayWidth / 5)
-            swipe(Direction.LEFT, 0.8f)
-            swipe(Direction.RIGHT, 0.8f)
-        }
+        page(Direction.LEFT)
+        page(Direction.RIGHT)
 
         open("level-DEN", "screen-CALENDAR")
         open("tab-PLAN", "screen-PLAN")
@@ -82,9 +79,45 @@ class StartupProfile {
         open("tab-AGENDA", "screen-AGENDA")
     }
 
-    /** Tap something by its tag and wait for what it opens, by its tag. */
+    /**
+     * Page the month one way, from scratch each time.
+     *
+     * The object has to be found again for the second swipe: a page change replaces the node it
+     * was holding, and UiAutomator answers a swipe on the old one with `StaleObjectException`.
+     */
+    private fun MacrobenchmarkScope.page(direction: Direction) {
+        device.waitForIdle()
+        find("screen-month").apply {
+            // Keep the swipe off the edges, where the system's own gestures live.
+            setGestureMargin(device.displayWidth / 5)
+            swipe(direction, 0.8f)
+        }
+        device.waitForIdle()
+    }
+
+    /**
+     * Tap something by its tag and wait for what it opens, by its tag.
+     *
+     * The wait for the window to settle is not politeness. A tab change slides one screen over
+     * another, and both are on screen while it runs: the tag being found says only that the
+     * node exists, so a tap sent straight away is aimed at where the control was a moment ago
+     * and lands beside it. Nothing then opens, and five seconds later the run fails on the
+     * screen that never came. It is worst exactly here, on a build that has not been compiled
+     * yet — which is the build a profile is collected from.
+     */
     private fun MacrobenchmarkScope.open(tap: String, wait: String) {
         waitFor(tap)
+        device.waitForIdle()
+        find(tap).click()
+        if (device.wait(Until.hasObject(By.res(wait)), PATIENCE)) return
+
+        // One more go, and only one. `waitForIdle` watches the accessibility stream, which goes
+        // quiet while a Compose animation is still moving the control — so a tap can be aimed at
+        // where a tab or a segment was a moment ago and land beside it. That happened on three
+        // runs out of three, in a different place each time, on the uncompiled build a profile
+        // is collected from. A second tap on a settled screen is not a retry loop hiding a
+        // broken tag: if this one does not open it either, the run fails.
+        device.waitForIdle()
         find(tap).click()
         waitFor(wait)
     }

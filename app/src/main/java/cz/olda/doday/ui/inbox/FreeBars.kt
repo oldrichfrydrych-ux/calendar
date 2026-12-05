@@ -68,6 +68,7 @@ fun FreeBars(
 ) {
     val colors = LocalDoDayColors.current
     val fullest = days.maxOfOrNull(minutesOf)?.coerceAtLeast(1) ?: 1
+    val barHeight = with(LocalDensity.current) { BarHeight.toPx() }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -81,7 +82,6 @@ fun FreeBars(
             // column of numbers snapping to new heights looks like a glitch rather than a day
             // passing.
             val grown by animateFloatAsState(share, Motion.move(), label = "bar")
-            val barHeight = with(LocalDensity.current) { BarHeight.toPx() }
 
             Column(
                 modifier = Modifier.weight(1f),

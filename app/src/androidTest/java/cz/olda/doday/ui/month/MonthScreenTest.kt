@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -235,6 +236,32 @@ class MonthScreenTest {
         month(fontScale = 2f)
 
         rule.onNodeWithTag("cell-${LocalDate.of(2026, 12, 17)}").assertHeightIsAtLeast(72.dp)
+    }
+
+    /**
+     * The mockup's Měsíc has a day under its grid from the moment it opens.
+     *
+     * Ours had nothing there until a cell was tapped, which left the bottom two fifths of the
+     * phone empty on the screen Olda opens to see his month. The day is the month's own first
+     * day here, because this test's clock stands in November and the grid shows December.
+     *
+     * Nothing is *selected*, though: the ring and the tap-again-to-open rule are about what he
+     * chose, and he has chosen nothing yet.
+     */
+    @Test fun theGridHasADayUnderItBeforeAnythingIsTapped() {
+        month(events = listOf(event(1, december)))
+
+        rule.onNodeWithTag("list-$december").assertExists()
+        rule.onNodeWithTag("event-1-$december").assertIsDisplayed()
+        rule.onNodeWithTag("cell-$december").assertIsNotSelected()
+    }
+
+    /** And when the month on screen is the one he is living in, that day is today. */
+    @Test fun theDayUnderTheGridIsTodayWhenTodayIsInTheMonth() {
+        val today = LocalDate.of(2026, 12, 17)
+        month(at = LocalDateTime.of(today, LocalTime.of(9, 0)))
+
+        rule.onNodeWithTag("list-$today").assertExists()
     }
 
     @Test fun tappingACellSelectsIt() {

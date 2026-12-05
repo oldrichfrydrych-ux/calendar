@@ -162,6 +162,23 @@ class MonthGridTest {
         }
     }
 
+    /**
+     * Which day the list under the grid is about before Olda has tapped one.
+     *
+     * The mockup shows Měsíc with the day already listed — the grid, then "Úterý 24." and its
+     * three events — and the screen opened with nothing under the grid at all, which left the
+     * bottom two fifths of the phone empty. Today, where today is in the month; otherwise the
+     * month's own first day, because a December grid with November's events under it would be
+     * a list about a screen nobody is looking at.
+     */
+    @Test fun aMonthOpensOnTodayOrOnItsFirstDay() {
+        val today = LocalDate.of(2026, 12, 5)
+
+        assertEquals(today, openOn(YearMonth.of(2026, 12), today))
+        assertEquals(LocalDate.of(2027, 1, 1), openOn(YearMonth.of(2027, 1), today))
+        assertEquals(LocalDate.of(2026, 11, 1), openOn(YearMonth.of(2026, 11), today))
+    }
+
     @Test fun aQuietMonthHasNeitherDotsNorMarks() {
         val quiet = monthDays(monthGrid(YearMonth.of(2026, 12)), emptyList(), choices)
 

@@ -24,6 +24,20 @@ fun monthGrid(month: YearMonth): List<LocalDate> {
     return (0L until 42L).map { start.plusDays(it) }
 }
 
+/**
+ * Which day a month lists under its grid before Olda has tapped one.
+ *
+ * The mockup has Měsíc open with a day already under it — the grid, then "Úterý 24." and what
+ * is on it — and the screen opened with nothing there, which left two fifths of the phone
+ * empty until he tapped. Today when today is in this month; otherwise the month's first day,
+ * since a list about a day in another month is a list about a screen nobody is looking at.
+ *
+ * Only the list reads this. What Olda has *chosen* stays nothing until he taps, so the ring and
+ * the tap-again-to-open rule are unchanged: the first tap on today still only chooses it.
+ */
+fun openOn(month: YearMonth, today: LocalDate): LocalDate =
+    if (YearMonth.from(today) == month) today else month.atDay(1)
+
 /** What one cell of the grid draws: its day, its dots, and whether it carries a mark. */
 data class MonthDay(
     val day: LocalDate,

@@ -129,16 +129,17 @@ fun MonthScreen(
             )
         }
 
-        selected?.let { day ->
-            DayList(
-                day = day,
-                store = store,
-                choices = choices,
-                onOpenEvent = onOpenEvent,
-                contentPadding = contentPadding,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        // The list is always there, as the mockup has it: the day Olda chose, or the day the
+        // month opens on until he chooses one. Only the list reads `openOn` — nothing is
+        // selected until he taps, so the ring and the tap-again-to-open rule are untouched.
+        DayList(
+            day = selected ?: openOn(month, today),
+            store = store,
+            choices = choices,
+            onOpenEvent = onOpenEvent,
+            contentPadding = contentPadding,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

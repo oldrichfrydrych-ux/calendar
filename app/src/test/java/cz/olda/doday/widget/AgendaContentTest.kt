@@ -307,6 +307,26 @@ class AgendaContentTest {
     }
 
     /**
+     * A read that has gone stale is let go, not merely refused.
+     *
+     * Answering null is not the whole job. This is a static field in whichever process the
+     * launcher binds the row service in, and the read it holds is five weeks of instances plus
+     * the goals: refused but kept, it stays alive for as long as that process does, long after
+     * any card would draw it.
+     *
+     * Observable from outside because the clock can step back — a timezone change, a corrected
+     * phone — and a read that was merely refused would be found fresh again and drawn.
+     */
+    @Test fun aStaleSnapshotIsLetGoAndNotOnlyRefused() {
+        val read = data(listOf(event("porada", at(3, 15))))
+        AgendaSnapshot.put(read, now)
+
+        assertNull(AgendaSnapshot.take(now.plusMinutes(5)))
+
+        assertNull("the stale read is still being held", AgendaSnapshot.take(now.plusSeconds(5)))
+    }
+
+    /**
      * The broadcasts the manifest asks for are the ones that redraw the card.
      *
      * `AppWidgetProvider.onReceive` answers only the `APPWIDGET_*` actions on its own, so a

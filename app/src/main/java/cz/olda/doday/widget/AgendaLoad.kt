@@ -77,11 +77,22 @@ internal object AgendaSnapshot {
      *
      * A read from the future is no read: the clock can go backwards — a timezone change, a
      * corrected phone — and "within half a minute" has to mean behind us, not either side.
+     * That one is refused and kept, because the clock coming forward again makes it a read of
+     * this moment after all.
+     *
+     * A read that has gone stale is let go. Refusing it would be enough for the card, but this
+     * object is a static field in whichever process the launcher binds the row service in, and
+     * the five weeks of instances behind a refused read would sit there for as long as that
+     * process lives.
      */
     fun take(now: LocalDateTime, freshSeconds: Long = SNAPSHOT_FRESH_SECONDS): WidgetData? {
         val at = readAt ?: return null
         val data = read ?: return null
         if (at.isAfter(now)) return null
-        return data.takeIf { Duration.between(at, now).seconds <= freshSeconds }
+        if (Duration.between(at, now).seconds > freshSeconds) {
+            clear()
+            return null
+        }
+        return data
     }
 }

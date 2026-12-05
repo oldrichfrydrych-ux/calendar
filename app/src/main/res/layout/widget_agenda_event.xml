@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One event in Agenda's list: a dot in its calendar's strong colour, the time, and the title over
+  when it ends and where it is.
+
+  The dot comes first so a column of rows reads as a column of calendars; the spec leaves the
+  layout to the builder and asks only that the dot carry the calendar's colour. An all-day event
+  has "celý den" where the time would be, so the column still lines up.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_event_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingTop="7dp" android:paddingBottom="7dp">
+
+    <ImageView android:id="@+id/agenda_event_dot" android:layout_width="8dp"
+        android:layout_height="8dp" android:layout_marginEnd="9dp"
+        android:src="@drawable/widget_circle" android:importantForAccessibility="no" />
+
+    <TextView android:id="@+id/agenda_event_time" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+        android:fontFamily="@font/manrope_family" android:textFontWeight="700"
+        android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+        android:fontFeatureSettings="tnum" />
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/agenda_event_title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+            android:textFontWeight="700" android:textSize="14sp" android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView android:id="@+id/agenda_event_meta" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:fontFamily="@font/manrope_family"
+            android:textFontWeight="500" android:textSize="12sp" android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

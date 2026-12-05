@@ -258,6 +258,25 @@
     <string name="widget_goals_week">týden %1$d</string>
     <string name="widget_goals_empty">Žádné pravidelné cíle</string>
     <string name="widget_goals_ring">%1$s: %2$d ze %3$d</string>
+    <string name="widget_agenda_label">Agenda</string>
+    <string name="widget_agenda_description">Dnešek a dalších šest dní, s návrhy do volna</string>
+    <string name="widget_agenda_all_day">celý den</string>
+    <string name="widget_agenda_until">do %1$s</string>
+    <string name="widget_agenda_slot">Volno %1$s · cíl</string>
+    <string name="widget_agenda_goal">%1$s · %2$d min</string>
+    <string name="widget_agenda_plan">Naplánovat %1$s</string>
+    <string name="widget_agenda_empty">Do %1$s nic</string>
+    <!-- "Do neděle nic" needs the genitive, which getDisplayName cannot give. Indexed by
+         DayOfWeek.value - 1, so Monday is first. -->
+    <string-array name="widget_agenda_weekday_genitive">
+        <item>pondělí</item>
+        <item>úterý</item>
+        <item>středy</item>
+        <item>čtvrtka</item>
+        <item>pátku</item>
+        <item>soboty</item>
+        <item>neděle</item>
+    </string-array>
     <string name="widget_label">Do-day měsíc</string>
     <string name="widget_description">Tento měsíc přehledně, se svátky a událostmi</string>
 </resources>

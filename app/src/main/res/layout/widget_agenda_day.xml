@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A day header inside Agenda's list: the relative word or the weekday on the left, the full date
+  on the right, and a hairline under both.
+
+  The hairline is an ImageView because RemoteViews cannot inflate a plain View, and it is tinted
+  in code like every other colour here.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/agenda_day_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="12dp" android:paddingBottom="4dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingBottom="4dp">
+        <TextView android:id="@+id/agenda_day_word" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:fontFamily="@font/manrope_family" android:textFontWeight="700"
+            android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/agenda_day_date" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginStart="8dp"
+            android:fontFamily="@font/manrope_family" android:textFontWeight="600"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+
+    <ImageView android:id="@+id/agenda_day_line" android:layout_width="match_parent"
+        android:layout_height="1dp" android:scaleType="fitXY"
+        android:src="@drawable/widget_line" android:importantForAccessibility="no" />
+</LinearLayout>

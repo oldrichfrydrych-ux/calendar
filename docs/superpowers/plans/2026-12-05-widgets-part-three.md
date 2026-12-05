@@ -181,13 +181,8 @@ git commit -m "feat: what Agenda's card has to say, as plain rows"
 - Produces, all `internal` unless noted:
 
 ```kotlin
-/** One row as the launcher will inflate it. [today] decides "Zítra" against a weekday name. */
-fun agendaRowViews(
-    context: Context,
-    row: AgendaRow,
-    palette: WidgetPalette,
-    today: LocalDate,
-): RemoteViews
+/** One row as the launcher will inflate it. An AgendaDayRow already knows if it is tomorrow. */
+fun agendaRowViews(context: Context, row: AgendaRow, palette: WidgetPalette): RemoteViews
 
 /** The fill-in the row's tap carries into the card's template; null for a day header. */
 fun agendaRowFillIn(row: AgendaRow): Intent?

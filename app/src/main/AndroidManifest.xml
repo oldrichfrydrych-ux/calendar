@@ -175,5 +175,15 @@
                 <action android:name="cz.olda.doday.action.WIDGET_WAKE" />
             </intent-filter>
         </receiver>
+
+        <!--
+          Agenda's rows. A collection in a widget is fed by a bound service; BIND_REMOTEVIEWS
+          protects the service from anything but the launcher and is not a permission the user
+          grants, so this adds none.
+        -->
+        <service
+            android:name=".widget.AgendaRowsService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 </manifest>

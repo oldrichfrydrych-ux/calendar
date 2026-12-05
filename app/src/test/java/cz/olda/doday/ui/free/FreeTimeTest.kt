@@ -3,6 +3,7 @@ package cz.olda.doday.ui.free
 import cz.olda.doday.data.CalendarChoice
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.calendar.eventsByDay
 import cz.olda.doday.ui.theme.CalendarColor
 import org.junit.Test
 import java.time.LocalDate
@@ -266,5 +267,30 @@ class FreeTimeTest {
         assertEquals(960, freeMinutesOn(later, events, choices, now), "it took hours it is not inside")
         assertEquals(false, isFreeDay(later, events, choices, now))
         assertEquals(false, isFreeDay(later, events, choices, now, freeWindowOf(5, 23)))
+    }
+
+    /**
+     * The same count, read from an index instead of from the list.
+     *
+     * Měsíc's header counts thirty-one days and used to walk the whole month's events once per
+     * day, on the frame that draws the month. It hands in [eventsByDay] now, so the rule has to
+     * be the same rule — a faster header that disagrees with the cells under it would give away
+     * a day Olda no longer has.
+     */
+    @Test fun countingFreeDaysFromAnIndexAgreesWithCountingFromTheList() {
+        val days = (0L until 31L).map { today.plusDays(it) }
+        val events = listOf(
+            event(today, LocalTime.of(10, 0), LocalTime.of(11, 0)),
+            event(later, LocalTime.of(4, 0), LocalTime.of(5, 0)),
+            event(today.plusDays(8), LocalTime.of(9, 0), LocalTime.of(9, 30), calendarId = routineCalendar),
+            event(today.plusDays(12), LocalTime.of(22, 0), endDay = today.plusDays(14), to = LocalTime.of(8, 0)),
+            allDay(today.plusDays(20)),
+            allDay(today.plusDays(25), recurring = true),
+        )
+
+        assertEquals(
+            freeDaysOver(days, events, choices, now),
+            freeDaysOver(days, eventsByDay(days, events), choices, now),
+        )
     }
 }

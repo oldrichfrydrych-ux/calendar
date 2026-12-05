@@ -2,6 +2,7 @@ package cz.olda.doday.ui.month
 
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
+import cz.olda.doday.ui.calendar.eventsByDay
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.free.isRoutine
 import cz.olda.doday.ui.theme.CalendarColor
@@ -23,15 +24,33 @@ fun monthGrid(month: YearMonth): List<LocalDate> {
     return (0L until 42L).map { start.plusDays(it) }
 }
 
+/** What one cell of the grid draws: its day, its dots, and whether it carries a mark. */
+data class MonthDay(
+    val day: LocalDate,
+    val dots: List<CalendarColor>,
+    val mark: Boolean,
+)
+
 /**
- * The colours of the dots under a day, one per event that is not routine.
+ * Every cell of [grid], answered in one pass over [instances].
  *
- * Routine events earn no dot. That is what makes the grid readable at all: Olda's routine puts
- * something on all thirty days of a month, so a dot per event would show thirty full cells and
- * hide the sixteen days that are actually his. A free day is a cell with nothing under it.
- *
- * All-day events earn no dot either — a birthday is not a commitment, and his arrive in pairs.
+ * This is what the screen draws from. Asking [dotsFor] and [allDayOn] per cell is the same
+ * answer and reads better in a test, but it walks the month's events eighty-four times on the
+ * frame that draws the month — which is what made paging between months drop a frame in five.
+ * The events are indexed by day once ([eventsByDay]) and each cell reads its own day's list.
  */
+fun monthDays(
+    grid: List<LocalDate>,
+    instances: List<EventInstance>,
+    choices: CalendarChoices,
+): List<MonthDay> {
+    val byDay = eventsByDay(grid, instances)
+    return grid.map { day ->
+        val onDay = byDay[day].orEmpty()
+        MonthDay(day = day, dots = dotsOf(onDay, choices), mark = markOf(onDay, choices))
+    }
+}
+
 /**
  * Whether [day] carries something all-day that is not routine: leave, a conference, a trip.
  *
@@ -45,14 +64,30 @@ fun monthGrid(month: YearMonth): List<LocalDate> {
  * worse than one that mentions it.
  */
 fun allDayOn(day: LocalDate, instances: List<EventInstance>, choices: CalendarChoices): Boolean =
-    instances.any { it.occursOn(day) && it.allDay && !isRoutine(it, choices) }
+    markOf(instances.filter { it.occursOn(day) }, choices)
 
+/**
+ * The colours of the dots under a day, one per event that is not routine.
+ *
+ * Routine events earn no dot. That is what makes the grid readable at all: Olda's routine puts
+ * something on all thirty days of a month, so a dot per event would show thirty full cells and
+ * hide the sixteen days that are actually his. A free day is a cell with nothing under it.
+ *
+ * All-day events earn no dot either — a birthday is not a commitment, and his arrive in pairs.
+ */
 fun dotsFor(
     day: LocalDate,
     instances: List<EventInstance>,
     choices: CalendarChoices,
-): List<CalendarColor> = instances
-    .filter { it.occursOn(day) && !it.allDay && !isRoutine(it, choices) }
-    .sortedBy { it.start }
-    .take(MOST_DOTS)
-    .map { choices.colorFor(it.calendarId) ?: CalendarColor.PERSONAL }
+): List<CalendarColor> = dotsOf(instances.filter { it.occursOn(day) }, choices)
+
+/** The rule itself, over the events of one day. Both ways in answer with this. */
+private fun markOf(onDay: List<EventInstance>, choices: CalendarChoices): Boolean =
+    onDay.any { it.allDay && !isRoutine(it, choices) }
+
+private fun dotsOf(onDay: List<EventInstance>, choices: CalendarChoices): List<CalendarColor> =
+    onDay
+        .filter { !it.allDay && !isRoutine(it, choices) }
+        .sortedBy { it.start }
+        .take(MOST_DOTS)
+        .map { choices.colorFor(it.calendarId) ?: CalendarColor.PERSONAL }

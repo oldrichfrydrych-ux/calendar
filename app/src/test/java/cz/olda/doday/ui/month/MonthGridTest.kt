@@ -36,6 +36,21 @@ class MonthGridTest {
 
     private val day = LocalDate.of(2026, 12, 1)
 
+    /** An event that covers several days, which is what a trip or leave looks like. */
+    private fun spanning(id: Long, from: LocalDate, to: LocalDate) = EventInstance(
+        eventId = id,
+        calendarId = ordinary,
+        title = "Event $id",
+        location = null,
+        description = null,
+        allDay = false,
+        start = LocalDateTime.of(from, LocalTime.of(9, 0)),
+        end = LocalDateTime.of(to, LocalTime.of(18, 0)),
+        color = 0,
+        recurring = false,
+        beginMillis = id,
+    )
+
     private fun event(
         id: Long,
         calendarId: Long = ordinary,
@@ -115,5 +130,41 @@ class MonthGridTest {
 
     @Test fun anotherDaysEventsAreNotCounted() {
         assertEquals(emptyList(), dotsFor(day.plusDays(5), listOf(event(1)), choices))
+    }
+
+    /**
+     * The whole grid at once, and it must say exactly what asking cell by cell said.
+     *
+     * This is the fast path Měsíc now draws from, so the test is an equivalence: the same dots
+     * in the same order and the same mark for every one of the forty-two cells, against the two
+     * functions above. The list is mixed, and includes the shapes that get edges wrong — a span
+     * reaching in from November, a span reaching out into January.
+     */
+    @Test fun monthDaysAnswersTheSameAsAskingDayByDay() {
+        val grid = monthGrid(YearMonth.of(2026, 12))
+        val events = listOf(
+            event(1),
+            event(2, hour = 14),
+            event(3, calendarId = other, hour = 18),
+            event(4, calendarId = routineCalendar),
+            event(5, recurring = true),
+            event(6, allDay = true),
+            spanning(7, LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 2)),
+            spanning(8, LocalDate.of(2026, 12, 30), LocalDate.of(2027, 1, 3)),
+        )
+
+        val byCell = monthDays(grid, events, choices)
+
+        assertEquals(grid, byCell.map { it.day })
+        for (cell in byCell) {
+            assertEquals(dotsFor(cell.day, events, choices), cell.dots, "dots on ${cell.day}")
+            assertEquals(allDayOn(cell.day, events, choices), cell.mark, "mark on ${cell.day}")
+        }
+    }
+
+    @Test fun aQuietMonthHasNeitherDotsNorMarks() {
+        val quiet = monthDays(monthGrid(YearMonth.of(2026, 12)), emptyList(), choices)
+
+        assertTrue(quiet.all { it.dots.isEmpty() && !it.mark })
     }
 }

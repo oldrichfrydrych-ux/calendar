@@ -99,11 +99,23 @@ fun isFreeDay(
     choices: CalendarChoices,
     now: LocalDateTime,
     window: FreeWindow = FreeWindow.Default,
+): Boolean = isFreeOf(day, instances.filter { it.occursOn(day) }, choices, now, window)
+
+/**
+ * The rule itself, over the events of one day.
+ *
+ * Both ways of asking answer with this, so a count read from an index cannot drift from a day
+ * asked about on its own.
+ */
+private fun isFreeOf(
+    day: LocalDate,
+    onDay: List<EventInstance>,
+    choices: CalendarChoices,
+    now: LocalDateTime,
+    window: FreeWindow,
 ): Boolean {
     if (usableStart(day, now, window) == null) return false
-    return instances
-        .filter { it.occursOn(day) }
-        .all { isRoutine(it, choices) }
+    return onDay.all { isRoutine(it, choices) }
 }
 
 /** Free minutes across several days, each counted as [freeMinutesOn] counts it. */
@@ -123,6 +135,22 @@ fun freeDaysOver(
     now: LocalDateTime,
     window: FreeWindow = FreeWindow.Default,
 ): Int = days.count { isFreeDay(it, instances, choices, now, window) }
+
+/**
+ * The same count, read from an index of what is on each day.
+ *
+ * Měsíc's header counts a month of days and draws on the same frame as the grid below it. Over
+ * the list, each of those thirty-one days walks the whole month's events; over an index built
+ * once (`eventsByDay`), each day reads only its own. The rule is unchanged — the days are
+ * counted by the same [isFreeDay] as before.
+ */
+fun freeDaysOver(
+    days: List<LocalDate>,
+    byDay: Map<LocalDate, List<EventInstance>>,
+    choices: CalendarChoices,
+    now: LocalDateTime,
+    window: FreeWindow = FreeWindow.Default,
+): Int = days.count { isFreeOf(it, byDay[it].orEmpty(), choices, now, window) }
 
 /**
  * Where the countable part of [day] begins, or null when the day is already over.

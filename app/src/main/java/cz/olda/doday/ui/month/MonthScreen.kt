@@ -43,6 +43,7 @@ import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.agenda.EventRow
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.calendar.eventsByDay
 import cz.olda.doday.ui.format.CzechCount
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.format.czechCount
@@ -239,8 +240,12 @@ private fun MonthHeader(
 
     // Over the month's own days, never over the forty-two cells: December 2026 leads with two
     // days of November, and counting those would answer a question nobody asked.
+    //
+    // Through an index rather than the list: this count and the grid below draw on the same
+    // frame, and a month of days each walking the whole month's events is what paging used to
+    // spend its budget on.
     val freeDays = remember(instances, days, choices, now, window) {
-        freeDaysOver(days, instances, choices ?: CalendarChoices.none, now, window)
+        freeDaysOver(days, eventsByDay(days, instances), choices ?: CalendarChoices.none, now, window)
     }
 
     Row(
@@ -333,22 +338,26 @@ private fun MonthPage(
     }
     val named by rememberHolidaysIn(holidays, grid.first(), grid.last().plusDays(1))
 
+    // Every cell's dots and mark in one pass over the month's events. Per cell it was two passes
+    // over the whole list, eighty-four in all, on the frame that draws the page — and `occursOn`
+    // builds a date each time it is asked, so most of that work was the same date over again.
+    val cells = remember(grid, instances, choices) {
+        monthDays(grid, instances, choices ?: CalendarChoices.none)
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        grid.chunked(7).forEach { week ->
+        cells.chunked(7).forEach { week ->
             Row(modifier = Modifier.fillMaxWidth()) {
-                week.forEach { day ->
+                week.forEach { cell ->
+                    val day = cell.day
                     val inMonth = YearMonth.from(day) == month
                     MonthCell(
                         day = day,
-                        dots = remember(instances, day, choices) {
-                            dotsFor(day, instances, choices ?: CalendarChoices.none)
-                        },
-                        mark = remember(instances, day, choices) {
-                            allDayOn(day, instances, choices ?: CalendarChoices.none)
-                        },
+                        dots = cell.dots,
+                        mark = cell.mark,
                         inMonth = inMonth,
                         isToday = day == today,
                         isSelected = day == selected,

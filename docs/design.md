@@ -420,6 +420,11 @@ are still to come, and so is the roadmap's acceptance of two weeks of correct co
   correctable. The row has been changed to match.
 - **The bars are not tappable** and carry no number. Tapping a day belongs to Týden, and a bar
   that looked like a button but opened nothing would be worse than one that plainly is not.
+  **The second half of that was reversed on 5 December**: the mockup writes the hours over each
+  bar, and the mockup wins. The audit's reason is the same one that makes the bars readable at
+  all — they are scaled to the week's fullest day, so an hour and four hours can draw the same
+  short stub, and a day already behind him drew that stub too. The hours are written now, and a
+  day that is over says nothing and is dimmed instead. Still not tappable.
 - **No dragging in the Inbox** — a goal is placed by accepting its chip, which opens the editor.
   Dragging an item into a gap is Phase 5's gesture and the roadmap says so.
 - **No streaks and no history.** A goal knows this week (or this month) and nothing else: the
@@ -729,6 +734,58 @@ got wrong.
 - **Olda's own checks on the phone are still to come**: placing it, scrolling it, resizing it from
   4×4 down to 4×3, a tap on a row, on a suggestion's + and on the header, and watching it catch up
   after an event is added in Google Calendar on the laptop.
+
+## Carried out of the audit, 5 December
+
+Olda asked for a whole look at the app — "jestli je v aplikaci vše optimalizované jak jen může
+být" — so every number below was measured on his own phone, on a release build, and the ones
+worth keeping are written down here. Measurement first, opinion second.
+
+- **Startup is not a problem and the profile works.** Six cold starts: 231, 245, 235, 245, 266,
+  305 ms. The shipped profile is `assets/dexopt/baseline.prof`, 8.5 kB.
+- **One screen dropped frames, and only one.** On a 120 Hz phone (8.3 ms a frame): Agenda
+  scrolling 0.45 % janky, Kalendář scrolling 0.34 %, Kalendář paging 2.86 %, Den scrolling
+  0.91 % — and **Měsíc paging 11.76 %, 40 ms at the 99th percentile**. The cause was in
+  composition on the main thread: forty-two cells each walking the month's events twice, plus
+  the header's free-day count walking them once a day, eighty-five passes a page. One pass
+  (`eventsByDay`) took it to 4.21 % and 16 ms, which is where the other pagers are. No
+  background dispatch was needed, so nothing appears a frame late.
+- **A baseline profile is not only about cold start.** The journey covered the four screens a
+  first minute touches, so the classes Měsíc needs were being compiled during a page change.
+  See the profile note above.
+- **The floating bar needs one clearance, not six.** Plán's was forty dp short, which put the
+  last hour of his day behind an opaque bar — drawn, measured, droppable, invisible. `BarClearance`
+  in `DoDayApp.kt` is read from the bar's own height now. The lesson for tests: `assertIsDisplayed`
+  says nothing about what is on top, so the new test compares bounds.
+- **The widgets cost nothing to run.** One refresh wakes five providers that each read the
+  calendar separately, which is work that could be shared — but over 1 h 18 min of the phone's
+  own battery accounting Do-day used 13.2 s of user and 6.9 s of system CPU, and about 20 ms of
+  it with the screen off. Measured, not a problem, left alone.
+- **Already as good as it needs to be,** each checked rather than assumed: the APK is 3.5 MB and
+  the release build both minifies and shrinks (the widget provider, its service and all fifteen
+  Agenda resources verified present in the APK with `aapt2`); every calendar query runs on
+  `Dispatchers.IO`; Agenda's list has keys and content padding; memory sat at 96 MB PSS with one
+  Activity, fifteen Views and no leaked Context; `ContrastTest` already holds sixteen
+  text-and-icon pairings to WCAG in both themes; touch targets are 48 dp.
+- **The Inbox bars could not be read, and the mockup had the answer.** They are scaled to the
+  week's fullest day, so an hour and four hours draw the same short stub — and so does a day
+  already gone. The hours are written over each bar now, as the mockup has them, carried down
+  with the bar's own top by the number that scales it so nothing re-lays out while a bar grows.
+  A day that is over says nothing and is dimmed. This reverses half of a Phase 4 decision; see
+  Carried out of Phase 4.
+- **One leak of my own, from the same day.** `AgendaSnapshot.take` refused a stale read but went
+  on holding it, so five weeks of instances stayed alive for the life of the widget process. It
+  is cleared now.
+- **Two things the audit wanted to change and the mockup settled.** Měsíc's "6 volných dnů" does
+  not say that it counts forward, which reads oddly on the last day of a month — but that is the
+  wording the approved mockup carries, so it stands. And Plán's Inbox strip is a third of the
+  phone wide by design; its empty line gets a non-breaking space so it breaks after "nečeká"
+  rather than orphaning "čas".
+- **Two screens looked unfinished rather than broken.** Měsíc showed its grid and then nothing
+  until a cell was tapped, where the mockup has a day listed under it — fixed, `openOn`. Týden's
+  bands fill a little over half the screen and the mockup fills the rest with **"Najdi čas tento
+  týden"**, the same goal rows and time chips the Inbox draws. That section has never been built.
+  It is a feature, not a fix, and it is the next thing Týden wants.
 
 ## Open questions
 

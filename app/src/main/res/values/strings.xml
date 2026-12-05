@@ -79,7 +79,8 @@
     <string name="plan_nothing_free">Na tomhle dni už volno není</string>
     <!-- On a chip whose length no free stretch of the day on screen can hold. -->
     <string name="plan_chip_full">Nevejde se</string>
-    <string name="plan_nothing_waiting">Nic nečeká na čas</string>
+    <!-- The strip is a third of the phone wide, so this breaks after "nečeká", never after "na". -->
+    <string name="plan_nothing_waiting">Nic nečeká na čas</string>
     <!-- A goal's progress on a chip. Three forms for the preposition, as in the Inbox's rows. -->
     <string name="plan_chip_count_one">%1$d z %2$d</string>
     <string name="plan_chip_count_few">%1$d ze %2$d</string>

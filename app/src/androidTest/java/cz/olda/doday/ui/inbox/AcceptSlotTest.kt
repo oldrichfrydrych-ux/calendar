@@ -77,7 +77,7 @@ class AcceptSlotTest {
     private fun saveInto(calendarId: Long) {
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-$calendarId").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
     }
 

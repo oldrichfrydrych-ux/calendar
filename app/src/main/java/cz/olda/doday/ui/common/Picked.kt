@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -65,7 +67,18 @@ fun Picked(
             color = colors.quietInk,
             modifier = Modifier.weight(1f),
         )
-        Text(text = value, style = DoDayType.body, color = colors.ink)
+        // Weighted too, and allowed to end in a full stop of its own: a calendar someone else
+        // named — "Pracovní kalendář s velmi dlouhým názvem 2026" — took the whole row and left
+        // the label with nothing, so the row said a name and not what it was the name of.
+        Text(
+            text = value,
+            style = DoDayType.body,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f, fill = false),
+        )
     }
     if (open) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { choices() }

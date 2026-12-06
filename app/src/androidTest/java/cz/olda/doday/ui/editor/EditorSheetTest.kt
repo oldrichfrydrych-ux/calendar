@@ -132,7 +132,7 @@ class EditorSheetTest {
 
         rule.onNodeWithTag("editor-calendar").performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         assertEquals(1, writer.saved.size)
@@ -160,10 +160,11 @@ class EditorSheetTest {
         rule.onNodeWithTag("editor-calendar").performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
-        rule.onNodeWithText(context.getString(R.string.editor_failed)).performScrollTo().assertIsDisplayed()
+        // Pinned above Uložit now: a failure you have to go looking for is a failure not said.
+        rule.onNodeWithText(context.getString(R.string.editor_failed)).assertIsDisplayed()
         rule.onNodeWithTag("screen-editor").assertIsDisplayed()
     }
 
@@ -205,7 +206,7 @@ class EditorSheetTest {
         rule.onNodeWithTag("reminder-choice-30").performScrollTo().performClick()
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         val saved = writer.saved.single().draft

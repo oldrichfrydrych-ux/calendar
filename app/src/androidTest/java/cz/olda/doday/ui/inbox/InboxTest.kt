@@ -69,7 +69,7 @@ class InboxTest {
         rule.onNodeWithTag("editor-line").performTextInput(line)
         rule.onNodeWithTag("editor-line").performImeAction()
         rule.waitForIdle()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
     }
 
@@ -150,7 +150,7 @@ class InboxTest {
         rule.onNodeWithTag("editor-line").performImeAction()
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         assertEquals("the event was not written", 1, writer.saved.size)

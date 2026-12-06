@@ -121,7 +121,7 @@ class ReminderDefaultTest {
         rule.onNodeWithTag("editor-line").performImeAction()
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         assertEquals(30, writer.saved.single().draft.reminderMinutes)

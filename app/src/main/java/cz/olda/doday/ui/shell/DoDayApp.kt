@@ -636,7 +636,9 @@ fun DoDayApp(
                 goals = goals,
                 counted = { goal -> goalCounts[goal.id]?.size ?: 0 },
                 instances = goalEvents,
-                choices = choices,
+                // Null until DataStore and the provider have both answered; no answer is the
+            // same as no colour for the calendar row's circle.
+            choices = choices ?: CalendarChoices.none,
                 now = inboxNow,
                 window = window,
             )
@@ -1186,6 +1188,9 @@ fun DoDayApp(
             freshFor = editorFreshFor,
             writer = writer,
             calendars = calendars,
+            // Null until DataStore and the provider have both answered, and no answer is the
+            // same as no colour for the calendar row's circle.
+            choices = choices ?: CalendarChoices.none,
             // The day Olda was looking at, or today when he was in Agenda.
             prefill = editing?.draft?.start
                 ?: droppedAt

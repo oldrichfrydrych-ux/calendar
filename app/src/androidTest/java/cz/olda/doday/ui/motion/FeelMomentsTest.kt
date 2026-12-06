@@ -152,7 +152,7 @@ class FeelMomentsTest {
 
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         assertEquals(1, felt.count(Feel.Done))
@@ -327,7 +327,7 @@ class FeelMomentsWithoutMotionTest {
         rule.waitForIdle()
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-2").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
         assertEquals("the save said nothing", 1, felt.count(Feel.Done))
     }

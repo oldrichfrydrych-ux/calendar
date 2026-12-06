@@ -1,6 +1,5 @@
 package cz.olda.doday.ui.editor
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
@@ -19,15 +18,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,31 +43,38 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EditScope
 import cz.olda.doday.data.EventDraft
 import cz.olda.doday.data.EventWriter
 import cz.olda.doday.data.InboxItem
 import cz.olda.doday.data.Repeat
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.Notes
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Repeat as RepeatIcon
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.WbSunny
 import cz.olda.doday.ui.common.Choice
+import cz.olda.doday.ui.common.FieldIcon
 import cz.olda.doday.ui.common.Picked
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.motion.Motion
-import cz.olda.doday.ui.quickadd.quickAddStyles
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
+import cz.olda.doday.ui.theme.LocalDoDayDarkTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
@@ -90,6 +94,8 @@ fun EditorSheet(
     visible: Boolean,
     writer: EventWriter,
     calendars: List<DeviceCalendar>,
+    /** Which calendar wears which colour, so the calendar row's circle can say which one. */
+    choices: CalendarChoices = CalendarChoices.none,
     prefill: LocalDateTime,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -122,6 +128,7 @@ fun EditorSheet(
     freshFor: Int = 0,
 ) {
     val colors = LocalDoDayColors.current
+    val dark = LocalDoDayDarkTheme.current
     val scope = rememberCoroutineScope()
     // The clock and the prefill, frozen for the life of one opening.
     //
@@ -132,7 +139,6 @@ fun EditorSheet(
     // he was looking at when he typed.
     val opened = remember(visible, editing, freshFor) { prefill to now }
     val state = rememberEditorState(opened.first, opened.second, editing, defaultReminderMinutes, freshFor)
-    val focus = LocalFocusManager.current
     val lineFocus = remember { FocusRequester() }
 
     // One request per opening: the sheet animates in, so the field has to exist before it can
@@ -251,16 +257,45 @@ fun EditorSheet(
                     .imePadding()
                     .navigationBarsPadding()
                     .heightIn(max = 620.dp)
-                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.editor_title_new),
-                    style = DoDayType.title,
-                    color = colors.ink,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        // Both said "Nová událost" until now, including on the way in from the
+                        // detail screen's Upravit.
+                        text = stringResource(
+                            if (editing == null) R.string.editor_title_new
+                            else R.string.editor_title_edit,
+                        ),
+                        style = DoDayType.title,
+                        color = colors.ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("editor-close"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.editor_close),
+                            tint = colors.quietInk,
+                        )
+                    }
+                }
 
+                // The fields scroll; the header above and the button below do not. Uložit was
+                // under the fold on every opening, which is a strange thing to make a man hunt
+                // for. `fill = false` so a short sheet stays short rather than stretching to
+                // its own maximum with the button pinned to the bottom of nothing.
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                 // Only when making something new. On an edit the line would re-read the fields
                 // from a sentence Olda never typed, which for a series is the careless writing
                 // this phase exists to prevent.
@@ -268,54 +303,78 @@ fun EditorSheet(
                     QuickAddLine(state = state, focusRequester = lineFocus)
                 }
 
-                OutlinedTextField(
+                TitleField(
                     value = state.title,
                     onValueChange = { state.title = it },
-                    label = { Text(stringResource(R.string.editor_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+                    modifier = Modifier.testTag("editor-title"),
                 )
+
+                // Second, because it is the one field the line never fills: it starts empty
+                // every time by Olda's decision, and without it the line is captured to the
+                // Inbox instead of written to a calendar. It used to be ninth of eleven.
+                //
+                // The circle wears the chosen calendar's own colour, which is the only thing
+                // on the sheet that says which calendar by anything but its name. A calendar
+                // the phone no longer has gets no colour and falls back to the accent.
+                Picked(
+                    label = stringResource(R.string.editor_calendar),
+                    value = writable.firstOrNull { it.id == state.calendarId }?.name
+                        ?: stringResource(R.string.editor_calendar_none),
+                    tag = "editor-calendar",
+                    open = picking == Picking.CALENDAR,
+                    onOpen = { picking = if (picking == Picking.CALENDAR) null else Picking.CALENDAR },
+                    leading = {
+                        val tint = state.calendarId?.let { choices.colorFor(it) }
+                        FieldIcon(
+                            icon = Icons.Rounded.CalendarMonth,
+                            fill = tint?.capsule(dark),
+                            glyph = tint?.strong(dark),
+                        )
+                    },
+                ) {
+                    writable.forEach { calendar ->
+                        Choice(text = calendar.name, tag = "calendar-choice-${calendar.id}") {
+                            state.calendarId = calendar.id
+                            picking = null
+                        }
+                    }
+                }
 
                 WhenRow(
                     label = stringResource(R.string.editor_from),
                     at = state.start,
                     allDay = state.allDay,
                     tag = "editor-start",
+                    leading = { FieldIcon(Icons.Rounded.Schedule) },
                 ) { picked ->
                     // Moving an event is not resizing it: the end follows and the length holds.
                     val (start, end) = movedStart(state.start, state.end, picked)
                     state.start = start
                     state.end = end
                 }
+                // The empty gutter: Do shares the question Od already asked, and a second clock
+                // under the first would be a mark that says nothing while costing a glance.
                 WhenRow(
                     label = stringResource(R.string.editor_to),
                     at = state.end,
                     allDay = state.allDay,
                     tag = "editor-end",
+                    leading = { FieldIcon(null) },
                 ) { picked ->
                     state.end = movedEnd(state.start, state.end, picked)
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.editor_all_day),
-                        style = DoDayType.bodySoft,
-                        color = colors.ink,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = state.allDay,
-                        onCheckedChange = { on ->
-                            state.allDay = on
-                            // A 22:00-01:00 event made all-day is one day off, not two.
-                            if (on) state.end = allDayEnd(state.start, state.end)
-                        },
-                        modifier = Modifier.testTag("editor-allday"),
-                    )
-                }
+                SwitchRow(
+                    icon = Icons.Rounded.WbSunny,
+                    label = stringResource(R.string.editor_all_day),
+                    checked = state.allDay,
+                    onCheckedChange = { on ->
+                        state.allDay = on
+                        // A 22:00-01:00 event made all-day is one day off, not two.
+                        if (on) state.end = allDayEnd(state.start, state.end)
+                    },
+                    tag = "editor-allday",
+                )
 
                 Picked(
                     label = stringResource(R.string.editor_repeat),
@@ -323,6 +382,7 @@ fun EditorSheet(
                     tag = "editor-repeat",
                     open = picking == Picking.REPEAT,
                     onOpen = { picking = if (picking == Picking.REPEAT) null else Picking.REPEAT },
+                    leading = { FieldIcon(Icons.Rounded.RepeatIcon) },
                 ) {
                     Repeat.entries.forEach { repeat ->
                         Choice(
@@ -341,6 +401,7 @@ fun EditorSheet(
                     tag = "editor-reminder",
                     open = picking == Picking.REMINDER,
                     onOpen = { picking = if (picking == Picking.REMINDER) null else Picking.REMINDER },
+                    leading = { FieldIcon(Icons.Rounded.Notifications) },
                 ) {
                     reminderOffsets().forEach { minutes ->
                         Choice(
@@ -353,41 +414,29 @@ fun EditorSheet(
                     }
                 }
 
-                Picked(
-                    label = stringResource(R.string.editor_calendar),
-                    value = writable.firstOrNull { it.id == state.calendarId }?.name
-                        ?: stringResource(R.string.editor_calendar_none),
-                    tag = "editor-calendar",
-                    open = picking == Picking.CALENDAR,
-                    onOpen = { picking = if (picking == Picking.CALENDAR) null else Picking.CALENDAR },
-                ) {
-                    writable.forEach { calendar ->
-                        Choice(text = calendar.name, tag = "calendar-choice-${calendar.id}") {
-                            state.calendarId = calendar.id
-                            picking = null
-                        }
-                    }
-                }
-
-                OutlinedTextField(
+                InlineField(
+                    icon = Icons.Rounded.Place,
                     value = state.place,
                     onValueChange = { state.place = it },
-                    label = { Text(stringResource(R.string.editor_place)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("editor-place"),
+                    placeholder = stringResource(R.string.editor_place),
+                    tag = "editor-place",
                 )
-                OutlinedTextField(
+                InlineField(
+                    icon = Icons.AutoMirrored.Rounded.Notes,
                     value = state.notes,
                     onValueChange = { state.notes = it },
-                    label = { Text(stringResource(R.string.editor_notes)) },
-                    modifier = Modifier.fillMaxWidth().testTag("editor-notes"),
+                    placeholder = stringResource(R.string.editor_notes),
+                    tag = "editor-notes",
+                    singleLine = false,
                 )
+                }
 
                 if (failed) {
                     Text(
                         text = stringResource(R.string.editor_failed),
                         style = DoDayType.small,
                         color = colors.ink,
+                        modifier = Modifier.padding(top = 10.dp),
                     )
                 }
 
@@ -402,7 +451,10 @@ fun EditorSheet(
                         }
                     },
                     enabled = state.savable,
-                    modifier = Modifier.fillMaxWidth().testTag("editor-save"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 14.dp)
+                        .testTag("editor-save"),
                 ) {
                     Text(stringResource(R.string.editor_save))
                 }

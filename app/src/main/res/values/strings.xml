@@ -129,6 +129,8 @@
     <string name="editor_repeat">Opakování</string>
     <string name="editor_reminder">Připomenutí</string>
     <string name="editor_title_new">Nová událost</string>
+    <string name="editor_title_edit">Upravit událost</string>
+    <string name="editor_close">Zavřít</string>
     <string name="editor_line_hint">zítra v 15 porada</string>
     <string name="editor_name">Název</string>
     <string name="editor_from">Od</string>

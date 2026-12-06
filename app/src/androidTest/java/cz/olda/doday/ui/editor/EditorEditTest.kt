@@ -172,7 +172,7 @@ class EditorEditTest {
     @Test fun savingARepeatingEventAsksWhichOnes() {
         val writer = editing(series)
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         rule.onNodeWithTag("scope-dialog").assertIsDisplayed()
@@ -201,7 +201,7 @@ class EditorEditTest {
 
         rule.onNodeWithTag("editor-calendar").performScrollTo().performClick()
         rule.onNodeWithTag("calendar-choice-5").performClick()
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         rule.onNodeWithTag("scope-dialog").assertIsDisplayed()
@@ -219,7 +219,7 @@ class EditorEditTest {
     @Test fun leavingTheCalendarAloneKeepsAllThreeAnswers() {
         editing(series, calendars = listOf(mine, other))
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         rule.onNodeWithTag("scope-OCCURRENCE").assertIsDisplayed()
@@ -230,7 +230,7 @@ class EditorEditTest {
     @Test fun theOtherTwoScopesGoThroughToo() {
         val writer = editing(series)
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.onNodeWithTag("scope-THIS_AND_FOLLOWING").performClick()
         rule.onNodeWithTag("scope-confirm").performClick()
         rule.waitForIdle()
@@ -242,7 +242,7 @@ class EditorEditTest {
     @Test fun savingAOneOffEventAsksNothing() {
         val writer = editing(oneOff, at = oneOff.start)
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         rule.onNodeWithTag("scope-dialog").assertDoesNotExist()
@@ -252,7 +252,7 @@ class EditorEditTest {
     @Test fun dismissingTheDialogWritesNothing() {
         val writer = editing(series)
 
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.onNodeWithTag("scope-cancel").performClick()
         rule.waitForIdle()
 

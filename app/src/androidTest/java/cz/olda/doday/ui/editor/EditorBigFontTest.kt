@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -69,9 +70,11 @@ class EditorBigFontTest {
     /** Every field is reachable: the sheet scrolls, so "reachable" is what it has to be. */
     @Test fun everyFieldCanBeReached() {
         theSheet()
-        for (tag in listOf("editor-line", "editor-title", "editor-place", "editor-notes", "editor-save")) {
+        for (tag in listOf("editor-line", "editor-title", "editor-place", "editor-notes")) {
             rule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
+        // Uložit is pinned under the scrolling fields now, so it is reached by not scrolling.
+        rule.onNodeWithTag("editor-save").assertIsDisplayed()
     }
 
     /**
@@ -101,7 +104,7 @@ class EditorBigFontTest {
     /** Saving is still a thumb's target, which is what Phase 7 asked of every control. */
     @Test fun saveIsStillAThumbWide() {
         theSheet()
-        val save = rule.onNodeWithTag("editor-save").performScrollTo().getUnclippedBoundsInRoot()
+        val save = rule.onNodeWithTag("editor-save").getUnclippedBoundsInRoot()
         assertTrue(
             "the save button is ${save.bottom - save.top} tall",
             (save.bottom - save.top) >= ThumbWide - 0.5.dp,
@@ -123,5 +126,23 @@ class EditorBigFontTest {
         assertTrue("the switch is ${row.right - row.left} wide", (row.right - row.left) > 0.dp)
         assertTrue("the switch starts off the screen at ${row.left}", row.left >= 0.dp)
         assertTrue("the switch ends off the screen at ${row.right}", row.right <= 360.dp)
+    }
+
+    /**
+     * Review Focus 1: the row that now carries a circle, a label and a value at twice the font.
+     *
+     * The gutter is a fixed 28 dp whatever the text size, so the label and the value have 28 dp
+     * less to share than they did before this change — and the calendar row is the one whose
+     * value is a name of someone else's choosing.
+     */
+    @Test fun theCalendarRowSurvivesTwiceTheFont() {
+        theSheet()
+
+        rule.onNodeWithTag("editor-calendar").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .targetContext.getString(cz.olda.doday.R.string.editor_calendar),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
     }
 }

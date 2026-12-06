@@ -160,7 +160,7 @@ class EditorPickersTest {
         val writer = sheet()
 
         pickHour("editor-start-time", "17")
-        rule.onNodeWithTag("editor-save").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
         rule.waitForIdle()
 
         assertEquals(day.withHour(17), writer.saved.single().draft.start)

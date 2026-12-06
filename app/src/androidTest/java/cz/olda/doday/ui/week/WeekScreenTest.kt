@@ -3,7 +3,9 @@ package cz.olda.doday.ui.week
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,12 +22,17 @@ import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.DeviceCalendar
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.FakeEventSource
+import cz.olda.doday.data.Goal
+import cz.olda.doday.data.GoalPeriod
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.day.Ghost
+import cz.olda.doday.ui.inbox.Offer
 import cz.olda.doday.ui.free.FreeWindow
 import cz.olda.doday.ui.free.freeWindowOf
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,6 +96,9 @@ class WeekScreenTest {
             events = events,
             calendars = listOf(DeviceCalendar(calendarId, "Work", "a", "com.google", 0, true, true)),
         ),
+        offers: List<Offer> = emptyList(),
+        ghosts: List<Ghost> = emptyList(),
+        contentPadding: PaddingValues = PaddingValues(0.dp),
     ) = rule.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -101,6 +111,9 @@ class WeekScreenTest {
                 selectedWeek = monday,
                 onOpenDay = onOpenDay,
                 window = window,
+                contentPadding = contentPadding,
+                offers = offers,
+                ghosts = ghosts,
             )
         }
         }
@@ -218,5 +231,76 @@ class WeekScreenTest {
         rule.waitForIdle()
 
         rule.onNodeWithTag("band-${monday.plusDays(7)}").assertIsDisplayed()
+    }
+
+    // --- "Najdi čas tento týden", under the bands ---
+
+    private val gym = Goal("g", "Gym", 90, 2, GoalPeriod.WEEK)
+
+    /** Thursday of the week on screen, at five. */
+    private val thursday = LocalDateTime.of(monday.plusDays(3), LocalTime.of(17, 0))
+
+    private fun offer() = Offer(gym, done = 1, at = thursday, orElse = null)
+
+    private fun ghost() =
+        Ghost(goalId = "g", title = "Gym", at = thursday, lengthMinutes = 90)
+
+    /**
+     * Under the bands and clear of the floating bar.
+     *
+     * `assertIsDisplayed` says nothing about what is drawn on top of a node, which is how Plán
+     * kept the last hour of the day behind an opaque bar for a fortnight. Bounds, then.
+     */
+    @Test fun theSectionSitsUnderTheBandsAndAboveTheBar() {
+        week(offers = listOf(offer()), contentPadding = PaddingValues(bottom = 96.dp))
+
+        val lastBand = rule.onNodeWithTag("band-${monday.plusDays(6)}")
+            .getUnclippedBoundsInRoot()
+        val row = rule.onNodeWithTag("find-time-g").getUnclippedBoundsInRoot()
+        val screen = rule.onNodeWithTag("screen-week").getUnclippedBoundsInRoot()
+
+        assertTrue("the row starts below the last band", row.top > lastBand.bottom)
+        assertTrue(
+            "the row ends clear of the bar's 96 dp",
+            row.bottom < screen.bottom - 96.dp,
+        )
+    }
+
+    @Test fun aSuggestionIsDashedOnItsOwnDaysBand() {
+        week(offers = listOf(offer()), ghosts = listOf(ghost()))
+
+        val mark = rule.onNodeWithTag("band-ghost-g", useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val band = rule.onNodeWithTag("band-${monday.plusDays(3)}")
+            .getUnclippedBoundsInRoot()
+
+        assertTrue("the mark sits on Thursday's band", mark.top >= band.top)
+        assertTrue("the mark sits on Thursday's band", mark.bottom <= band.bottom)
+    }
+
+    /**
+     * The section is about this week whichever week the bands are showing, so it stays — but
+     * the marks go with the days they belong to, which is what makes the hint true.
+     */
+    @Test fun pagingAwayKeepsTheSectionAndTakesTheMarks() {
+        week(offers = listOf(offer()), ghosts = listOf(ghost()))
+        rule.onNodeWithTag("band-ghost-g", useUnmergedTree = true).assertIsDisplayed()
+
+        // On a band, not on the screen: with a section under them the bands no longer reach
+        // the middle of the screen, and a swipe started there is a swipe at the list.
+        rule.onNodeWithTag("band-$monday").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("find-time-g").assertIsDisplayed()
+        // Not displayed rather than gone: the pager keeps the week either side composed, and
+        // a node off the screen is still in the tree.
+        rule.onNodeWithTag("band-ghost-g", useUnmergedTree = true).assertIsNotDisplayed()
+    }
+
+    @Test fun noGoalsBehindLeavesTheBandsAlone() {
+        week()
+
+        rule.onNodeWithTag("find-time").assertDoesNotExist()
+        rule.onNodeWithTag("band-$monday").assertIsDisplayed()
     }
 }

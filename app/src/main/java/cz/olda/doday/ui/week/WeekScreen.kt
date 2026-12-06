@@ -44,6 +44,8 @@ import cz.olda.doday.R
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.calendar.CalendarStore
+import cz.olda.doday.ui.day.Ghost
+import cz.olda.doday.ui.inbox.Offer
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.layout.scaledWidth
 import cz.olda.doday.ui.free.FreeWindow
@@ -78,6 +80,11 @@ fun WeekScreen(
     selectedWeek: LocalDate = today,
     window: FreeWindow = FreeWindow.Default,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    /** The goals that are behind, for the section under the bands. */
+    offers: List<Offer> = emptyList(),
+    /** The same offers as marks on the bands, dashed, each on its own day. */
+    ghosts: List<Ghost> = emptyList(),
+    onAccept: (Offer, LocalDateTime) -> Unit = { _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
     val thisWeek = remember(today) { weekOf(today).first() }
@@ -98,7 +105,15 @@ fun WeekScreen(
             onForward = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
         )
 
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        // With a section under it the pager takes the height its bands need and no more, so
+        // the section gets the rest of the screen rather than a strip at the bottom of a
+        // full-height page. With nothing to suggest there is no section, and then the pager
+        // keeps the whole screen — otherwise the empty half below the bands would stop paging
+        // the week, which is the one gesture this screen has.
+        HorizontalPager(
+            state = pagerState,
+            modifier = if (offers.isEmpty()) Modifier.weight(1f) else Modifier.fillMaxWidth(),
+        ) { page ->
             WeekPage(
                 monday = weekAt(thisWeek, page),
                 store = store,
@@ -106,9 +121,21 @@ fun WeekScreen(
                 today = today,
                 onOpenDay = onOpenDay,
                 window = window,
-                contentPadding = contentPadding,
+                ghosts = ghosts,
             )
         }
+
+        // Outside the pager, because it is always about *this* week however far ahead the
+        // bands are scrolled — and because repeating the same three rows on a hundred and five
+        // pages would be a hundred and five copies of one answer. The marks on the bands are
+        // placed by date and so appear only on the week that holds them, which is the honest
+        // other half of "čárkovaně v pásech".
+        FindTime(
+            offers = offers,
+            onAccept = onAccept,
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            contentPadding = contentPadding,
+        )
     }
 }
 
@@ -201,7 +228,7 @@ private fun WeekPage(
     today: LocalDate,
     onOpenDay: (LocalDate) -> Unit,
     window: FreeWindow,
-    contentPadding: PaddingValues,
+    ghosts: List<Ghost>,
 ) {
     val days = remember(monday) { weekOf(monday) }
     var instances by remember(monday, choices) {
@@ -235,7 +262,7 @@ private fun WeekPage(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(contentPadding),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         days.forEach { day ->
@@ -243,6 +270,7 @@ private fun WeekPage(
                 day = day,
                 blocks = remember(instances, day, window) { bandBlocks(day, instances, window) },
                 marks = remember(instances, day) { allDayMarks(day, instances) },
+                ghosts = remember(ghosts, day, window) { bandGhosts(day, ghosts, window) },
                 colorOf = { store.colorFor(it, choices ?: CalendarChoices.none) },
                 onOpenDay = onOpenDay,
                 today = today,

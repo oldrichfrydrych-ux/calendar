@@ -85,7 +85,7 @@ import cz.olda.doday.ui.inbox.InboxScreen
 import cz.olda.doday.ui.inbox.counted
 import cz.olda.doday.ui.inbox.inboxWeek
 import cz.olda.doday.ui.inbox.periodOf
-import cz.olda.doday.ui.inbox.ghostsFor
+import cz.olda.doday.ui.inbox.offersFor
 import cz.olda.doday.ui.plan.PlanScreen
 import cz.olda.doday.ui.plan.PlanCalendarSheet
 import cz.olda.doday.ui.plan.Plannable
@@ -625,13 +625,14 @@ fun DoDayApp(
     }
     // One pass for every goal at once, because the order between them — and not sending two
     // goals to the same minute — is a decision about the whole set.
-    // Every suggestion Do-day would offer, from the one function the widgets call too, so the
-    // app and the home screen can never offer him two different Tuesdays.
-    val allGhosts = remember(goals, goalCounts, goalEvents, choices, inboxNow, window) {
+    // Every suggestion Do-day would offer, over the same `slots` the widgets reach through
+    // `ghostsFor`, so the app and the home screen can never offer him two different Tuesdays.
+    // An offer carries the second day Týden's section draws beside the first.
+    val allOffers = remember(goals, goalCounts, goalEvents, choices, inboxNow, window) {
         if (choices == null) {
             emptyList()
         } else {
-            ghostsFor(
+            offersFor(
                 goals = goals,
                 counted = { goal -> goalCounts[goal.id]?.size ?: 0 },
                 instances = goalEvents,
@@ -642,11 +643,21 @@ fun DoDayApp(
         }
     }
 
+    // The ghosts are the first half of those offers, and not a second run of the suggester:
+    // computed twice they could drift apart, which is the one thing this is here to stop.
+    val allGhosts = remember(allOffers) {
+        allOffers.map { Ghost(it.goal.id, it.goal.title, it.at, it.goal.lengthMinutes) }
+    }
+
     // The ones he has not waved away. Dismissals are the shell's own memory, written nowhere —
     // which is why they are filtered here and not inside `ghostsFor`, and why the Inbox below
     // still reads a dismissed goal's time from the unfiltered list, exactly as it did before.
     val ghosts = remember(allGhosts, dismissed) {
         allGhosts.filterNot { it.goalId in dismissed }
+    }
+
+    val offers = remember(allOffers, dismissed) {
+        allOffers.filterNot { it.goal.id in dismissed }
     }
 
     Box(modifier = modifier.fillMaxSize().background(colors.paper)) {
@@ -747,6 +758,21 @@ fun DoDayApp(
                                 },
                                 window = window,
                                 contentPadding = PaddingValues(bottom = BarClearance),
+                                offers = offers,
+                                ghosts = ghosts,
+                                // Through the same one function a dropped + and an accepted
+                                // ghost go through, so a time taken here is written exactly
+                                // like a time taken anywhere else.
+                                onAccept = { offer, at ->
+                                    acceptGhost(
+                                        Ghost(
+                                            goalId = offer.goal.id,
+                                            title = offer.goal.title,
+                                            at = at,
+                                            lengthMinutes = offer.goal.lengthMinutes,
+                                        ),
+                                    )
+                                },
                             )
                             CalendarLevel.MESIC -> MonthScreen(
                                 store = store,

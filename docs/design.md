@@ -70,7 +70,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | --- | --- | --- |
 | Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps. Two floating circles in the top corner: the task app, and Nastavení | scroll ahead, tick tasks, accept a suggestion with +, open an event, step into the task app |
 | Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, long-press the grid or drop the + on it to make an event at that time, accept or dismiss ghosts |
-| Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
+| Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with up to two suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
 | Plán | The day drawn as the free window, whole and without scrolling, with each free stretch marked by its length; the Inbox as a strip on the right, holding goals that are behind and someday items together | arrows to walk the day, long-press a chip and drag it into a free stretch, undo for five seconds |
 | Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit and delete a goal, open a row to see which events were counted, accept a suggested time |
@@ -786,6 +786,40 @@ worth keeping are written down here. Measurement first, opinion second.
   bands fill a little over half the screen and the mockup fills the rest with **"Najdi čas tento
   týden"**, the same goal rows and time chips the Inbox draws. That section has never been built.
   It is a feature, not a fix, and it is the next thing Týden wants.
+
+## Najdi čas tento týden, 6 December
+
+Týden's bottom half, built from the mockup — and with it the dashed marks on the bands, which
+the mockup's own caption ("čárkovaně v pásech") points at and which had never been drawn either.
+The two are one feature: a section that names a time and bands that do not show it would have
+been a caption about nothing. Plan: `superpowers/plans/2026-12-06-find-time-this-week.md`.
+
+- **Nothing new decides when a goal should go.** `slots` already answers that, and the Inbox's
+  chip, Den's and Agenda's ghosts and the five widgets all read it. `offersFor` wraps it rather
+  than repeating it, and the shell now derives its ghosts from those offers instead of running
+  the suggester a second time — computed twice they could drift, which is the one thing that
+  machinery exists to stop.
+- **Two chips, where the week has two days to give.** The mockup draws a filled one and a soft
+  one, which is how it says the pair are not equals without writing "nebo" on the screen. The
+  second is the same question asked again with the chosen day struck off, so "or else" always
+  means another day: two chips an hour apart would offer him two halves of one evening and call
+  it a choice. Each one is held as busy and joins the next goal's `taken`, so of the two times
+  per goal no two are ever the same minute — he can accept any of them, in any order.
+- **The section sits outside the pager.** It is always about *this* week however far ahead the
+  bands are scrolled, and repeating three rows across a hundred and five pages would be a
+  hundred and five copies of one answer. The dashed marks are placed by date, so they appear on
+  the week that holds them and nowhere else, which is what makes the caption true.
+- **The pager keeps the whole screen when there is nothing to suggest.** Without that, the empty
+  half below the bands stopped paging the week — the one gesture this screen has. Found by a
+  test that already existed and went red the moment the layout changed.
+- **Two deviations from the mockup, knowingly.** The row's second line says "1 ze 2 tento týden",
+  the Inbox's own wording, rather than the mockup's "2× týdně · 1 ze 2": the Inbox already
+  departed from the mockup here in Phase 4 and shipped, and two screens saying one fact two ways
+  is worse than either wording. And the chip says "čt 3. 17:00" rather than "dnes 15:40", again
+  because that is what the Inbox's chip says — the day of month is there so a monthly goal's
+  four Thursdays can be told apart.
+- **One ring and one set of words, for both screens.** `GoalRing` and `GoalWords.kt` come out of
+  `GoalRow` whole. Nothing about them changed; two copies would eventually be two rings.
 
 ## Open questions
 

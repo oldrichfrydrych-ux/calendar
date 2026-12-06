@@ -265,59 +265,7 @@ fun EditorSheet(
                 // from a sentence Olda never typed, which for a series is the careless writing
                 // this phase exists to prevent.
                 if (editing == null) {
-                // What the line understood, coloured where it was typed. The chips below keep
-                // the tap that gives a word back: inside an editable line a tap belongs to the
-                // cursor, and taking that away to strip a recognition would cost more than it
-                // gave. A `VisualTransformation` changes only what is painted, so the text the
-                // field holds — and the offsets every keystroke is measured in — are untouched.
-                var seen by remember { mutableStateOf(emptySet<IntRange>()) }
-                var popped by remember { mutableStateOf(emptySet<IntRange>()) }
-                val pop = remember { Animatable(0f) }
-                LaunchedEffect(state.spans) {
-                    val claimed = state.spans.map { it.range }.toSet()
-                    val fresh = claimed - seen
-                    seen = claimed
-                    if (fresh.isNotEmpty()) {
-                        // Only the words that have just arrived, and only to 106 %: a line
-                        // being typed changes its mind often, and everything popping at once
-                        // on every keystroke would be a line that will not sit still.
-                        popped = fresh
-                        pop.snapTo(0f)
-                        pop.animateTo(1f, Motion.playful())
-                        pop.animateTo(0f, Motion.quick())
-                        popped = emptySet()
-                    }
-                }
-                OutlinedTextField(
-                    value = state.line,
-                    onValueChange = { state.retype(it) },
-                    placeholder = { Text(stringResource(R.string.editor_line_hint)) },
-                    singleLine = true,
-                    visualTransformation = { typed ->
-                        TransformedText(
-                            quickAddStyles(typed.text, state.spans, colors.accent, popped, pop.value),
-                            OffsetMapping.Identity,
-                        )
-                    },
-                    // Done puts the keyboard away, which is what the line is for: one sentence
-                    // and then the fields. Without it the keyboard sits over half the sheet,
-                    // including the pickers.
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(lineFocus).testTag("editor-line"),
-                )
-
-                if (state.spans.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        state.spans.forEach { span ->
-                            UnderstoodChip(
-                                text = state.line.substring(span.range),
-                                kind = span.kind.name,
-                                onTakeBack = { state.unrecognise(span) },
-                            )
-                        }
-                    }
-                }
+                    QuickAddLine(state = state, focusRequester = lineFocus)
                 }
 
                 OutlinedTextField(
@@ -466,20 +414,4 @@ fun EditorSheet(
 /** Which of the three pickers is open; one at a time, so the sheet never grows two lists. */
 private enum class Picking { REPEAT, REMINDER, CALENDAR }
 
-/** One thing the line gave up: the words, and a tap to take them back. */
-@Composable
-private fun UnderstoodChip(text: String, kind: String, onTakeBack: () -> Unit) {
-    val colors = LocalDoDayColors.current
-    Text(
-        text = text,
-        style = DoDayType.small,
-        color = colors.accentText,
-        modifier = Modifier
-            .testTag("chip-$kind")
-            .clip(DoDayShape.chip)
-            .background(colors.accentSoft)
-            .clickable(role = Role.Button, onClick = onTakeBack)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
-}
 

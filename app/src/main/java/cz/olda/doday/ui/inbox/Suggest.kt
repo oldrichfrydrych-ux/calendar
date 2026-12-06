@@ -274,3 +274,77 @@ fun ghostsFor(
         Ghost(goalId = goal.id, title = goal.title, at = time, lengthMinutes = goal.lengthMinutes)
     }
 }
+
+/**
+ * One goal's suggestion, as Týden draws it: the time Do-day would give it, and one other day.
+ *
+ * [at] is `slots`' own answer and never a second opinion — the Inbox's chip, the ghosts in Den
+ * and Agenda, the widgets and this all read the same minute. [orElse] is there because a single
+ * offer is a yes-or-no and a week is not: it is null when the week has nothing else to give.
+ */
+data class Offer(
+    val goalId: String,
+    val title: String,
+    val lengthMinutes: Int,
+    val at: LocalDateTime,
+    val orElse: LocalDateTime?,
+)
+
+/**
+ * Every goal that is behind, with the time it would get and one other day to fall back on.
+ *
+ * The fall-back is the same question asked again with the chosen day struck off, so "or else"
+ * always means another day — two chips an hour apart would offer him two halves of one evening
+ * and call it a choice. Each one joins the next call's `taken` and is held as busy exactly as a
+ * first offer is, so of the two times per goal no two are ever the same minute: he can accept
+ * any of them, in any order, without being sent to a place he already is.
+ *
+ * In the order [goals] came in, like [ghostsFor], because the screen decides its own order.
+ */
+fun offersFor(
+    goals: List<Goal>,
+    counted: (Goal) -> Int,
+    instances: List<EventInstance>,
+    choices: CalendarChoices,
+    now: LocalDateTime,
+    window: FreeWindow = FreeWindow.Default,
+): List<Offer> {
+    val today = now.toLocalDate()
+    val first = slots(
+        goals = goals,
+        counted = counted,
+        instances = instances,
+        choices = choices,
+        from = now,
+        window = window,
+    )
+
+    val taken = first.values.filterNotNull().toMutableList()
+    val held = goals.mapNotNull { goal -> first[goal.id]?.let { holding(goal, it) } }.toMutableList()
+
+    return goals.mapNotNull { goal ->
+        val at = first[goal.id] ?: return@mapNotNull null
+        val elsewhere = daysOf(today, periodOf(goal, today).endInclusive)
+            .filter { it != at.toLocalDate() }
+        val orElse = suggest(
+            goal = goal,
+            days = elsewhere,
+            instances = instances + held,
+            choices = choices,
+            taken = taken,
+            from = now,
+            window = window,
+        )
+        if (orElse != null) {
+            taken += orElse
+            held += holding(goal, orElse)
+        }
+        Offer(
+            goalId = goal.id,
+            title = goal.title,
+            lengthMinutes = goal.lengthMinutes,
+            at = at,
+            orElse = orElse,
+        )
+    }
+}

@@ -2,12 +2,10 @@ package cz.olda.doday.ui.inbox
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,18 +14,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,9 +40,6 @@ import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDateTime
-
-private val RingSize = 26.dp
-private val RingStroke = 3.dp
 
 /**
  * One goal: how it is going, and the one slot Do-day would put it in.
@@ -92,7 +82,7 @@ fun GoalRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Ring(done = done.size, target = goal.timesPerPeriod)
+            GoalRing(done = done.size, target = goal.timesPerPeriod)
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -212,46 +202,6 @@ private fun LocalDateTime.saying(): String = stringResource(
     DayFormats.dayOfMonth(toLocalDate()),
     DayFormats.time(toLocalTime()),
 )
-
-/**
- * How much of the goal is done, as a ring filling clockwise from the top.
- *
- * Move when the count changes, so an event saved elsewhere arrives as the ring closing rather
- * than as a different picture. A target of zero cannot happen — the sheet's smallest choice is
- * one — but the guard is here because a ring is a division.
- */
-@Composable
-private fun Ring(done: Int, target: Int) {
-    val colors = LocalDoDayColors.current
-    val share = if (target <= 0) 1f else (done.toFloat() / target).coerceIn(0f, 1f)
-    val filled by animateFloatAsState(share, Motion.move(), label = "ring")
-
-    Canvas(modifier = Modifier.size(RingSize)) {
-        val stroke = RingStroke.toPx()
-        val inset = stroke / 2
-        val box = Size(size.width - stroke, size.height - stroke)
-        drawArc(
-            color = colors.lines,
-            startAngle = 0f,
-            sweepAngle = 360f,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = box,
-            style = Stroke(width = stroke),
-        )
-        if (filled > 0f) {
-            drawArc(
-                color = colors.accent,
-                startAngle = -90f,
-                sweepAngle = 360f * filled,
-                useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = box,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-    }
-}
 
 /** A word that does something: the pattern the detail screen already uses. */
 @Composable

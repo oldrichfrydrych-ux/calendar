@@ -68,7 +68,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 
 | Screen | What it shows | What you do there |
 | --- | --- | --- |
-| Agenda | Today's summary (events, tasks, free hours, a day bar), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps. Two floating circles in the top corner: the task app, and Nastavení | scroll ahead, tick tasks, accept a suggestion with +, open an event, step into the task app |
+| Agenda | Today's summary (events, free hours, a day bar; tasks when there are task rows), then one continuous list: today, tomorrow and on; Inbox suggestions sit in the gaps. Two floating circles in the top corner: the task app, and Nastavení | scroll ahead, tick tasks, accept a suggestion with +, open an event, step into the task app |
 | Day | Week strip, then an hour grid with capsules; ghost capsules where something from the Inbox fits | swipe to the next day, drag an event's edge to change its length, long-press the grid or drop the + on it to make an event at that time, accept or dismiss ghosts |
 | Week | Seven bands, 6:00–22:00, so free time stands out; dashed marks where goals could go; under it, "Najdi čas tento týden" with up to two suggested slots per goal | pick a suggested slot, tap a day to zoom into it |
 | Month | Month grid with coloured dots, today highlighted; the selected day's list below | tap a day to see it below, tap again to zoom into Day |
@@ -820,6 +820,29 @@ been a caption about nothing. Plan: `superpowers/plans/2026-12-06-find-time-this
   four Thursdays can be told apart.
 - **One ring and one set of words, for both screens.** `GoalRing` and `GoalWords.kt` come out of
   `GoalRow` whole. Nothing about them changed; two copies would eventually be two rings.
+
+## Agenda says how today is going, 6 December
+
+The card the mockup has carried since the start and the app never drew. It was nowhere recorded
+as a decision — the Screens table lists it as the first thing Agenda does — so it was simply
+missed, and the Dnes widget on the home screen had meanwhile been working the same numbers out
+and showing them while the screen it is a window onto said nothing.
+
+- **Three answers, none of them new.** The count is the day's events as the Dnes widget counts
+  them, all-day ones included, because a birthday is still something on today. The free minutes
+  are `freeMinutesOn` to the minute. The bar is `bandBlocks` — the very placement a week band
+  uses, so today drawn here and today drawn on Týden are one picture at two widths. `DaySummary`
+  in `ui/agenda` is pure and holds the lot.
+- **Under the "Dnes" header, not pinned to the top.** That is where the mockup has it, and the
+  list reaches a month back: thirty answers to a question about one day is none.
+- **A tick where the clock is, and none outside the window.** Pinned to the left edge at five in
+  the morning a tick would say the day has not started, when what is true is that his window has
+  not.
+- **Tasks are left out on purpose.** The mockup's middle figure is "2 úkoly" and Agenda has no
+  task rows yet; a count that is always nought says less than a gap. The place for it is kept in
+  `DaySummaryCard`, between the two figures that are there.
+- **`widget_today_events_*` is now `events_count_*`.** The card and the widget say "3 události"
+  with one set of words, as the Inbox and Týden have done since this morning.
 
 ## Open questions
 

@@ -3,6 +3,7 @@ package cz.olda.doday.ui.week
 import cz.olda.doday.data.CalendarChoices
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.free.freeMinutesOn
+import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.free.freeWindowOf
 import org.junit.Test
 import java.time.LocalDate
@@ -166,5 +167,41 @@ class WeekBandsTest {
         assertEquals(expected, weekOf(monday))
         assertEquals(expected, weekOf(monday.plusDays(3)))
         assertEquals(expected, weekOf(monday.plusDays(6)))
+    }
+
+    // --- the suggestions, dashed on the band ---
+
+    private fun ghost(at: LocalTime, minutes: Int, on: LocalDate = day) =
+        Ghost(goalId = "g", title = "Gym", at = LocalDateTime.of(on, at), lengthMinutes = minutes)
+
+    /**
+     * The same fractions a real event gets, from the same window: a mark that did not line up
+     * with the blocks around it would be pointing at the wrong evening.
+     */
+    @Test fun aGhostIsPlacedByItsTimeLikeAnyBlock() {
+        val mark = bandGhosts(day, listOf(ghost(LocalTime.of(17, 0), 60))).single()
+
+        assertEquals(0.6875f, mark.start, 0.0001f)
+        assertEquals(0.75f, mark.end, 0.0001f)
+        assertEquals("g", mark.goalId)
+    }
+
+    @Test fun aGhostOnAnotherDayIsNotOnThisBand() {
+        val elsewhere = ghost(LocalTime.of(17, 0), 60, on = day.plusDays(1))
+
+        assertEquals(emptyList(), bandGhosts(day, listOf(elsewhere)))
+    }
+
+    /** A suggestion running past the window stops at its edge rather than off the band. */
+    @Test fun aGhostIsClippedToTheWindow() {
+        val mark = bandGhosts(day, listOf(ghost(LocalTime.of(21, 30), 60))).single()
+
+        assertEquals(0.96875f, mark.start, 0.0001f)
+        assertEquals(1f, mark.end, 0.0001f)
+    }
+
+    /** Nothing suggested is nothing drawn, which is most days. */
+    @Test fun noGhostsIsNoMarks() {
+        assertEquals(emptyList(), bandGhosts(day, emptyList()))
     }
 }

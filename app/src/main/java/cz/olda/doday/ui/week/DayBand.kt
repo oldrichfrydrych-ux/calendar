@@ -18,6 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
@@ -26,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.ui.format.DayFormats
@@ -64,7 +72,8 @@ internal val MarksWidth = 18.dp
  * the screen — that is where Olda's free evening is.
  *
  * Blocks are placed by a `Layout` from their fractions, so the band measures once however many
- * events the day holds.
+ * events the day holds. The suggestions go through the same `Layout`, so a dashed mark and the
+ * events it sits between can never be placed by two different sums.
  */
 @Composable
 fun DayBand(
@@ -75,6 +84,8 @@ fun DayBand(
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    /** Where "Najdi čas tento týden" would put a goal on this day, dashed. */
+    ghosts: List<BandGhost> = emptyList(),
     /** Where this band's own time track ended up, in root coordinates. */
     onTrackPlaced: (Rect) -> Unit = {},
 ) {
@@ -145,6 +156,16 @@ fun DayBand(
                             .background(colorOf(block.instance).capsule(dark)),
                     )
                 }
+                // After the blocks, and so drawn over them: a suggestion sits in a gap, but a
+                // band is two lanes tall and the mark is one, so where they do meet the mark
+                // is the thing that has to stay readable.
+                ghosts.forEach { ghost ->
+                    Box(
+                        modifier = Modifier
+                            .testTag("band-ghost-${ghost.goalId}")
+                            .dashed(colors.accent, bandHeight / 2),
+                    )
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -161,22 +182,62 @@ fun DayBand(
             val width = constraints.maxWidth
             val height = constraints.maxHeight
             val placeables = measurables.mapIndexed { index, measurable ->
-                val block = blocks[index]
-                val lane = height / block.lanes
-                val left = (block.start * width).roundToInt()
-                val right = (block.end * width).roundToInt()
-                // Exact constraints, not a maximum: the block is an empty Box, and a Box asked
-                // for a size between nothing and something takes nothing, which is how seven
-                // bands came up blank on Olda's phone while every test still passed.
-                val blockWidth = (right - left).coerceAtLeast(2)
-                val blockHeight = (lane - 2).coerceAtLeast(1)
-                measurable.measure(
-                    Constraints.fixed(blockWidth, blockHeight),
-                ) to (left to lane * block.lane)
+                // Exact constraints throughout, not a maximum: each child is an empty Box, and
+                // a Box asked for a size between nothing and something takes nothing, which is
+                // how seven bands came up blank on Olda's phone while every test still passed.
+                if (index < blocks.size) {
+                    val block = blocks[index]
+                    val lane = height / block.lanes
+                    val left = (block.start * width).roundToInt()
+                    val right = (block.end * width).roundToInt()
+                    val blockWidth = (right - left).coerceAtLeast(2)
+                    val blockHeight = (lane - 2).coerceAtLeast(1)
+                    measurable.measure(
+                        Constraints.fixed(blockWidth, blockHeight),
+                    ) to (left to lane * block.lane)
+                } else {
+                    // The whole height of the band, because a suggestion has no lane to share:
+                    // it is the one thing drawn here that is not his yet, and half a band tall
+                    // beside a two-lane evening it would read as another event.
+                    val ghost = ghosts[index - blocks.size]
+                    val left = (ghost.start * width).roundToInt()
+                    val right = (ghost.end * width).roundToInt()
+                    measurable.measure(
+                        Constraints.fixed(
+                            (right - left).coerceAtLeast(2),
+                            height.coerceAtLeast(1),
+                        ),
+                    ) to (left to 0)
+                }
             }
             layout(width, height) {
                 placeables.forEach { (placeable, at) -> placeable.place(at.first, at.second) }
             }
         }
     }
+}
+
+/**
+ * A dashed capsule, which is what "not yet" looks like everywhere in Do-day.
+ *
+ * The same idea as `GhostCapsule`'s outline and deliberately not the same function: that one
+ * fills as it is accepted and is sized for a finger, this one is a mark a few millimetres wide
+ * on a band. The dashes are shorter to suit it — the Day grid's six-and-five would draw one
+ * dash and no gap on an hour-long mark — and the faint wash behind them is what keeps a mark
+ * visible where it crosses nothing at all.
+ */
+private fun Modifier.dashed(color: Color, radius: Dp): Modifier = drawBehind {
+    val stroke = 1.5.dp.toPx()
+    val corner = CornerRadius(radius.toPx())
+    drawRoundRect(color = color.copy(alpha = 0.10f), cornerRadius = corner)
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(stroke / 2, stroke / 2),
+        size = Size(size.width - stroke, size.height - stroke),
+        cornerRadius = corner,
+        style = Stroke(
+            width = stroke,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
+        ),
+    )
 }

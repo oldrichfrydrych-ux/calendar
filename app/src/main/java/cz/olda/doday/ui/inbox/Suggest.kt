@@ -278,14 +278,16 @@ fun ghostsFor(
 /**
  * One goal's suggestion, as Týden draws it: the time Do-day would give it, and one other day.
  *
+ * [goal] and [done] travel with it so a row can draw the ring and the count without
+ * looking anything up again.
+ *
  * [at] is `slots`' own answer and never a second opinion — the Inbox's chip, the ghosts in Den
  * and Agenda, the widgets and this all read the same minute. [orElse] is there because a single
  * offer is a yes-or-no and a week is not: it is null when the week has nothing else to give.
  */
 data class Offer(
-    val goalId: String,
-    val title: String,
-    val lengthMinutes: Int,
+    val goal: Goal,
+    val done: Int,
     val at: LocalDateTime,
     val orElse: LocalDateTime?,
 )
@@ -339,12 +341,6 @@ fun offersFor(
             taken += orElse
             held += holding(goal, orElse)
         }
-        Offer(
-            goalId = goal.id,
-            title = goal.title,
-            lengthMinutes = goal.lengthMinutes,
-            at = at,
-            orElse = orElse,
-        )
+        Offer(goal = goal, done = counted(goal), at = at, orElse = orElse)
     }
 }

@@ -93,14 +93,14 @@ class OffersForTest {
         val offered = offers(listOf(gym, run), counted = { 0 })
         val drawn = ghosts(listOf(gym, run), counted = { 0 })
 
-        assertEquals(drawn.map { it.goalId to it.at }, offered.map { it.goalId to it.at })
+        assertEquals(drawn.map { it.goalId to it.at }, offered.map { it.goal.id to it.at })
     }
 
     @Test fun anOfferCarriesTheGoalsOwnTitleAndLength() {
         val offered = offers(listOf(run), counted = { 0 }).first()
 
-        assertEquals("Běh", offered.title)
-        assertEquals(45, offered.lengthMinutes)
+        assertEquals("Běh", offered.goal.title)
+        assertEquals(45, offered.goal.lengthMinutes)
     }
 
     @Test fun theSecondTimeIsOnAnotherDay() {
@@ -143,7 +143,7 @@ class OffersForTest {
     @Test fun theOffersKeepTheOrderTheGoalsCameIn() {
         val counted = { _: Goal -> 0 }
 
-        assertEquals(listOf("g", "r"), offers(listOf(gym, run), counted).map { it.goalId })
-        assertEquals(listOf("r", "g"), offers(listOf(run, gym), counted).map { it.goalId })
+        assertEquals(listOf("g", "r"), offers(listOf(gym, run), counted).map { it.goal.id })
+        assertEquals(listOf("r", "g"), offers(listOf(run, gym), counted).map { it.goal.id })
     }
 }

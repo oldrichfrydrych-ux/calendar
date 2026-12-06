@@ -30,10 +30,6 @@ import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.data.EventInstance
 import cz.olda.doday.data.Goal
-import cz.olda.doday.data.GoalPeriod
-import cz.olda.doday.ui.format.CzechCount
-import cz.olda.doday.ui.format.DayFormats
-import cz.olda.doday.ui.format.czechCount
 import cz.olda.doday.ui.motion.Motion
 import cz.olda.doday.ui.layout.ThumbTarget
 import cz.olda.doday.ui.theme.DoDayShape
@@ -93,7 +89,7 @@ fun GoalRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = goal.counting(done.size),
+                    text = goalCounting(goal, done.size),
                     style = DoDayType.small,
                     color = colors.quietInk,
                     modifier = Modifier.testTag("goal-count-${goal.id}"),
@@ -107,7 +103,7 @@ fun GoalRow(
                     onClick = { onAccept(slot) },
                 ) {
                     Text(
-                        text = slot.saying(),
+                        text = slotSaying(slot),
                         style = DoDayType.timeSmall,
                         color = colors.accentText,
                         modifier = Modifier
@@ -118,7 +114,7 @@ fun GoalRow(
                 }
 
                 else -> Text(
-                    text = stringResource(R.string.inbox_no_slot, stringResource(goal.saying())),
+                    text = stringResource(R.string.inbox_no_slot, stringResource(goal.periodSaying())),
                     style = DoDayType.small,
                     color = colors.quietInk,
                 )
@@ -138,7 +134,7 @@ fun GoalRow(
             ) {
                 for (instance in done) {
                     Text(
-                        text = instance.start.saying() + " · " + instance.title,
+                        text = slotSaying(instance.start) + " · " + instance.title,
                         style = DoDayType.small,
                         color = colors.quietInk,
                         maxLines = 1,
@@ -163,45 +159,6 @@ fun GoalRow(
         }
     }
 }
-
-/** "1 ze 2 tento týden", with the preposition the target number takes. */
-@Composable
-private fun Goal.counting(done: Int): String = stringResource(
-    when (czechCount(timesPerPeriod)) {
-        CzechCount.ONE -> R.string.inbox_goal_count_one
-        CzechCount.FEW -> R.string.inbox_goal_count_few
-        CzechCount.MANY -> R.string.inbox_goal_count_many
-    },
-    done,
-    timesPerPeriod,
-    stringResource(saying()),
-)
-
-/**
- * The stretch this goal is counted over: "tento týden" or "tento měsíc".
- *
- * The count and the "nevejde se" line both used to say the week whatever the goal's period was,
- * so a monthly goal showed a month's number under a sentence about this week.
- */
-private fun Goal.saying(): Int = when (period) {
-    GoalPeriod.WEEK -> R.string.inbox_this_week
-    GoalPeriod.MONTH -> R.string.inbox_this_month
-}
-
-/**
- * "čt 3. 18:00" — a weekday, the day of month and a time.
- *
- * The day of month because a weekday alone repeats: a monthly goal's chip can be three weeks
- * out, and its counted events can be four Thursdays, which "čt 18:00" four times over does not
- * tell apart. Telling them apart is the whole reason the row opens.
- */
-@Composable
-private fun LocalDateTime.saying(): String = stringResource(
-    R.string.inbox_when,
-    DayFormats.weekdayShort(toLocalDate()),
-    DayFormats.dayOfMonth(toLocalDate()),
-    DayFormats.time(toLocalTime()),
-)
 
 /** A word that does something: the pattern the detail screen already uses. */
 @Composable

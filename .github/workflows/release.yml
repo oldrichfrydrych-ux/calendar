@@ -7,19 +7,39 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to create/attach the release to (e.g. v0.1.0)"
+        description: "Tag to build (e.g. v0.1.0)"
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
+# What this is for, and what it deliberately is not.
+#
+# A tag is the one commit nobody runs the release build on by accident, so this proves the
+# tagged tree still assembles, minifies and shrinks. That is the whole job.
+#
+# It does **not** attach its APK to the release any more, and the reason is worth keeping:
+# a runner signs with its own throwaway debug key, Olda's machine signs with his. Two things
+# follow, and neither is visible on a release page.
+#
+#   * `cz.olda.tasks.permission.SHARE_INBOX` is `protectionLevel="signature"`. An APK signed
+#     with any other key does not get it, and nothing says so — the Inbox is simply empty.
+#   * Neither APK installs over the other. Android refuses with "App not installed", which
+#     reads like a broken download rather than a key mismatch.
+#
+# So a release page carrying both was a coin flip, and the loser was a silently broken Inbox.
+# The APK stays a workflow artifact: reachable on purpose with `gh run download`, never by
+# somebody picking the wrong file off a release page. The release's own APK is the one built
+# on Olda's machine, named `do-day-<version>.apk`, and that is the only one to install.
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
 
       # Matches gradle/gradle-daemon-jvm.properties (toolchainVersion=25).
       - uses: actions/setup-java@v4
@@ -32,20 +52,9 @@ jobs:
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Collect artifacts
-        run: |
-          mkdir -p dist
-          # Marked as CI's own: this one is signed with the runner's throwaway debug key, not
-          # Olda's, so it cannot be installed over the build on his phone without an
-          # uninstall first. The plain do-day-<tag>.apk on a release is the one he built.
-          cp app/build/outputs/apk/release/app-release.apk "dist/do-day-$TAG-ci.apk"
-          (cd dist && sha256sum * > SHA256SUMS.txt)
-
-      - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+      - name: Keep the build, off the release page
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.TAG }}
-          name: Do-day ${{ env.TAG }}
-          generate_release_notes: true
-          files: dist/*
-
+          name: do-day-${{ env.TAG }}-ci
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

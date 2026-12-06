@@ -75,7 +75,7 @@ Four tabs and an add button: **Agenda** (home) · **Kalendář** with a Day / We
 | Plán | The day drawn as the free window, whole and without scrolling, with each free stretch marked by its length; the Inbox as a strip on the right, holding goals that are behind and someday items together | arrows to walk the day, long-press a chip and drag it into a free stretch, undo for five seconds |
 | Inbox | Free time this week as bars; *Pravidelně* (every-week and every-month goals with progress rings and a suggested time); *Někdy* (someday items with a length) | add, edit and delete a goal, open a row to see which events were counted, accept a suggested time |
 | Event detail | The event full screen: time, calendar, place, notes, reminder | edit, delete, move to another calendar |
-| Editor sheet | Rises from +: a quick-add line ("zítra v 15 porada #práce na 1 h"), what it understood, and the fields | type it, check it, save |
+| Editor sheet | Rises from +: a header with a ×, a quick-add line ("zítra v 15 porada #práce na 1 h"), what it understood, then the fields, each behind an icon in a soft circle — Kalendář second, under the name. Uložit is pinned below them | type it, check it, save |
 
 Tasks from the task app appear in Agenda, Day and Week with a checkbox; ticking one there ticks it in the task app too.
 
@@ -855,3 +855,49 @@ and showing them while the screen it is a window onto said nothing.
 - [ ] How long Nunito stays beside Manrope in Nastavení → Vzhled → Písmo. When Olda is done living with the pair, the row and everything behind it goes. See Look above.
 - [x] Working hours for free time: decided in Phase 2, 26 November — one window every day, the same at weekends, counted forward from the clock. A per-calendar *Rutina* tick says what does not count. Since 28 November the window itself is a Settings row, defaulting to the 06:00–22:00 Phase 2 chose.
 - [x] Dark theme colours: confirmed on the phone in Phase 0, 24 November, unchanged from the proposal. They are in the Look table above.
+
+## The editor dressed like the rest of the app, 6 December
+
+Olda: "zvládneme předělat obrazovku pro novou událost trochu profesionálněji? … ocenil bych
+jednodušší orientaci v menu, vizuálně diferencovat mezi poli, jak to dělá např. Google kalendář
+s místem události." Design: `docs/superpowers/specs/2026-12-06-editor-look-design.md`.
+
+**The editor was the only screen with no mockup.** The six in `mockups/screens.png` were drawn
+and approved; this one was assembled from whatever Material offers by default, and it was the one
+place in the app where that showed — four outlined boxes with grey borders, a stock grey switch,
+two different conventions for a label, eleven fields in a flat column with nothing saying what
+belonged to what, and Uložit under the fold on every opening.
+
+Five layouts were drawn for him. He chose the third and moved one thing:
+
+- **Icons in soft circles** (chosen) — the gutter idea in the shape the app already uses, over
+  rows with the label left and the value right, which is what Settings does. The two sheets now
+  read as one piece of work.
+- Icons in a bare gutter, Google's own answer; three cards Kdy · Kam · Podrobnosti, the strongest
+  grouping and the tallest sheet; only the essentials with the rest under "Více"; the fields as
+  tappable chips. The fourth's pinned save button was taken into the third.
+
+**Kalendář is second, under the name.** His change, and the right one: it is the only field the
+quick-add line never fills — it starts empty every time by his own decision, and without it the
+line is captured to the Inbox rather than written to a calendar. It used to be ninth of eleven.
+Its circle wears the chosen calendar's own capsule colour, which is the only thing on the sheet
+that says which calendar by anything but its name; a calendar the phone no longer has gets the
+accent.
+
+**Od and Do share one gutter.** Two clocks stacked is a column of the same mark.
+
+**Uložit is pinned below the scrolling fields**, and so is the failure message — a failure you
+have to go looking for is a failure not said. Sixteen tests scrolled to that button and now do
+not, which is the feature stated as a diff.
+
+**The header says Upravit when that is what you are doing.** It said "Nová událost" on both paths
+until now, including on the way in from the detail screen's Upravit button. A × closes the sheet;
+the scrim and the back gesture always did, and neither is visible.
+
+**Review Focus 2 caught a real one**: a calendar someone else named — "Pracovní kalendář s velmi
+dlouhým názvem 2026" — took the whole row and left the label with nothing, so the row said a name
+and not what it was the name of. `Picked`'s value is now weighted, single-line and ellipsised,
+which fixes the Settings sheet's own version of the same bug.
+
+What is deliberately **not** on the sheet: a "Více" expander. Every field he uses weekly is still
+one tap away, which was the anti-goal the five layouts were judged against.

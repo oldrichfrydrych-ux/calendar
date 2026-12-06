@@ -29,6 +29,7 @@ import cz.olda.doday.ui.layout.touchTarget
 import cz.olda.doday.ui.day.Ghost
 import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.format.DayFormats
+import cz.olda.doday.ui.free.FreeWindow
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntSize
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * How far back and forward the list reaches.
@@ -86,6 +88,8 @@ fun AgendaScreen(
     /** Null when this phone has no task app: then no button is drawn at all. */
     onOpenTasks: (() -> Unit)? = null,
     slim: Boolean = false,
+    now: LocalDateTime = LocalDateTime.now(),
+    window: FreeWindow = FreeWindow.Default,
     holidays: Map<LocalDate, String> = emptyMap(),
     ghostsOn: (LocalDate) -> List<Ghost> = { emptyList() },
     onAcceptGhost: (Ghost) -> Unit = {},
@@ -146,6 +150,7 @@ fun AgendaScreen(
                 items(
                     days, today, store, choices, onOpenEvent, holidays,
                     ghostsOn, onAcceptGhost, onDismissGhost,
+                    summary = { day -> daySummary(day, instances, choices, now, window) },
                 )
             }
         }
@@ -255,6 +260,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
     ghostsOn: (LocalDate) -> List<Ghost>,
     onAcceptGhost: (Ghost) -> Unit,
     onDismissGhost: (Ghost) -> Unit,
+    summary: (LocalDate) -> DaySummary,
 ) {
     for (day in days) {
         item(key = "day-${day.date}") {
@@ -268,6 +274,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(
                     .testTag("day-${day.date}"),
             ) {
                 DayHeader(day.date, today, holidays[day.date])
+                // Today only. The card answers "how is today going", and a list that reaches
+                // a month back would otherwise carry thirty answers to a question about one day.
+                if (day.date == today) {
+                    DaySummaryCard(
+                        summary = summary(day.date),
+                        colorOf = { store.colorFor(it, choices) },
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
                 val offers = ghostsOn(day.date)
                 if (day.events.isEmpty() && offers.isEmpty()) {
                     EmptyDay()

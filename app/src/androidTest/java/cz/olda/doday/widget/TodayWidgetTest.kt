@@ -83,7 +83,7 @@ class TodayWidgetTest {
         assertEquals("Čtvrtek", text(view, R.id.today_weekday))
         assertTrue(
             "the subtitle does not count the day: " + text(view, R.id.today_subtitle),
-            text(view, R.id.today_subtitle).contains(context.getString(R.string.widget_today_events_few, 2)),
+            text(view, R.id.today_subtitle).contains(context.getString(R.string.events_count_few, 2)),
         )
         assertTrue(
             "the month is missing: " + text(view, R.id.today_subtitle),

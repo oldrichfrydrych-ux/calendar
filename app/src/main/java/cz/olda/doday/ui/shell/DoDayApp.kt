@@ -710,6 +710,10 @@ fun DoDayApp(
                             onOpenSettings = { settingsOpen = true },
                             onOpenTasks = openTasks,
                             slim = slimming.slim,
+                            // For the card over today: the clock it counts the rest of the day
+                            // from, and the window it draws the day's shape across.
+                            now = now,
+                            window = window,
                             holidays = holidays,
                             ghostsOn = { day -> ghosts.filter { it.at.toLocalDate() == day } },
                             onAcceptGhost = { ghost -> acceptGhost(ghost) },

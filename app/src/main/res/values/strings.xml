@@ -147,6 +147,11 @@
 
     <!-- Den header. %1$d is a count of hours still free today. -->
     <string name="day_free_hours">%1$d h volno</string>
+
+    <!-- How many events a day holds, said on the Agenda card and on the Dnes widget alike. -->
+    <string name="events_count_one">%1$d událost</string>
+    <string name="events_count_few">%1$d události</string>
+    <string name="events_count_many">%1$d událostí</string>
     <string name="today_pill">Dnes</string>
     <string name="tab_plan">Plán</string>
     <string name="tab_inbox">Inbox</string>
@@ -249,9 +254,6 @@
     <string name="widget_next_dot">%1$s · %2$s</string>
     <string name="widget_today_label">Dnes</string>
     <string name="widget_today_description">Dnešek v jednom pohledu: kolik toho je a kolik zbývá</string>
-    <string name="widget_today_events_one">%1$d událost</string>
-    <string name="widget_today_events_few">%1$d události</string>
-    <string name="widget_today_events_many">%1$d událostí</string>
     <string name="widget_today_free">%1$d h volna</string>
     <string name="widget_today_free_none">nic volného</string>
     <string name="widget_today_empty">Zbytek dne je volný</string>

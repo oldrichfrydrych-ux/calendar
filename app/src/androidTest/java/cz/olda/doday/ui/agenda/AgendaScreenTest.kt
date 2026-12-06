@@ -6,7 +6,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,6 +24,7 @@ import cz.olda.doday.ui.calendar.CalendarStore
 import cz.olda.doday.ui.theme.CalendarColor
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +82,28 @@ class AgendaScreenTest {
                 today = today,
             )
         }
+    }
+
+    /**
+     * The card the mockup has always had, over today and over no other day.
+     *
+     * A list that reaches a month back would otherwise carry thirty answers to a question
+     * about one day.
+     */
+    @Test fun theSummaryCardSitsUnderTodaysHeadingAndNoOthers() {
+        agenda(listOf(event(1, today, 9, "Porada")))
+
+        val header = rule.onNodeWithTag("day-$today").getUnclippedBoundsInRoot()
+        val card = rule.onNodeWithTag("summary-card").getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "the card is inside today",
+            card.top >= header.top && card.bottom <= header.bottom,
+        )
+        rule.onNodeWithTag("summary-events", useUnmergedTree = true)
+            .assertTextContains("1 událost")
+        // One card, not one per day: the list reaches a month back.
+        rule.onAllNodesWithTag("summary-card").assertCountEquals(1)
     }
 
     @Test fun todaysEventIsUnderTodaysHeading() {

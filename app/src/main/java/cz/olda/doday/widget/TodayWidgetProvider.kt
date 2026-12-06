@@ -302,9 +302,9 @@ private fun RemoteViews.alsoNothingToShow(
 /** "2 události", in the Czech form the count takes. */
 internal fun eventCount(context: Context, count: Int): String = context.getString(
     when (czechCount(count)) {
-        CzechCount.ONE -> R.string.widget_today_events_one
-        CzechCount.FEW -> R.string.widget_today_events_few
-        CzechCount.MANY -> R.string.widget_today_events_many
+        CzechCount.ONE -> R.string.events_count_one
+        CzechCount.FEW -> R.string.events_count_few
+        CzechCount.MANY -> R.string.events_count_many
     },
     count,
 )

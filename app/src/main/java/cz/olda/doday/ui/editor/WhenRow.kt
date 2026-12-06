@@ -3,6 +3,7 @@ package cz.olda.doday.ui.editor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
+import cz.olda.doday.ui.common.FieldGutterGap
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -54,6 +56,10 @@ import java.time.ZoneOffset
  *
  * An all-day event has no time half. There is nothing to pick, and a row that offered one would
  * be asking a question with no answer.
+ *
+ * [leading] is the icon gutter: Od wears a clock, Do passes `FieldIcon(null)` and takes the room
+ * without the mark. The row already spaces its children by 8, so the slot makes up the other 2
+ * of the gutter gap itself rather than through a Spacer, which the arrangement would double.
  */
 @Composable
 fun WhenRow(
@@ -61,6 +67,7 @@ fun WhenRow(
     at: LocalDateTime,
     allDay: Boolean,
     tag: String,
+    leading: (@Composable () -> Unit)? = null,
     onPick: (LocalDateTime) -> Unit,
 ) {
     val colors = LocalDoDayColors.current
@@ -69,8 +76,11 @@ fun WhenRow(
     Row(
         modifier = Modifier.fillMaxWidth().testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(RowGap),
     ) {
+        if (leading != null) {
+            Box(modifier = Modifier.padding(end = FieldGutterGap - RowGap)) { leading() }
+        }
         Text(
             text = label,
             style = DoDayType.bodySoft,
@@ -111,6 +121,9 @@ fun WhenRow(
         null -> Unit
     }
 }
+
+/** How far apart the row sets its own pieces. */
+private val RowGap = 8.dp
 
 /** Which of the row's two halves is open. */
 private enum class Opening { DATE, TIME }

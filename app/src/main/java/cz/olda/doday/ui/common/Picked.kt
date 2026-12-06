@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -25,6 +27,10 @@ import cz.olda.doday.ui.theme.LocalDoDayColors
  * The one shape in Do-day for choosing one of a few things. The editor sheet had it first; the
  * Settings sheet asks the same question about four more settings, and two sheets with two
  * nearly-identical rows is how they come to look slightly different from each other.
+ *
+ * [leading] is the editor's icon gutter. Null draws no gutter at all rather than an empty one,
+ * which is what keeps the Settings sheet — the one caller that passes none — exactly where it
+ * was; a row that wants the room without the mark passes `FieldIcon(null)`.
  */
 @Composable
 fun Picked(
@@ -33,6 +39,7 @@ fun Picked(
     tag: String,
     open: Boolean,
     onOpen: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
     choices: @Composable () -> Unit,
 ) {
     val colors = LocalDoDayColors.current
@@ -48,6 +55,10 @@ fun Picked(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(FieldGutterGap))
+        }
         Text(
             text = label,
             style = DoDayType.bodySoft,

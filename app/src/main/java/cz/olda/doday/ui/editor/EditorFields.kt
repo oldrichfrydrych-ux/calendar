@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,11 +26,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.ui.common.FieldGutterGap
 import cz.olda.doday.ui.common.FieldIcon
+import cz.olda.doday.ui.layout.ThumbWide
 import cz.olda.doday.ui.theme.DoDayType
 import cz.olda.doday.ui.theme.LocalDoDayColors
 
@@ -49,14 +53,12 @@ fun TitleField(value: String, onValueChange: (String) -> Unit, modifier: Modifie
     val colors = LocalDoDayColors.current
     var focused by remember { mutableStateOf(false) }
 
+    val hint = stringResource(R.string.editor_name)
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Box {
             if (value.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.editor_name),
-                    style = DoDayType.title,
-                    color = colors.quietInk,
-                )
+                Text(text = hint, style = DoDayType.title, color = colors.quietInk)
             }
             BasicTextField(
                 value = value,
@@ -65,7 +67,13 @@ fun TitleField(value: String, onValueChange: (String) -> Unit, modifier: Modifie
                 cursorBrush = SolidColor(colors.accent),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                // The hint is the only label this field has, and it is gone the moment there is
+                // a name in it. Said again here so a screen reader can name the field whether
+                // it is empty or full — Material's outlined box kept its label above for this.
+                modifier = modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = hint }
+                    .onFocusChanged { focused = it.isFocused },
             )
         }
         Box(
@@ -96,24 +104,43 @@ fun InlineField(
     val colors = LocalDoDayColors.current
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FieldGutterGap),
     ) {
         FieldIcon(icon)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            if (value.isEmpty()) {
-                Text(text = placeholder, style = DoDayType.bodySoft, color = colors.quietInk)
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                textStyle = DoDayType.body.copy(color = colors.ink),
-                cursorBrush = SolidColor(colors.accent),
-                singleLine = singleLine,
-                modifier = Modifier.fillMaxWidth().testTag(tag),
-            )
-        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = DoDayType.body.copy(color = colors.ink),
+            cursorBrush = SolidColor(colors.accent),
+            singleLine = singleLine,
+            // The placeholder is the only label the row has, and it goes away as soon as there
+            // is text — so it is also the field's name for a screen reader.
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(tag)
+                .semantics { contentDescription = placeholder },
+            // The box the outlined field used to draw was 56 dp tall. A bare text field is one
+            // line of text, about 20 — too small to hit. The decoration box gives back the
+            // thumb's worth of room `docs/design.md` → Reach asks for, and holds the hint, so
+            // the tappable node and the words are the same rectangle.
+            decorationBox = { field ->
+                Box(
+                    modifier = Modifier.heightIn(min = ThumbWide),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = DoDayType.bodySoft,
+                            color = colors.quietInk,
+                        )
+                    }
+                    field()
+                }
+            },
+        )
     }
 }
 

@@ -1,14 +1,18 @@
 package cz.olda.doday.ui.common
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import cz.olda.doday.ui.theme.DoDayTheme
 import org.junit.Assert.assertEquals
@@ -74,6 +78,35 @@ class FieldIconTest {
         val empty = rule.onNodeWithText("Prázdná", useUnmergedTree = true).getUnclippedBoundsInRoot()
 
         assertEquals(full.left, empty.left)
+    }
+
+    /**
+     * The value is the right-hand end of the row, and has to look like it.
+     *
+     * Letting it shrink to its own width is what stopped a long calendar name from eating the
+     * label — and it also let a short value float in the middle of the row, which is the one
+     * thing Olda asked for when he said he wanted to find things in this sheet faster.
+     */
+    @Test fun theValueEndsAtTheRowsRightEdge() {
+        rule.setContent {
+            DoDayTheme {
+                Box(modifier = Modifier.width(300.dp)) {
+                    Picked(
+                        label = "Kalendář", value = "Práce", tag = "picked",
+                        open = false, onOpen = {},
+                        leading = { FieldIcon(Icons.Rounded.CalendarMonth) },
+                    ) {}
+                }
+            }
+        }
+
+        val row = rule.onNodeWithTag("picked").getUnclippedBoundsInRoot()
+        val value = rule.onNodeWithText("Práce", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertTrue(
+            "the value ends at ${value.right}, the row at ${row.right}",
+            (row.right - value.right).value < 0.5f,
+        )
     }
 
     @Test fun aRowWithAnIconStillOpensItsList() {

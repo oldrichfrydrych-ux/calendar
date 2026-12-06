@@ -1,5 +1,8 @@
 package cz.olda.doday.ui.editor
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -7,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import cz.olda.doday.R
@@ -57,19 +62,22 @@ class EditorLayoutTest {
         choices: CalendarChoices = CalendarChoices(listOf(CalendarChoice(2, CalendarColor.WORK))),
         editing: EventDraft? = null,
         onDismiss: () -> Unit = {},
+        screen: DpSize? = null,
     ) {
         rule.setContent {
             DoDayTheme {
-                EditorSheet(
-                    visible = true,
-                    writer = FakeEventWriter(),
-                    calendars = calendars,
-                    choices = choices,
-                    prefill = prefill,
-                    now = now,
-                    editing = editing,
-                    onDismiss = onDismiss,
-                )
+                Box(modifier = screen?.let { Modifier.size(it) } ?: Modifier) {
+                    EditorSheet(
+                        visible = true,
+                        writer = FakeEventWriter(),
+                        calendars = calendars,
+                        choices = choices,
+                        prefill = prefill,
+                        now = now,
+                        editing = editing,
+                        onDismiss = onDismiss,
+                    )
+                }
             }
         }
     }
@@ -91,13 +99,24 @@ class EditorLayoutTest {
         rule.onNodeWithTag("editor-save").assertIsDisplayed()
     }
 
-    /** Review Focus 3: pinned means pinned — scrolling the fields must not move it. */
+    /**
+     * Review Focus 3: pinned means pinned — scrolling the fields must not move it.
+     *
+     * On a screen tall enough to hold the whole sheet there is nothing to scroll, and the test
+     * would pass without the pinning doing any work. 360x480 is short enough that Poznámka is
+     * below the fold, so `performScrollTo` really scrolls.
+     */
     @Test fun theSaveButtonDoesNotMoveWithTheFields() {
-        sheet()
+        sheet(screen = DpSize(360.dp, 480.dp))
+        val notesBefore = rule.onNodeWithTag("editor-notes").getUnclippedBoundsInRoot()
         val before = rule.onNodeWithTag("editor-save").getUnclippedBoundsInRoot()
 
         rule.onNodeWithTag("editor-notes").performScrollTo()
 
+        assertTrue(
+            "nothing scrolled, so the test proved nothing",
+            rule.onNodeWithTag("editor-notes").getUnclippedBoundsInRoot().top != notesBefore.top,
+        )
         assertEquals(before.top, rule.onNodeWithTag("editor-save").getUnclippedBoundsInRoot().top)
     }
 

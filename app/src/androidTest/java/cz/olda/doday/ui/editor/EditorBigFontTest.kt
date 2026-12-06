@@ -139,10 +139,30 @@ class EditorBigFontTest {
         theSheet()
 
         rule.onNodeWithTag("editor-calendar").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText(
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .targetContext.getString(cz.olda.doday.R.string.editor_calendar),
-            useUnmergedTree = true,
-        ).assertIsDisplayed()
+        rule.onNodeWithText(czech(cz.olda.doday.R.string.editor_calendar), useUnmergedTree = true)
+            .assertIsDisplayed()
     }
+
+    /**
+     * Review Focus 1, on the row that actually has no room: Od, with a circle, a date and a time.
+     *
+     * The calendar row above gives its label a weighted half of the row, so it cannot be pushed
+     * out. This one does not: the date and the time take whatever width their words need, and
+     * only the label is weighted — so at twice the font the label is the piece that gets
+     * squeezed, and the row would say two times and not what they are the times of.
+     */
+    @Test fun theFromLabelSurvivesTwiceTheFont() {
+        theSheet()
+
+        rule.onNodeWithTag("editor-start").performScrollTo()
+        val label = rule.onNodeWithText(czech(cz.olda.doday.R.string.editor_from), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+
+        assertTrue("the Od label is ${label.right - label.left} wide", (label.right - label.left) > 0.dp)
+        assertTrue("the Od label runs to ${label.right} on a 360 dp screen", label.right <= 360.dp)
+    }
+
+    private fun czech(id: Int): String =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            .targetContext.getString(id)
 }

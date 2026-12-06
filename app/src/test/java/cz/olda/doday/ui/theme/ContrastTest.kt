@@ -104,6 +104,22 @@ class ContrastTest {
     /** The + on the add button and the icon in the selected tab pill: shapes, not text. */
     private fun assertIconRoles(colors: DoDayColors, theme: String) {
         atLeast(3.0, colors.onAccent, colors.accent, "$theme onAccent on accent")
+        // The editor's gutter: a 16 dp glyph in a 28 dp soft-violet circle, on every row that
+        // has no calendar colour of its own. Added 6 December with the editor's new face.
+        atLeast(3.0, colors.accent, colors.accentSoft, "$theme accent glyph on accentSoft")
+    }
+
+    /**
+     * The calendar row's circle takes the colour of the calendar you picked.
+     *
+     * Seven fills, each with its own glyph colour — the same pair the capsules use for text,
+     * measured here as a shape at 3.0 rather than as text at 4.5.
+     */
+    @Test fun everyCalendarGlyphShowsOnItsOwnCircle() {
+        for (c in CalendarColor.entries) {
+            atLeast(3.0, c.lightStrong, c.lightCapsule, "light ${c.name} glyph on its circle")
+            atLeast(3.0, c.darkStrong, c.darkCapsule, "dark ${c.name} glyph on its circle")
+        }
     }
 
     /**

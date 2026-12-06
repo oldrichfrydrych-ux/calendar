@@ -52,7 +52,7 @@ Rounded and quiet: a tinted paper with white cards lying on it, pastel capsules,
 | Money | #9A6B00 | #FFE7A8 | #3D2E00 | #F2C14E | #43340A | #FFE7A8 |
 | Home | #8A5A3C | #F3E4D8 | #5E3E28 | #D9A784 | #3D2C21 | #F3E4D8 |
 
-Every pair above that carries text clears WCAG 4.5:1, and the pairs `ContrastTest` holds as non-text shapes clear 3:1 — `onAccent` on `accent`, `barAccent` on `bar`, `onBarAccent` on `barAccent`, and the now line over all seven capsule fills it crosses. That last one is why the line is #C63F22 and not the task app's lighter coral, which lands at 2.75:1 over a capsule. The tightest text pair is the now line's time on light paper, at 4.68:1; the tightest shape pair is the now line over a Work or Tasks capsule, at 3.93:1. Three relationships are deliberately **not** held to a ratio, and `ContrastTest` says so: `barSelectedPill` against `bar` (1.31:1) and `onBar` against `onBarUnselected` (2.12:1), because what marks the selected tab is its label and its width rather than its colour, and both icon colours clear 4.5:1 against the bar on their own; and `lines` against `paper` (1.19:1 light), because a hairline that cleared 3:1 would be a rule drawn in ink.
+Every pair above that carries text clears WCAG 4.5:1, and the pairs `ContrastTest` holds as non-text shapes clear 3:1 — `onAccent` on `accent`, `barAccent` on `bar`, `onBarAccent` on `barAccent`, the editor gutter's `accent` glyph on its `accentSoft` circle, each calendar's `strong` glyph on its own `capsule` circle, and the now line over all seven capsule fills it crosses. That last one is why the line is #C63F22 and not the task app's lighter coral, which lands at 2.75:1 over a capsule. The tightest text pair is the now line's time on light paper, at 4.68:1; the tightest shape pair is the now line over a Work or Tasks capsule, at 3.93:1. Three relationships are deliberately **not** held to a ratio, and `ContrastTest` says so: `barSelectedPill` against `bar` (1.31:1) and `onBar` against `onBarUnselected` (2.12:1), because what marks the selected tab is its label and its width rather than its colour, and both icon colours clear 4.5:1 against the bar on their own; and `lines` against `paper` (1.19:1 light), because a hairline that cleared 3:1 would be a rule drawn in ink.
 
 **Shapes:** capsules round their ends (radius = half their height, at most 24); cards and sheets 22; chips 18–22; buttons are 44–52 dp circles. Material's own five slots are 8 / 12 / 16 / 20 / 22 — the task app's scale, and 22 at the top is what stops a bottom sheet being rounder than the cards behind it. Icons are rounded strokes; inside capsules they sit in a white circle.
 
@@ -896,8 +896,23 @@ the scrim and the back gesture always did, and neither is visible.
 
 **Review Focus 2 caught a real one**: a calendar someone else named — "Pracovní kalendář s velmi
 dlouhým názvem 2026" — took the whole row and left the label with nothing, so the row said a name
-and not what it was the name of. `Picked`'s value is now weighted, single-line and ellipsised,
-which fixes the Settings sheet's own version of the same bug.
+and not what it was the name of. `Picked`'s value is now weighted and ellipsised after two lines,
+which fixes the Settings sheet's own version of the same bug. Weighted and *filled*: the first fix
+let the value shrink to its own words, which stopped a short value — "Nevybráno", "Neopakuje se" —
+from reaching the row's right edge, and a column of values that do not line up is the opposite of
+the orientation he asked for.
+
+**The review caught two more.** The borderless rows were one line of text tall, about 20 dp, where
+Material's box they replaced was 56 — they now carry a 48 dp decoration box, and the placeholder
+rides inside it so the words and the tap target are one rectangle. And the placeholder was the
+only label those fields had, so a filled Místo told a screen reader "Brno" and not what Brno
+answered; the hint is now the field's name whether it is empty or full.
+
+**Od and Do stack at a big font.** A label, a day and a time cannot share 360 dp at twice the text
+size: the label is the weighted child, so at 2.0 it measured 0 dp wide and the row showed two times
+with nothing saying what they were. Past 1.3× the row puts the label on its own line and the two
+pickers under it, indented to the gutter. Measured, not guessed — at 1.3 the three pieces still fit
+with room to spare, so the break happens before the squeeze.
 
 What is deliberately **not** on the sheet: a "Více" expander. Every field he uses weekly is still
 one tap away, which was the anti-goal the five layouts were judged against.

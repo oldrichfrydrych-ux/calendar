@@ -67,17 +67,23 @@ fun Picked(
             color = colors.quietInk,
             modifier = Modifier.weight(1f),
         )
-        // Weighted too, and allowed to end in a full stop of its own: a calendar someone else
-        // named — "Pracovní kalendář s velmi dlouhým názvem 2026" — took the whole row and left
-        // the label with nothing, so the row said a name and not what it was the name of.
+        // Weighted, and allowed to end in a full stop of its own: a calendar someone else named
+        // — "Pracovní kalendář s velmi dlouhým názvem 2026" — took the whole row and left the
+        // label with nothing, so the row said a name and not what it was the name of.
+        //
+        // Weighted and *filled*, so the box is the row's right-hand half and `TextAlign.End`
+        // lands the words on the row's right edge. Shrinking the box to the words instead left
+        // a short value floating in the middle of the row, which is the opposite of easy to
+        // scan. Two lines, because a long value at a big font should wrap inside its half
+        // rather than lose its tail.
         Text(
             text = value,
             style = DoDayType.body,
             color = colors.ink,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
     }
     if (open) {

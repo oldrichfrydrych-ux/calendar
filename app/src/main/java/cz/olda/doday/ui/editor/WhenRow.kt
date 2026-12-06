@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -30,12 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cz.olda.doday.R
 import cz.olda.doday.ui.common.FieldGutterGap
+import cz.olda.doday.ui.common.FieldIconSize
 import cz.olda.doday.ui.format.DayFormats
 import cz.olda.doday.ui.theme.DoDayShape
 import cz.olda.doday.ui.theme.DoDayType
@@ -73,31 +76,61 @@ fun WhenRow(
     val colors = LocalDoDayColors.current
     var picking by remember { mutableStateOf<Opening?>(null) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth().testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(RowGap),
-    ) {
-        if (leading != null) {
-            Box(modifier = Modifier.padding(end = FieldGutterGap - RowGap)) { leading() }
-        }
-        Text(
-            text = label,
-            style = DoDayType.bodySoft,
-            color = colors.quietInk,
-            modifier = Modifier.weight(1f),
-        )
+    val date: @Composable () -> Unit = {
         Half(
             text = DayFormats.dayHeader(at.toLocalDate()),
             tag = "$tag-date",
             onClick = { picking = Opening.DATE },
         )
+    }
+    val time: @Composable () -> Unit = {
         if (!allDay) {
             Half(
                 text = DayFormats.time(at.toLocalTime()),
                 tag = "$tag-time",
                 onClick = { picking = Opening.TIME },
             )
+        }
+    }
+
+    if (LocalDensity.current.fontScale >= StackAbove) {
+        // A label, a day and a time cannot share 360 dp at a big font — and the label is the
+        // weighted child, so it is the one measured down to nothing. Past 1.3x the row stacks:
+        // the label on its own line, the two pickers under it, every word whole. The pickers
+        // keep the gutter's indent so they still read as belonging to the label above.
+        Column(modifier = Modifier.fillMaxWidth().testTag(tag)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RowGap),
+            ) {
+                if (leading != null) {
+                    Box(modifier = Modifier.padding(end = FieldGutterGap - RowGap)) { leading() }
+                }
+                Label(label)
+            }
+            Row(
+                modifier = Modifier.padding(
+                    start = if (leading != null) FieldIconSize + FieldGutterGap else 0.dp,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(RowGap),
+            ) {
+                date()
+                time()
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RowGap),
+        ) {
+            if (leading != null) {
+                Box(modifier = Modifier.padding(end = FieldGutterGap - RowGap)) { leading() }
+            }
+            Box(modifier = Modifier.weight(1f)) { Label(label) }
+            date()
+            time()
         }
     }
 
@@ -124,6 +157,20 @@ fun WhenRow(
 
 /** How far apart the row sets its own pieces. */
 private val RowGap = 8.dp
+
+/**
+ * The text scale at which the row gives up on one line.
+ *
+ * Measured, not guessed: at 2.0 on a 360 dp screen the label was 0 dp wide. At 1.3 the three
+ * pieces still fit with room to spare, so the break happens before the squeeze rather than after.
+ */
+private const val StackAbove = 1.3f
+
+/** The label, in one place, because both layouts draw it. */
+@Composable
+private fun Label(text: String) {
+    Text(text = text, style = DoDayType.bodySoft, color = LocalDoDayColors.current.quietInk)
+}
 
 /** Which of the row's two halves is open. */
 private enum class Opening { DATE, TIME }
